@@ -66,8 +66,10 @@ class ResultsViewerItems(CommonMenuItems):
         ## Structural results items - 2D plots
         self.item_child_2d_plots_structural = self.add_item("2D Plots")
         self.item_child_structural_nodal_solution_2d_plot_frequency = self.add_sub_item("Nodal Solution (Frequency)")
+        self.item_child_structural_nodal_solution_2d_plot_static = self.add_sub_item("Nodal Solution (Static)")
         self.item_child_structural_nodal_solution_2d_plot_time = self.add_sub_item("Nodal Solution (Time)")
         self.item_child_stresses_2d_plot_frequency = self.add_sub_item("Stress (Frequency)")
+        self.item_child_stresses_2d_plot_static = self.add_sub_item("Stress (Static)")
         self.item_child_stresses_2d_plot_time = self.add_sub_item("Stress (Time)")
         # self.item_child_reaction_frequency_response = self.add_sub_item("Plot Reactions (Frequency)")
 
@@ -152,8 +154,10 @@ class ResultsViewerItems(CommonMenuItems):
         app().main_window.results_viewer_widget.top_widget.setFixedHeight(120 if hide else 240)
 
     def hide_structural_harmonic_items(self, hide: bool):
-        self.item_child_2d_plots_structural.setHidden(hide)
+        # self.item_child_2d_plots_structural.setHidden(hide)
+        self.item_child_structural_nodal_solution_2d_plot_frequency.setHidden(hide)
         self.item_child_structural_nodal_solution_3d_plot_frequency.setHidden(hide)
+        self.item_child_stresses_2d_plot_frequency.setHidden(hide)
         self.item_child_stresses_3d_plot_frequency.setHidden(hide)
 
         if hide:
@@ -162,11 +166,14 @@ class ResultsViewerItems(CommonMenuItems):
         app().main_window.results_viewer_widget.top_widget.setFixedHeight(120 if hide else 240)
 
     def hide_structural_static_items(self, hide: bool):
+        self.item_child_structural_nodal_solution_2d_plot_static.setHidden(hide)
         self.item_child_structural_nodal_solution_3d_plot_static.setHidden(hide)
+        self.item_child_stresses_2d_plot_static.setHidden(hide)
         self.item_child_stresses_3d_plot_static.setHidden(hide)
+        self.item_child_3d_plots_structural.setExpanded(True)
 
-        if hide:
-            self.item_child_3d_plots_structural.setExpanded(True)
+        # if hide:
+        #     self.item_child_3d_plots_structural.setExpanded(True)
 
         app().main_window.results_viewer_widget.top_widget.setFixedHeight(120 if hide else 240)
 
@@ -246,10 +253,10 @@ class ResultsViewerItems(CommonMenuItems):
         self.collapseAll()
         analysis_id = self.analysis_id
 
-        if analysis_id in [AnalysisID.STRUCTURAL_HARMONIC, AnalysisID.STRUCTURAL_MODAL]:
+        if analysis_id.is_structural():
             self.expandItem(self.item_top_structural_results_viewer)
 
-        elif analysis_id in [AnalysisID.ACOUSTIC_HARMONIC, AnalysisID.ACOUSTIC_MODAL]:
+        elif analysis_id.is_acoustic():
             self.expandItem(self.item_top_results_viewer_acoustic)
 
         elif analysis_id in [AnalysisID.COUPLED_HARMONIC]:
