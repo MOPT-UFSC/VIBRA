@@ -84,36 +84,36 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
     def _create_connections(self):
 
         # Structural
-        self.results_viewer_items.item_child_structural_mode_shapes.clicked.connect(self.add_structural_modal_widget)
-        self.results_viewer_items.item_child_structural_nodal_solution_2d_plot_frequency.clicked.connect(partial(self.add_structural_nodal_solution_2d_plot_widget, "frequency"))
-        self.results_viewer_items.item_child_structural_nodal_solution_2d_plot_static.clicked.connect(partial(self.add_structural_nodal_solution_2d_plot_widget, "static"))
-        self.results_viewer_items.item_child_structural_nodal_solution_2d_plot_time.clicked.connect(partial(self.add_structural_nodal_solution_2d_plot_widget, "time"))
+        self.results_viewer_items.item_child_structural_mode_shapes.clicked.connect(partial(self.add_modal_widget, "structural"))
         self.results_viewer_items.item_child_structural_nodal_solution_3d_plot_frequency.clicked.connect(partial(self.add_structural_nodal_solution_3d_plot_widget, "frequency"))
         self.results_viewer_items.item_child_structural_nodal_solution_3d_plot_static.clicked.connect(partial(self.add_structural_nodal_solution_3d_plot_widget, "static"))
         self.results_viewer_items.item_child_structural_nodal_solution_3d_plot_time.clicked.connect(partial(self.add_structural_nodal_solution_3d_plot_widget, "time"))
         self.results_viewer_items.item_child_stresses_3d_plot_frequency.clicked.connect(partial(self.add_stresses_3d_plot_widget, "frequency"))
         self.results_viewer_items.item_child_stresses_3d_plot_static.clicked.connect(partial(self.add_stresses_3d_plot_widget, "static"))
         self.results_viewer_items.item_child_stresses_3d_plot_time.clicked.connect(partial(self.add_stresses_3d_plot_widget, "time"))
+        self.results_viewer_items.item_child_structural_nodal_solution_2d_plot_frequency.clicked.connect(partial(self.add_structural_nodal_solution_2d_plot_widget, "frequency"))
+        self.results_viewer_items.item_child_structural_nodal_solution_2d_plot_static.clicked.connect(partial(self.add_structural_nodal_solution_2d_plot_widget, "static"))
+        self.results_viewer_items.item_child_structural_nodal_solution_2d_plot_time.clicked.connect(partial(self.add_structural_nodal_solution_2d_plot_widget, "time"))
         self.results_viewer_items.item_child_stresses_2d_plot_frequency.clicked.connect(partial(self.add_stresses_2d_plot_widget, "frequency"))
         self.results_viewer_items.item_child_stresses_2d_plot_static.clicked.connect(partial(self.add_stresses_2d_plot_widget, "static"))
         self.results_viewer_items.item_child_stresses_2d_plot_time.clicked.connect(partial(self.add_stresses_2d_plot_widget, "time"))
 
         # Acoustic
-        self.results_viewer_items.item_child_acoustic_nodal_solution_2d_plot_frequency.clicked.connect(self.add_acoustic_nodal_solution_2d_plot_frequency_widget)
-        self.results_viewer_items.item_child_acoustic_nodal_solution_3d_plot_frequency.clicked.connect(self.add_acoustic_nodal_solution_3d_plot_frequency_widget)
-        self.results_viewer_items.item_child_acoustic_nodal_solution_frf.clicked.connect(self.add_acoustic_nodal_solution_frf_widget)
-        self.results_viewer_items.item_child_acoustic_shaking_forces.clicked.connect(self.add_acoustic_shaking_forces_widget)
-        self.results_viewer_items.item_child_decompose_acoustic_waves.clicked.connect(self.add_decompose_acoustic_pressure_waves_widget)
-        self.results_viewer_items.item_child_acoustic_nodal_solution_2d_plot_time.clicked.connect(self.add_acoustic_nodal_solution_2d_plot_time_widget)
-        self.results_viewer_items.item_child_acoustic_nodal_solution_3d_plot_time.clicked.connect(self.add_acoustic_nodal_solution_3d_plot_time_widget)
-        self.results_viewer_items.item_child_allowable_pulsations_screw_compressor_2d_plot.clicked.connect(self.add_allowable_pulsations_for_screw_compressor_2d_plot_widget)
-        self.results_viewer_items.item_child_allowable_pulsations_screw_compressor_3d_plot.clicked.connect(self.add_allowable_pulsations_for_screw_compressor_3d_plot_widget)
-        self.results_viewer_items.item_child_allowable_pulsations_for_reciprocating_compressor.clicked.connect(self.add_allowable_pulsations_for_reciprocating_compressor_widget)
-        self.results_viewer_items.item_child_TL_NR.clicked.connect(self.add_TL_NR_widget)
-        self.results_viewer_items.item_child_acoustic_mode_shapes.clicked.connect(self.add_acoustic_modal_widget)
-        self.results_viewer_items.item_child_particle_velocity.clicked.connect(self.add_particle_velocity_plot_widget)
-        self.results_viewer_items.item_child_acoustic_impedance.clicked.connect(self.add_acoustic_impedance_plot_widget)
-        self.results_viewer_items.item_child_absorption_coefficient.clicked.connect(self.add_absorption_coefficient_plot_widget)
+        self.results_viewer_items.item_child_acoustic_mode_shapes.clicked.connect(partial(self.add_modal_widget, "acoustic"))
+        self.results_viewer_items.item_child_acoustic_nodal_solution_3d_plot_frequency.clicked.connect(partial(self.add_acoustic_nodal_solution_3d_plot_widget, "frequency"))
+        self.results_viewer_items.item_child_acoustic_nodal_solution_3d_plot_time.clicked.connect(partial(self.add_acoustic_nodal_solution_3d_plot_widget, "time"))
+        self.results_viewer_items.item_child_allowable_pulsations_screw_compressor_3d_plot.clicked.connect(partial(self.add_acoustic_nodal_solution_3d_plot_widget, "screw_compressor_criterion"))
+        self.results_viewer_items.item_child_acoustic_nodal_solution_2d_plot_frequency.clicked.connect(partial(self.add_acoustic_nodal_solution_2d_plot_widget, "frequency"))
+        self.results_viewer_items.item_child_acoustic_nodal_solution_2d_plot_time.clicked.connect(partial(self.add_acoustic_nodal_solution_2d_plot_widget, "time"))
+        self.results_viewer_items.item_child_acoustic_nodal_solution_frf.clicked.connect(partial(self.add_acoustic_nodal_solution_2d_plot_widget, "FRF"))
+        self.results_viewer_items.item_child_acoustic_shaking_forces.clicked.connect(partial(self.add_acoustic_nodal_solution_2d_plot_widget, "shaking_forces"))
+        self.results_viewer_items.item_child_decompose_acoustic_waves.clicked.connect(partial(self.add_acoustic_nodal_solution_2d_plot_widget, "frequency"))
+        self.results_viewer_items.item_child_allowable_pulsations_for_reciprocating_compressor.clicked.connect(partial(self.add_acoustic_nodal_solution_2d_plot_widget, "reciprocating_compressor_criterion"))
+        self.results_viewer_items.item_child_allowable_pulsations_screw_compressor_2d_plot.clicked.connect(partial(self.add_acoustic_nodal_solution_2d_plot_widget, "screw_compressor_criterion"))
+        self.results_viewer_items.item_child_TL_NR.clicked.connect(partial(self.add_acoustic_nodal_solution_2d_plot_widget, "transmission_loss"))
+        self.results_viewer_items.item_child_particle_velocity.clicked.connect(partial(self.add_acoustic_nodal_solution_2d_plot_widget, "particle_velocity"))
+        self.results_viewer_items.item_child_acoustic_impedance.clicked.connect(partial(self.add_acoustic_nodal_solution_2d_plot_widget, "acoustic_impedance"))
+        self.results_viewer_items.item_child_absorption_coefficient.clicked.connect(partial(self.add_acoustic_nodal_solution_2d_plot_widget, "absorption_coefficient"))
 
     def get_item(self):
         return self.results_viewer_items
@@ -123,9 +123,16 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
         self.results_viewer_items.update_items()
         self.results_viewer_items.update_tree_visibility_after_solution()
 
-    def add_structural_modal_widget(self):
+    def add_modal_widget(self, domain: str):
         app().main_window.results_widget.reset_plot_setup()
-        self.current_widget = self.process_input(StructuralModeShapeInputs)
+
+        match domain:
+            case "structural":
+                self.current_widget = self.process_input(StructuralModeShapeInputs)
+            case "acoustic":
+                self.current_widget = self.process_input(AcousticModeShapeInputs)
+            case _:
+                return
 
         if app().main_window.results_widget.playing_animation:
             app().main_window.results_widget.stop_animation()
@@ -134,14 +141,16 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
 
     def add_structural_nodal_solution_3d_plot_widget(self, plot_type: str):
         app().main_window.results_widget.reset_plot_setup()
-        if plot_type == "frequency":
-            self.current_widget = self.process_input(StructuralNodalSolution3dPlotFrequencyInputs)
-        elif plot_type == "static":
-            self.current_widget = self.process_input(StructuralNodalSolution3dPlotStaticInputs)
-        elif plot_type == "time":
-            self.current_widget = self.process_input(StructuralNodalSolution3dPlotTimeInputs)
-        else:
-            return
+
+        match plot_type:
+            case "frequency":
+                self.current_widget = self.process_input(StructuralNodalSolution3dPlotFrequencyInputs)
+            case "static":
+                self.current_widget = self.process_input(StructuralNodalSolution3dPlotStaticInputs)
+            case "time":
+                self.current_widget = self.process_input(StructuralNodalSolution3dPlotTimeInputs)
+            case _:
+                return
 
         if app().main_window.results_widget.playing_animation:
             app().main_window.results_widget.stop_animation()
@@ -150,47 +159,16 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
 
     def add_stresses_3d_plot_widget(self, plot_type: str):
         app().main_window.results_widget.reset_plot_setup()
-        if plot_type == "frequency":
-            self.current_widget = self.process_input(StructuralStress3dPlotFrequencyInputs)
-        elif plot_type == "static":
-            self.current_widget = self.process_input(StructuralStress3dPlotStaticInputs)
-        elif plot_type == "time":
-            self.current_widget = self.process_input(StructuralStress3dPlotTimeInputs)
-        else:
-            return
 
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_stresses_2d_plot_widget(self, plot_type: str):
-        if plot_type == "frequency":
-            self.current_widget = self.process_input(StructuralStress2dPlotFrequencyInputs)
-        elif plot_type == "static":
-            self.current_widget = self.process_input(StructuralStress2dPlotStaticInputs)
-        elif plot_type == "time":
-            self.current_widget = self.process_input(StructuralStress2dPlotTimeInputs)
-        else:
-            return
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_acoustic_modal_widget(self):
-        app().main_window.results_widget.reset_plot_setup()
-        self.current_widget = self.process_input(AcousticModeShapeInputs)
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_acoustic_nodal_solution_3d_plot_frequency_widget(self):
-        app().main_window.results_widget.reset_plot_setup()
-        self.current_widget = self.process_input(AcousticNodalSolution3dPlotFrequencyInputs)
+        match plot_type:
+            case "frequency":
+                self.current_widget = self.process_input(StructuralStress3dPlotFrequencyInputs)
+            case "static":
+                self.current_widget = self.process_input(StructuralStress3dPlotStaticInputs)
+            case "time":
+                self.current_widget = self.process_input(StructuralStress3dPlotTimeInputs)
+            case _:
+                return
 
         if app().main_window.results_widget.playing_animation:
             app().main_window.results_widget.stop_animation()
@@ -198,120 +176,84 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
         self.add_widget(self.current_widget)
 
     def add_structural_nodal_solution_2d_plot_widget(self, plot_type: str):
-        if plot_type == "frequency":
-            self.current_widget = self.process_input(StructuralNodalSolution2dPlotFrequencytInputs)
-        elif plot_type == "static":
-            self.current_widget = self.process_input(StructuralNodalSolution2dPlotStatictInputs)
-        elif plot_type == "time":
-            self.current_widget = self.process_input(StructuralNodalSolution2dPlotTimeInputs)
-        else:
-            return
+
+        match plot_type:
+            case "frequency":
+                self.current_widget = self.process_input(StructuralNodalSolution2dPlotFrequencytInputs)
+            case "static":
+                self.current_widget = self.process_input(StructuralNodalSolution2dPlotStatictInputs)
+            case "time":
+                self.current_widget = self.process_input(StructuralNodalSolution2dPlotTimeInputs)
+            case _:
+                return
 
         if app().main_window.results_widget.playing_animation:
             app().main_window.results_widget.stop_animation()
 
         self.add_widget(self.current_widget)
 
-    def add_acoustic_nodal_solution_2d_plot_frequency_widget(self):
-        self.current_widget = self.process_input(AcousticNodalSolution2dPlotFrequencyInputs)
+    def add_stresses_2d_plot_widget(self, plot_type: str):
+
+        match plot_type:
+            case "frequency":
+                self.current_widget = self.process_input(StructuralStress2dPlotFrequencyInputs)
+            case "static":
+                self.current_widget = self.process_input(StructuralStress2dPlotStaticInputs)
+            case "time":
+                self.current_widget = self.process_input(StructuralStress2dPlotTimeInputs)
+            case _:
+                return
 
         if app().main_window.results_widget.playing_animation:
             app().main_window.results_widget.stop_animation()
 
         self.add_widget(self.current_widget)
 
-    def add_acoustic_nodal_solution_frf_widget(self):
-        self.current_widget = self.process_input(AcousticPressureFRFInputs)
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_acoustic_shaking_forces_widget(self):
-        self.current_widget = self.process_input(AcousticShakingForcesInputs)
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_decompose_acoustic_pressure_waves_widget(self):
-        self.current_widget = self.process_input(AcousticWavesDecompositionInputs)
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_allowable_pulsations_for_reciprocating_compressor_widget(self):
-        self.current_widget = self.process_input(AllowablePulsationsForReciprocatingCompressorInputs)
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_acoustic_nodal_solution_2d_plot_time_widget(self):
-        self.current_widget = self.process_input(AcousticNodalSolution2dPlotTimeInputs)
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_acoustic_nodal_solution_3d_plot_time_widget(self):
+    def add_acoustic_nodal_solution_3d_plot_widget(self, plot_type: str):
         app().main_window.results_widget.reset_plot_setup()
-        self.current_widget = self.process_input(AcousticNodalSolution3dPlotTimeInputs)
+
+        match plot_type:
+            case "frequency":
+                self.current_widget = self.process_input(AcousticNodalSolution3dPlotFrequencyInputs)
+            case "screw_compressor_criterion":
+                self.current_widget = self.process_input(AllowablePulsations3DPlotForScrewCompressorInputs)
+            case "time":
+                self.current_widget = self.process_input(AcousticNodalSolution3dPlotTimeInputs)
+            case _:
+                return
 
         if app().main_window.results_widget.playing_animation:
             app().main_window.results_widget.stop_animation()
 
         self.add_widget(self.current_widget)
 
-    def add_allowable_pulsations_for_screw_compressor_2d_plot_widget(self):
-        self.current_widget = self.process_input(AllowablePulsations2DPlotForScrewCompressorInputs)
+    def add_acoustic_nodal_solution_2d_plot_widget(self, plot_type: str):
 
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_allowable_pulsations_for_screw_compressor_3d_plot_widget(self):
-        app().main_window.results_widget.reset_plot_setup()
-        self.current_widget = self.process_input(AllowablePulsations3DPlotForScrewCompressorInputs)
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_TL_NR_widget(self):
-        self.current_widget = self.process_input(TransmissionLossInputs)
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_particle_velocity_plot_widget(self):
-        self.current_widget = self.process_input(ParticleVelocityInputs)
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_acoustic_impedance_plot_widget(self):
-        self.current_widget = self.process_input(AcousticImpedanceInputs)
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
-        self.add_widget(self.current_widget)
-
-    def add_absorption_coefficient_plot_widget(self):
-        self.current_widget = self.process_input(SurfaceAbsorptionCoefficientInputs)
+        match plot_type:
+            case "frequency":
+                self.current_widget = self.process_input(AcousticNodalSolution2dPlotFrequencyInputs)
+            case "time":
+                self.current_widget = self.process_input(AcousticNodalSolution2dPlotTimeInputs)
+            case "FRF":
+                self.current_widget = self.process_input(AcousticPressureFRFInputs)
+            case "shaking_forces":
+                self.current_widget = self.process_input(AcousticShakingForcesInputs)
+            case "reciprocating_compressor_criterion":
+                self.current_widget = self.process_input(AllowablePulsationsForReciprocatingCompressorInputs)
+            case "screw_compressor_criterion":
+                self.current_widget = self.process_input(AllowablePulsations2DPlotForScrewCompressorInputs)
+            case "transmission_loss":
+                self.current_widget = self.process_input(TransmissionLossInputs)
+            case "particle_velocity":
+                self.current_widget = self.process_input(ParticleVelocityInputs)
+            case "acoustic_impedance":
+                self.current_widget = self.process_input(AcousticImpedanceInputs)
+            case "absorption_coefficient":
+                self.current_widget = self.process_input(SurfaceAbsorptionCoefficientInputs)
+            case "decompose_waves":
+                self.current_widget = self.process_input(AcousticWavesDecompositionInputs)
+            case _:
+                return
 
         if app().main_window.results_widget.playing_animation:
             app().main_window.results_widget.stop_animation()

@@ -122,7 +122,7 @@ class StaticSolver:
 
         else:
             # We will have the trivial solution whenever there is no excitation
-            solution_freq = np.zeros_like(f, dtype=np.complex128)
+            solution_freq = np.zeros_like(f, dtype=np.float64)
 
         del f
 
@@ -171,6 +171,6 @@ class StaticSolver:
                 return np.array(file["solution"])
 
         num_rows = self.total_dofs
-        solution = np.zeros((num_rows, 1), dtype=np.complex128)
+        solution = np.zeros((num_rows, 1), dtype=np.float64)
 
         return solution

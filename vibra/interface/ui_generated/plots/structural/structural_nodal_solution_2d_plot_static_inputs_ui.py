@@ -16,9 +16,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QGridLayout,
-    QHeaderView, QLabel, QLineEdit, QPushButton,
-    QSizePolicy, QSpacerItem, QTreeWidget, QTreeWidgetItem,
-    QWidget)
+    QHeaderView, QLabel, QPushButton, QSizePolicy,
+    QSpacerItem, QTreeWidget, QTreeWidgetItem, QWidget)
 
 from vibra.interface.formatters.icons import Icon
 
@@ -75,8 +74,8 @@ class Ui_Form(object):
         self.gridLayout_3.setContentsMargins(4, 6, 4, 4)
         self.frame_4 = QFrame(self.frame_2)
         self.frame_4.setObjectName(u"frame_4")
-        self.frame_4.setMinimumSize(QSize(0, 140))
-        self.frame_4.setMaximumSize(QSize(16777215, 140))
+        self.frame_4.setMinimumSize(QSize(0, 80))
+        self.frame_4.setMaximumSize(QSize(16777215, 80))
         self.frame_4.setFrameShape(QFrame.Shape.NoFrame)
         self.frame_4.setFrameShadow(QFrame.Shadow.Raised)
         self.gridLayout = QGridLayout(self.frame_4)
@@ -84,21 +83,44 @@ class Ui_Form(object):
         self.gridLayout.setHorizontalSpacing(6)
         self.gridLayout.setVerticalSpacing(2)
         self.gridLayout.setContentsMargins(2, 2, 2, 2)
+        self.label_linear_2 = QLabel(self.frame_4)
+        self.label_linear_2.setObjectName(u"label_linear_2")
+        self.label_linear_2.setMinimumSize(QSize(110, 0))
+        self.label_linear_2.setMaximumSize(QSize(110, 16777215))
+        font1 = QFont()
+        font1.setPointSize(10)
+        font1.setBold(False)
+        self.label_linear_2.setFont(font1)
+        self.label_linear_2.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
+
+        self.gridLayout.addWidget(self.label_linear_2, 2, 1, 1, 1)
+
+        self.pushButton_clear_results = QPushButton(self.frame_4)
+        self.pushButton_clear_results.setObjectName(u"pushButton_clear_results")
+        self.pushButton_clear_results.setMinimumSize(QSize(40, 30))
+        self.pushButton_clear_results.setMaximumSize(QSize(40, 30))
+        font2 = QFont()
+        font2.setFamilies([u"MS Shell Dlg 2"])
+        font2.setPointSize(11)
+        font2.setBold(True)
+        font2.setItalic(False)
+        self.pushButton_clear_results.setFont(font2)
+        self.pushButton_clear_results.setStyleSheet(u"")
+        icon = Icon(u":/icons/reset_icon.png")
+        self.pushButton_clear_results.setIcon(icon)
+        self.pushButton_clear_results.setIconSize(QSize(20, 20))
+        self.pushButton_clear_results.setFlat(False)
+
+        self.gridLayout.addWidget(self.pushButton_clear_results, 1, 3, 1, 1)
+
         self.label_linear = QLabel(self.frame_4)
         self.label_linear.setObjectName(u"label_linear")
         self.label_linear.setMinimumSize(QSize(110, 0))
         self.label_linear.setMaximumSize(QSize(110, 16777215))
-        font1 = QFont()
-        font1.setPointSize(10)
-        font1.setBold(False)
         self.label_linear.setFont(font1)
         self.label_linear.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
 
-        self.gridLayout.addWidget(self.label_linear, 2, 1, 1, 1)
-
-        self.horizontalSpacer_2 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout.addItem(self.horizontalSpacer_2, 0, 4, 1, 1)
+        self.gridLayout.addWidget(self.label_linear, 1, 1, 1, 1)
 
         self.comboBox_structural_results = QComboBox(self.frame_4)
         self.comboBox_structural_results.addItem("")
@@ -110,98 +132,29 @@ class Ui_Form(object):
         self.comboBox_structural_results.setObjectName(u"comboBox_structural_results")
         self.comboBox_structural_results.setMinimumSize(QSize(160, 30))
         self.comboBox_structural_results.setMaximumSize(QSize(160, 30))
-        font2 = QFont()
-        font2.setPointSize(10)
-        self.comboBox_structural_results.setFont(font2)
+        font3 = QFont()
+        font3.setPointSize(10)
+        self.comboBox_structural_results.setFont(font3)
         self.comboBox_structural_results.setStyleSheet(u"")
 
-        self.gridLayout.addWidget(self.comboBox_structural_results, 2, 2, 1, 1)
-
-        self.label_10 = QLabel(self.frame_4)
-        self.label_10.setObjectName(u"label_10")
-        self.label_10.setMinimumSize(QSize(110, 30))
-        self.label_10.setMaximumSize(QSize(110, 30))
-        font3 = QFont()
-        font3.setFamilies([u"MS Shell Dlg 2"])
-        font3.setPointSize(10)
-        font3.setBold(False)
-        font3.setItalic(False)
-        self.label_10.setFont(font3)
-        self.label_10.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
-
-        self.gridLayout.addWidget(self.label_10, 0, 1, 1, 1)
-
-        self.horizontalSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
-
-        self.gridLayout.addItem(self.horizontalSpacer, 0, 0, 1, 1)
-
-        self.lineEdit_selection_id = QLineEdit(self.frame_4)
-        self.lineEdit_selection_id.setObjectName(u"lineEdit_selection_id")
-        self.lineEdit_selection_id.setMinimumSize(QSize(160, 30))
-        self.lineEdit_selection_id.setMaximumSize(QSize(160, 30))
-        self.lineEdit_selection_id.setFont(font2)
-        self.lineEdit_selection_id.setStyleSheet(u"")
-        self.lineEdit_selection_id.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        self.gridLayout.addWidget(self.lineEdit_selection_id, 0, 2, 1, 1)
-
-        self.pushButton_clear_results = QPushButton(self.frame_4)
-        self.pushButton_clear_results.setObjectName(u"pushButton_clear_results")
-        self.pushButton_clear_results.setMinimumSize(QSize(40, 30))
-        self.pushButton_clear_results.setMaximumSize(QSize(40, 30))
-        font4 = QFont()
-        font4.setFamilies([u"MS Shell Dlg 2"])
-        font4.setPointSize(11)
-        font4.setBold(True)
-        font4.setItalic(False)
-        self.pushButton_clear_results.setFont(font4)
-        self.pushButton_clear_results.setStyleSheet(u"")
-        icon = Icon(u":/icons/reset_icon.png")
-        self.pushButton_clear_results.setIcon(icon)
-        self.pushButton_clear_results.setIconSize(QSize(20, 20))
-        self.pushButton_clear_results.setFlat(False)
-
-        self.gridLayout.addWidget(self.pushButton_clear_results, 0, 3, 1, 1)
-
-        self.label_2 = QLabel(self.frame_4)
-        self.label_2.setObjectName(u"label_2")
-        self.label_2.setMinimumSize(QSize(110, 30))
-        self.label_2.setMaximumSize(QSize(110, 30))
-        self.label_2.setFont(font2)
-        self.label_2.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
-
-        self.gridLayout.addWidget(self.label_2, 1, 1, 1, 1)
-
-        self.label_linear_2 = QLabel(self.frame_4)
-        self.label_linear_2.setObjectName(u"label_linear_2")
-        self.label_linear_2.setMinimumSize(QSize(110, 0))
-        self.label_linear_2.setMaximumSize(QSize(110, 16777215))
-        self.label_linear_2.setFont(font1)
-        self.label_linear_2.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
-
-        self.gridLayout.addWidget(self.label_linear_2, 3, 1, 1, 1)
+        self.gridLayout.addWidget(self.comboBox_structural_results, 1, 2, 1, 1)
 
         self.comboBox_output_units = QComboBox(self.frame_4)
         self.comboBox_output_units.setObjectName(u"comboBox_output_units")
         self.comboBox_output_units.setMinimumSize(QSize(160, 30))
         self.comboBox_output_units.setMaximumSize(QSize(160, 30))
-        self.comboBox_output_units.setFont(font2)
+        self.comboBox_output_units.setFont(font3)
         self.comboBox_output_units.setStyleSheet(u"")
 
-        self.gridLayout.addWidget(self.comboBox_output_units, 3, 2, 1, 1)
+        self.gridLayout.addWidget(self.comboBox_output_units, 2, 2, 1, 1)
 
-        self.comboBox_selector_filter = QComboBox(self.frame_4)
-        self.comboBox_selector_filter.addItem("")
-        self.comboBox_selector_filter.addItem("")
-        self.comboBox_selector_filter.addItem("")
-        self.comboBox_selector_filter.addItem("")
-        self.comboBox_selector_filter.setObjectName(u"comboBox_selector_filter")
-        self.comboBox_selector_filter.setMinimumSize(QSize(160, 30))
-        self.comboBox_selector_filter.setMaximumSize(QSize(160, 30))
-        self.comboBox_selector_filter.setFont(font2)
-        self.comboBox_selector_filter.setStyleSheet(u"")
+        self.horizontalSpacer_2 = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
-        self.gridLayout.addWidget(self.comboBox_selector_filter, 1, 2, 1, 1)
+        self.gridLayout.addItem(self.horizontalSpacer_2, 1, 4, 1, 1)
+
+        self.horizontalSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.gridLayout.addItem(self.horizontalSpacer, 1, 0, 1, 1)
 
 
         self.gridLayout_3.addWidget(self.frame_4, 1, 0, 1, 1)
@@ -220,7 +173,7 @@ class Ui_Form(object):
         self.pushButton_plot_data.setObjectName(u"pushButton_plot_data")
         self.pushButton_plot_data.setMinimumSize(QSize(100, 32))
         self.pushButton_plot_data.setMaximumSize(QSize(100, 32))
-        self.pushButton_plot_data.setFont(font2)
+        self.pushButton_plot_data.setFont(font3)
         self.pushButton_plot_data.setStyleSheet(u"")
         self.pushButton_plot_data.setFlat(False)
 
@@ -239,11 +192,11 @@ class Ui_Form(object):
         self.treeWidget_structural_results.setObjectName(u"treeWidget_structural_results")
         self.treeWidget_structural_results.setMinimumSize(QSize(320, 100))
         self.treeWidget_structural_results.setMaximumSize(QSize(16777215, 200))
-        font5 = QFont()
-        font5.setFamilies([u"MS Shell Dlg 2"])
-        font5.setPointSize(10)
-        font5.setItalic(False)
-        self.treeWidget_structural_results.setFont(font5)
+        font4 = QFont()
+        font4.setFamilies([u"MS Shell Dlg 2"])
+        font4.setPointSize(10)
+        font4.setItalic(False)
+        self.treeWidget_structural_results.setFont(font4)
         self.treeWidget_structural_results.setIndentation(1)
         self.treeWidget_structural_results.setHeaderHidden(False)
         self.treeWidget_structural_results.header().setHighlightSections(False)
@@ -260,7 +213,6 @@ class Ui_Form(object):
 
         self.comboBox_structural_results.setCurrentIndex(0)
         self.comboBox_output_units.setCurrentIndex(-1)
-        self.comboBox_selector_filter.setCurrentIndex(0)
 
 
         QMetaObject.connectSlotsByName(Form)
@@ -269,6 +221,11 @@ class Ui_Form(object):
     def retranslateUi(self, Form):
         Form.setWindowTitle(QCoreApplication.translate("Form", u"Form", None))
         self.label.setText(QCoreApplication.translate("Form", u"Structural nodal solution plot (static)", None))
+        self.label_linear_2.setText(QCoreApplication.translate("Form", u"Output units:", None))
+#if QT_CONFIG(tooltip)
+        self.pushButton_clear_results.setToolTip(QCoreApplication.translate("Form", u"<html><head/><body><p><span style=\" font-size:10pt; font-weight:400;\">Press to export the current response function</span></p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+        self.pushButton_clear_results.setText("")
         self.label_linear.setText(QCoreApplication.translate("Form", u"Structural results:", None))
         self.comboBox_structural_results.setItemText(0, QCoreApplication.translate("Form", u"Displacement Ux", None))
         self.comboBox_structural_results.setItemText(1, QCoreApplication.translate("Form", u"Displacement Uy", None))
@@ -276,19 +233,6 @@ class Ui_Form(object):
         self.comboBox_structural_results.setItemText(3, QCoreApplication.translate("Form", u"Rotation Rx", None))
         self.comboBox_structural_results.setItemText(4, QCoreApplication.translate("Form", u"Rotation Ry", None))
         self.comboBox_structural_results.setItemText(5, QCoreApplication.translate("Form", u"Rotation Rz", None))
-
-        self.label_10.setText(QCoreApplication.translate("Form", u"Selected ID: ", None))
-        self.lineEdit_selection_id.setText("")
-#if QT_CONFIG(tooltip)
-        self.pushButton_clear_results.setToolTip(QCoreApplication.translate("Form", u"<html><head/><body><p><span style=\" font-size:10pt; font-weight:400;\">Press to export the current response function</span></p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
-        self.pushButton_clear_results.setText("")
-        self.label_2.setText(QCoreApplication.translate("Form", u"Selector filter: ", None))
-        self.label_linear_2.setText(QCoreApplication.translate("Form", u"Output units:", None))
-        self.comboBox_selector_filter.setItemText(0, QCoreApplication.translate("Form", u"Surfaces", None))
-        self.comboBox_selector_filter.setItemText(1, QCoreApplication.translate("Form", u"Line", None))
-        self.comboBox_selector_filter.setItemText(2, QCoreApplication.translate("Form", u"Points", None))
-        self.comboBox_selector_filter.setItemText(3, QCoreApplication.translate("Form", u"Nodes", None))
 
         self.pushButton_plot_data.setText(QCoreApplication.translate("Form", u"Plot data", None))
         ___qtreewidgetitem = self.treeWidget_structural_results.headerItem()
@@ -312,15 +256,11 @@ class StructuralNodalSolution2dPlotStaticInputs_UI(QWidget, Ui_Form):
                     - (Layout): QGridLayout
                             - frame_4: QFrame
                                 - (Layout): QGridLayout
+                                        - label_linear_2: QLabel
+                                        - pushButton_clear_results: QPushButton
                                         - label_linear: QLabel
                                         - comboBox_structural_results: QComboBox
-                                        - label_10: QLabel
-                                        - lineEdit_selection_id: QLineEdit
-                                        - pushButton_clear_results: QPushButton
-                                        - label_2: QLabel
-                                        - label_linear_2: QLabel
                                         - comboBox_output_units: QComboBox
-                                        - comboBox_selector_filter: QComboBox
                             - frame_3: QFrame
                                 - (Layout): QGridLayout
                                         - pushButton_plot_data: QPushButton
