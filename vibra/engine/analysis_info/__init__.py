@@ -4,7 +4,7 @@ from .harmonic_analysis_setup import HarmonicAnalysisSetup
 from .modal_analysis_setup import ModalAnalysisSetup
 from .static_analysis_setup import StaticAnalysisSetup
 
-AnalysisSetup = HarmonicAnalysisSetup | ModalAnalysisSetup
+AnalysisSetup = HarmonicAnalysisSetup | ModalAnalysisSetup | StaticAnalysisSetup
 
 
 __all__ = [

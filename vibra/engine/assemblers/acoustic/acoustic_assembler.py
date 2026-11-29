@@ -678,7 +678,7 @@ class AcousticAssembler:
         return full_solution
 
 
-    def reinsert_the_prescribed_dof_into_solution_freq(self, solution: np.ndarray, freq_index: int):
+    def reinsert_the_prescribed_dof_into_solution_vector(self, solution: np.ndarray, solution_step: int | None = None):
         """
         This method reinserts the value of the prescribed degree of freedom in the solution array.
 
@@ -686,8 +686,9 @@ class AcousticAssembler:
         ----------
         solution : np.ndarray
             Solution data obtained from harmonic analysis using the direct method.
-        freq_index: int
-            Frequency index related to the input solution.
+
+        solution_step: int
+            The solution step index.
 
         Returns
         -------
@@ -697,11 +698,14 @@ class AcousticAssembler:
 
         rows = len(solution) + len(self.prescribed_dof_indices)
 
-        full_solution = np.zeros(rows, dtype=np.complex128)
+        full_solution = np.zeros(rows, dtype=solution.dtype)
         full_solution[self.unprescribed_dof_indices] = solution
 
         if len(self.prescribed_dof_indices):
-            full_solution[self.prescribed_dof_indices] = self.prescribed_values[:, freq_index]
+            if isinstance(solution_step, int):
+                full_solution[self.prescribed_dof_indices] = self.prescribed_values[:, solution_step]
+            else:
+                full_solution[self.prescribed_dof_indices] = self.prescribed_values[:, 0]
 
         return full_solution
 

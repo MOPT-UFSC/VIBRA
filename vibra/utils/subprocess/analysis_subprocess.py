@@ -24,7 +24,7 @@ def main(is_resume: bool, working_dir: Path, print_log: bool = False, reduced_me
     if reduced_memory:
         project.set_reduced_memory_mode_on()
 
-    project.run_analysis(is_resume, print_log, reduced_memory)
+    project.run_analysis(is_resume, print_log)
 
 
 if __name__ == "__main__":

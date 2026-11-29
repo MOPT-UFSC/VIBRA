@@ -17,6 +17,7 @@ from vibra.engine.analysis_info import (
     FrequencySpacing,
     HarmonicAnalysisSetup,
     ModalAnalysisSetup,
+    StaticAnalysisSetup,
 )
 from vibra.engine.dissipation_models.porous_materials_models import PorousMaterialModels
 from vibra.engine.dissipation_models.viscous_thermal_loss_models import ViscousThermalLossModels
@@ -134,6 +135,16 @@ class Model:
             return self.analysis_setup.get_frequencies()
 
         return None
+
+    @property
+    def number_solution_steps(self):
+        frequencies = self.frequencies
+        if isinstance(frequencies, np.ndarray):
+            return frequencies.size
+
+        if isinstance(self.analysis_setup, StaticAnalysisSetup):
+            return 1
+
 
     @property
     def solution_steps_mask(self):
@@ -606,7 +617,7 @@ class Model:
 
     def is_there_a_valid_analysis_setup(self, current_analysis_id: int | None = None):
 
-        if not isinstance(self.analysis_setup, HarmonicAnalysisSetup | ModalAnalysisSetup):
+        if not isinstance(self.analysis_setup, HarmonicAnalysisSetup | ModalAnalysisSetup | StaticAnalysisSetup):
             return False
 
         if self.analysis_id == AnalysisID.NO_ANALYSIS:
@@ -644,6 +655,12 @@ class Model:
 
         elif AnalysisID(self.analysis_id).is_modal():
             return check_modal_setup()
+
+        elif AnalysisID(self.analysis_id).is_static():
+            external_loads = self.analysis_setup.external_loads
+            self_weight_load = self.analysis_setup.self_weight_load
+            gravity_vector = self.analysis_setup.gravity_vector
+            return any([external_loads, self_weight_load and any(gravity_vector)])
 
     def change_analysis_frequency_setup(self, frequencies: list | np.ndarray | None):
         if frequencies is None:
