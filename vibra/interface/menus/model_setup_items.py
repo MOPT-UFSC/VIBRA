@@ -416,6 +416,7 @@ class ModelSetupItems(CommonMenuItems):
 
         analysis_type = analysis_type.lower()
         physical_domain = physical_domain.lower()
+
         self.filter_items_according_to_analysis(analysis_type, physical_domain)
 
         if app().project.model.mesh is None:

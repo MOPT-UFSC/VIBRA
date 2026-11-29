@@ -369,7 +369,7 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         else:
             phase = self._interpolate_phase(animation_frame)
 
-        data = postprocessing.compute_displacements_for_3d_plot_frequency(
+        data = postprocessing.compute_displacements_for_3d_plot(
             self.plot_setup.index,
             phase,
             self.plot_setup.plot_type,
@@ -443,7 +443,7 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         else:
             phase = self._interpolate_phase(animation_frame)
 
-        displacements, max_disp = postprocessing.compute_displacements_for_3d_plot_frequency(
+        displacements, max_disp = postprocessing.compute_displacements_for_3d_plot(
             self.plot_setup.index,
             phase,
             self.plot_setup.plot_type,

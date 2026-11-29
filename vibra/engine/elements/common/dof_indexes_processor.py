@@ -44,6 +44,26 @@ class DOFIndexesProcessor:
         return dof_indices.ravel()
 
 
+    def get_rows_and_cols_indices_1D_for_nodes(
+            self,
+            element_nodes: np.ndarray,
+            ):
+        """
+        This method returns, for a selected element, the row 
+        and column indices for 1D element integration.
+        
+        index: int
+            The element index.
+        """
+
+        dof = self.dof_per_node
+        _elem_nodes = self.model.get_mapped_nodes(element_nodes, self.domain)
+
+        dof_indices = dof * _elem_nodes.reshape(-1, 1) + self.local_dof + self.dofs_shift
+
+        return dof_indices.ravel()
+
+
     def get_rows_and_cols_indices_2D(
             self,
             connectivities: np.ndarray,

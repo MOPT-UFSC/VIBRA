@@ -112,6 +112,45 @@ class Structural3DElement(Element3D):
 
         return Ke, Me
 
+
+    def compute_self_weight_load(self, element_id: int, material: Material, gravity_vector: np.ndarray):
+        """
+        This method integrates the elementary stiffness and mass matrices
+        for the structural quadratic tetrahedron element.
+
+        Parameters
+        ----------
+        element_id: int
+            The element index.  
+        
+        material: Material
+            An object of the material dataclass.
+
+        Returns
+        -------
+        Ke: np.ndarray
+            The elementary stiffness matrix.
+
+        Me: np.ndarray
+            The elementary mass matrix.
+
+        """
+        # material's density
+        rho = material.material_density
+
+        # process the determinant of Jacobian and the B matrix  
+        detJAC, _ = self.process_detJAC_and_B_matrix(element_id)
+
+        # matrix of shape functions N
+        N = self.N_matrix
+
+        # integration loop
+        fe = 0.
+        for i in range(self.nint):
+            fe += rho * N[i, :, :].T @ gravity_vector * (detJAC[i, :, :] * self.wps[i])
+
+        return fe.ravel()
+
  
     def process_stresses_at_integration_points(
         self,
@@ -163,3 +202,18 @@ class Structural3DElement(Element3D):
         dof_indexes = self.dof_indexes_processor("structural")
 
         return dof_indexes.get_rows_and_cols_indices_3D(self.connectivities)
+
+
+    def get_rows_and_cols_indices_1D(self, element_id: int):
+        """
+        This method returns, for a selected element, the row 
+        and column indices for 1D element integration.
+        
+        index: int
+            The element index.
+        """
+
+        dof_indexes = self.dof_indexes_processor("structural")
+        elem_nodes = self.model.mesh.solids_connectivity[element_id, 4:]
+
+        return dof_indexes.get_rows_and_cols_indices_1D_for_nodes(elem_nodes)

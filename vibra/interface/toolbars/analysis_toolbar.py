@@ -10,6 +10,7 @@ from vibra.engine.analysis_info import AnalysisType, PhysicalDomain
 from vibra.engine.checkers.analysis_checker import AnalysisChecker
 from vibra.interface.analysis.harmonic_analysis_setup_input import HarmonicAnalysisSetupInput
 from vibra.interface.analysis.modal_analysis_input import ModalAnalysisInput
+from vibra.interface.analysis.static_analysis_input import StaticAnalysisInput
 from vibra.interface.formatters.icons import Icon
 from vibra.interface.general.get_user_confirmation_input import GetUserConfirmationInput
 from vibra.interface.loading_window import LoadingWindow
@@ -99,16 +100,16 @@ class AnalysisToolbar(QToolBar):
         return spacer
 
     def _configure_layout(self):
-        #
+
         self.addSeparator()
         self.addWidget(self.label_analysis_type)
         self.addWidget(self.combo_box_analysis_type)
         self.addWidget(self.get_spacer())
-        #
+
         self.addWidget(self.label_analysis_domain)
         self.addWidget(self.combo_box_physical_domain)
         self.addWidget(self.get_spacer())
-        #
+
         self.addSeparator()
         self.addWidget(self.get_spacer())
         self.addAction(self.configure_analysis_action)
@@ -118,7 +119,7 @@ class AnalysisToolbar(QToolBar):
         self.addAction(self.reset_solution_action)
         self.addWidget(self.get_spacer())
         self.addAction(self.resume_solution_action)
-        #
+
         self.adjustSize()
 
     def _config_widgets(self):
@@ -204,6 +205,9 @@ class AnalysisToolbar(QToolBar):
             else:
                 return AnalysisID.ACOUSTIC_MODAL
 
+        elif analysis_type == "Static":
+            return AnalysisID.STRUCTURAL_STATIC
+
         return AnalysisID.NO_ANALYSIS
 
     def is_analysis_setup_valid(self):
@@ -222,11 +226,11 @@ class AnalysisToolbar(QToolBar):
         is_analysis_static = new_analysis_id.is_static()
         is_domain_coupled = self.combo_box_physical_domain.currentText() == "Coupled"
 
-        # hide the coupled item of the physical domains combo box according to selected analysis
+        # hide the physical domains items according to the selected analysis
         self.combo_box_physical_domain.view().setRowHidden(1, is_analysis_static)
         self.combo_box_physical_domain.view().setRowHidden(2, is_analysis_modal or is_analysis_static)
 
-        if is_domain_coupled and is_analysis_modal:
+        if is_domain_coupled or is_analysis_modal:
             self.combo_box_physical_domain.setCurrentIndex(0)
 
     def check_analysis_setup_callback(self):
@@ -387,6 +391,8 @@ class AnalysisToolbar(QToolBar):
                 self.modal_analysis_setup_callback(AnalysisID.STRUCTURAL_MODAL)
             case AnalysisID.ACOUSTIC_MODAL:
                 self.modal_analysis_setup_callback(AnalysisID.ACOUSTIC_MODAL)
+            case AnalysisID.STRUCTURAL_STATIC:
+                self.static_analysis_setup_callback()
 
     def harmonic_analysis_setup_callback(self, analysis_id: AnalysisID):
         harmonic = HarmonicAnalysisSetupInput(analysis_id)
@@ -399,6 +405,13 @@ class AnalysisToolbar(QToolBar):
     def modal_analysis_setup_callback(self, analysis_id: AnalysisID):
         modal = ModalAnalysisInput(analysis_id)
         self.solve_analysis = modal.proceed_solution
+
+        if self.solve_analysis:
+            self.run_analysis_callback()
+
+    def static_analysis_setup_callback(self):
+        static = StaticAnalysisInput()
+        self.solve_analysis = static.proceed_solution
 
         if self.solve_analysis:
             self.run_analysis_callback()

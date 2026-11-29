@@ -1045,6 +1045,7 @@ def analysis_info_text(plot_setup: PlotSetup):
         AnalysisID.ACOUSTIC_HARMONIC : "Acoustic Harmonic Analysis",
         AnalysisID.STRUCTURAL_HARMONIC : "Structural Harmonic Analysis",
         AnalysisID.COUPLED_HARMONIC : "Coupled Harmonic Analysis",
+        AnalysisID.STRUCTURAL_STATIC : "Structural Static Analysis",
         }
 
     frequency_index = plot_setup.index
@@ -1052,8 +1053,6 @@ def analysis_info_text(plot_setup: PlotSetup):
     tree = TreeInfo(display_name.get(analysis_id))
 
     if AnalysisID(analysis_id).is_modal():
-
-        ## modal analysis info texts
 
         solution = project.model.solution
         if solution is None:
@@ -1091,9 +1090,7 @@ def analysis_info_text(plot_setup: PlotSetup):
             frequency = frequencies[frequency_index]
             tree.add_item("Natural Frequency", f"{frequency : .4f}", "Hz")
 
-    else:
-
-        ## harmonic analysis info texts
+    elif AnalysisID(analysis_id).is_harmonic():
 
         frequencies = project.model.solution.frequencies
         if frequencies is None:
@@ -1111,6 +1108,14 @@ def analysis_info_text(plot_setup: PlotSetup):
         if isinstance(plot_setup, StressFieldPlotSetupFrequency):
             stress_type = StressType(plot_setup.stress_type).get_stress_label()
             tree.add_item("Stress type", stress_type)
+
+    elif AnalysisID(analysis_id).is_static():
+        gravity_vector = analysis_setup.gravity_vector
+        tree.add_item("External loads", "enabled" if analysis_setup.external_loads else "disabled")
+        tree.add_item("Self-weight", "enabled" if analysis_setup.self_weight_load else "disabled")
+
+        if gravity_vector:
+            tree.add_item("Gravity vector", f"({gravity_vector[0]}, {gravity_vector[1]}, {gravity_vector[2]})", "m/s²")
 
     return str(tree)
 

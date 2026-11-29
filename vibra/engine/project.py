@@ -10,7 +10,15 @@ import numpy as np
 from PIL.Image import Image
 
 from vibra import errors
-from vibra.engine.analysis_info import AnalysisID, AnalysisSetup, AnalysisType, HarmonicAnalysisSetup, ModalAnalysisSetup, PhysicalDomain
+from vibra.engine.analysis_info import (
+    AnalysisID,
+    AnalysisSetup,
+    AnalysisType,
+    HarmonicAnalysisSetup,
+    ModalAnalysisSetup,
+    StaticAnalysisSetup,
+    PhysicalDomain,
+)
 from vibra.engine.assemblers import AcousticAssembler, StructuralAssembler
 from vibra.engine.checkers.analysis_checker import AnalysisChecker
 from vibra.engine.mesher.mesh import Mesh
@@ -21,7 +29,7 @@ from vibra.engine.properties import FluidLibrary, MaterialLibrary
 from vibra.engine.serialization.project_paths import ProjectPaths
 from vibra.engine.serialization.project_reader import ProjectReader
 from vibra.engine.serialization.project_writer import ProjectWriter
-from vibra.engine.solution import HarmonicSolution, ModalSolution
+from vibra.engine.solution import HarmonicSolution, ModalSolution, StaticSolution
 from vibra.engine.solvers import HarmonicSolver, ModalSolver, StaticSolver
 
 
@@ -431,7 +439,7 @@ class Project:
             is_resume: bool = False,
             print_log: bool = False,
             update_domain_mappings: bool = True,
-            ) -> HarmonicSolution:
+            ) -> StaticSolution:
 
         self.update_project_setup_file()
 
@@ -449,7 +457,7 @@ class Project:
         self.model.solution = self.solver.solve_direct(print_log=print_log, is_resume=is_resume)
 
         self.solver.assembler.reset()
-        self.project_writer.write_harmonic_solution(self.model.solution)
+        self.project_writer.write_static_solution(self.model.solution)
         self.mark_project_as_modified()
         dt = perf_counter() - t0
 
@@ -589,6 +597,9 @@ class Project:
         if analysis_id.is_modal() and isinstance(self.model.analysis_setup, ModalAnalysisSetup):
             return True
 
+        if analysis_id.is_static() and isinstance(self.model.analysis_setup, StaticAnalysisSetup):
+            return True
+
         return False
 
     def is_analysis_setup_complete(self) -> bool:
@@ -620,10 +631,13 @@ class Project:
         if self.model.analysis_id.is_modal() and not isinstance(self.solver, ModalSolver):
             return False
 
+        if self.model.analysis_id.is_static() and not isinstance(self.solver, StaticSolver):
+            return False
+
         if self.solver is None:
             return False
 
-        return isinstance(self.model.solution, ModalSolution | HarmonicSolution)
+        return isinstance(self.model.solution, ModalSolution | HarmonicSolution | StaticSolution)
 
     def get_analysis_type(self) -> AnalysisType:
         """
@@ -662,11 +676,11 @@ class Project:
         self.needs_saving = True
 
     def mark_solution_as_outdated(self, reset: bool = False):
-        solution_exists = isinstance(self.model.solution, HarmonicSolution | ModalSolution)
+        solution_exists = isinstance(self.model.solution, HarmonicSolution | ModalSolution | StaticSolution)
         solution_outdated = not reset and solution_exists
 
         analysis_setup = self.model.analysis_setup
-        if isinstance(analysis_setup, HarmonicAnalysisSetup | ModalAnalysisSetup):
+        if isinstance(analysis_setup, HarmonicAnalysisSetup | ModalAnalysisSetup | StaticAnalysisSetup):
             analysis_setup.outdated_solution = solution_outdated
             self.model.set_analysis_setup(analysis_setup)
             self.update_project_setup_file()

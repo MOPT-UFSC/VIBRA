@@ -22,10 +22,12 @@ from vibra.interface.plots.structural.structural_mode_shape_inputs import Struct
 from vibra.interface.plots.structural.structural_nodal_solution_2d_plot_frequency_inputs import StructuralNodalSolution2dPlotFrequencytInputs
 from vibra.interface.plots.structural.structural_nodal_solution_2d_plot_time_inputs import StructuralNodalSolution2dPlotTimeInputs
 from vibra.interface.plots.structural.structural_nodal_solution_3d_plot_frequency_inputs import StructuralNodalSolution3dPlotFrequencyInputs
+from vibra.interface.plots.structural.structural_nodal_solution_3d_plot_static_inputs import StructuralNodalSolution3dPlotStaticInputs
 from vibra.interface.plots.structural.structural_nodal_solution_3d_plot_time_inputs import StructuralNodalSolution3dPlotTimeInputs
 from vibra.interface.plots.structural.structural_stress_2d_plot_frequency_inputs import StructuralStress2dPlotFrequencyInputs
 from vibra.interface.plots.structural.structural_stress_2d_plot_time_inputs import StructuralStress2dPlotTimeInputs
 from vibra.interface.plots.structural.structural_stress_3d_plot_frequency_inputs import StructuralStress3dPlotFrequencyInputs
+from vibra.interface.plots.structural.structural_stress_3d_plot_static_inputs import StructuralStress3dPlotStaticInputs
 from vibra.interface.plots.structural.structural_stress_3d_plot_time_inputs import StructuralStress3dPlotTimeInputs
 from vibra.interface.ui_generated.menu.left_menu_widget_ui import LeftMenuWidget_UI
 
@@ -54,8 +56,10 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
         return isinstance(self.current_widget, (
             StructuralModeShapeInputs,
             StructuralNodalSolution3dPlotFrequencyInputs,
+            StructuralNodalSolution3dPlotStaticInputs,
             StructuralNodalSolution3dPlotTimeInputs,
             StructuralStress3dPlotFrequencyInputs,
+            StructuralStress3dPlotStaticInputs,
             StructuralStress3dPlotTimeInputs,
             AcousticModeShapeInputs,
             AcousticNodalSolution3dPlotFrequencyInputs,
@@ -80,8 +84,10 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
         self.results_viewer_items.item_child_structural_nodal_solution_2d_plot_frequency.clicked.connect(self.add_structural_nodal_solution_2d_plot_frequency_widget)
         self.results_viewer_items.item_child_structural_nodal_solution_2d_plot_time.clicked.connect(self.add_structural_nodal_solution_2d_plot_time_widget)
         self.results_viewer_items.item_child_structural_nodal_solution_3d_plot_frequency.clicked.connect(self.add_structural_nodal_solution_3d_plot_frequency_widget)
+        self.results_viewer_items.item_child_structural_nodal_solution_3d_plot_static.clicked.connect(self.add_structural_nodal_solution_3d_plot_static_widget)
         self.results_viewer_items.item_child_structural_nodal_solution_3d_plot_time.clicked.connect(self.add_structural_nodal_solution_3d_plot_time_widget)
         self.results_viewer_items.item_child_stresses_3d_plot_frequency.clicked.connect(self.add_stresses_frequency_domain_3d_plot_widget)
+        self.results_viewer_items.item_child_stresses_3d_plot_static.clicked.connect(self.add_stresses_3d_plot_static_widget)
         self.results_viewer_items.item_child_stresses_3d_plot_time.clicked.connect(self.add_stresses_time_domain_3d_plot_widget)
         self.results_viewer_items.item_child_stresses_2d_plot_frequency.clicked.connect(self.add_stresses_frequency_domain_2d_plot_widget)
         self.results_viewer_items.item_child_stresses_2d_plot_time.clicked.connect(self.add_stresses_time_domain_2d_plot_widget)
@@ -129,6 +135,15 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
 
         self.add_widget(self.current_widget)
 
+    def add_structural_nodal_solution_3d_plot_static_widget(self):
+        app().main_window.results_widget.reset_plot_setup()
+        self.current_widget = self.process_input(StructuralNodalSolution3dPlotStaticInputs)
+
+        if app().main_window.results_widget.playing_animation:
+            app().main_window.results_widget.stop_animation()
+
+        self.add_widget(self.current_widget)
+
     def add_structural_nodal_solution_3d_plot_time_widget(self):
         app().main_window.results_widget.reset_plot_setup()
         self.current_widget = self.process_input(StructuralNodalSolution3dPlotTimeInputs)
@@ -141,6 +156,15 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
     def add_stresses_frequency_domain_3d_plot_widget(self):
         app().main_window.results_widget.reset_plot_setup()
         self.current_widget = self.process_input(StructuralStress3dPlotFrequencyInputs)
+
+        if app().main_window.results_widget.playing_animation:
+            app().main_window.results_widget.stop_animation()
+
+        self.add_widget(self.current_widget)
+
+    def add_stresses_3d_plot_static_widget(self):
+        app().main_window.results_widget.reset_plot_setup()
+        self.current_widget = self.process_input(StructuralStress3dPlotStaticInputs)
 
         if app().main_window.results_widget.playing_animation:
             app().main_window.results_widget.stop_animation()

@@ -23,7 +23,7 @@ from vibra.engine.properties.material import Material
 from vibra.engine.properties.model_properties import ModelProperties
 from vibra.engine.serialization.file_helpers import read_json, update_json, write_image, write_json
 from vibra.engine.serialization.lazy_hdf5_matrix import LazyHDF5MatrixWriter
-from vibra.engine.solution import HarmonicSolution, ModalSolution
+from vibra.engine.solution import HarmonicSolution, ModalSolution, StaticSolution
 from vibra.engine.solution.lazy_harmonic_solution import LazyHarmonicSolution
 
 from .project_hasher import HashEnum, ProjectHasher
@@ -309,12 +309,14 @@ class ProjectWriter:
         logger.info("Writing thumbnail")
         write_image(self.project_paths.thumbnail_filepath, thumbnail)
 
-    def write_solution(self, solution: ModalSolution | HarmonicSolution):
+    def write_solution(self, solution: ModalSolution | HarmonicSolution | StaticSolution):
         match solution:
             case ModalSolution():
                 self.write_modal_solution(solution)
             case HarmonicSolution():
                 self.write_harmonic_solution(solution)
+            case StaticSolution():
+                self.write_static_solution(solution)
             case _:
                 raise ValueError(f'Invalid solution type "{solution}"')
 
@@ -364,6 +366,18 @@ class ProjectWriter:
             if isinstance(solution.complex_natural_frequencies, np.ndarray):
                 file["complex_natural_frequencies"] = solution.complex_natural_frequencies
 
+    def write_static_solution(self, solution: StaticSolution):
+        logger.info("Writing static solution")
+
+        with h5py.File(self.project_paths.static_solution_filepath, "w") as file:
+            file: h5py.File
+
+            if solution.structural_solution is not None:
+                file.create_dataset("structural_solution", data=solution.structural_solution)
+
+            if solution.displacement_dof is not None:
+                file["displacement_dof"] = solution.displacement_dof
+
     def get_solution_writer(self, num_rows, columns, dtype, is_resume):
         return LazyHDF5MatrixWriter(
             self.project_paths.harmonic_solution_filepath,
@@ -375,12 +389,14 @@ class ProjectWriter:
 
     def delete_results_data(self):
         logger.info("Deleting solution data.")
-
-        self.project_paths.results_data_filepath.unlink(missing_ok=True)
         self.project_paths.harmonic_solution_filepath.unlink(missing_ok=True)
         self.project_paths.modal_solution_filepath.unlink(missing_ok=True)
+        self.project_paths.results_data_filepath.unlink(missing_ok=True)
+        self.project_paths.static_solution_filepath.unlink(missing_ok=True)
+
         self._remove_hash(HashEnum.HARMONIC_SOLUTION)
         self._remove_hash(HashEnum.MODAL_SOLUTION)
+        self._remove_hash(HashEnum.STATIC_SOLUTION)
 
     def delete_mesh_data(self):
         logger.info("Deleting mesh data")

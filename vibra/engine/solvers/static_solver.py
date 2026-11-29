@@ -1,19 +1,14 @@
 import logging
-import sys
-from time import time
 from typing import Optional
 
 import h5py
 import numpy as np
-from tqdm import tqdm
 
-from vibra.engine.analysis_info import HarmonicAnalysisSetup
 from vibra.engine.assemblers.acoustic.acoustic_assembler import AcousticAssembler
 from vibra.engine.assemblers.structural.structural_assembler import StructuralAssembler
 from vibra.engine.serialization.lazy_hdf5_matrix import LazyHDF5MatrixWriter
 from vibra.engine.serialization.project_paths import ProjectPaths
-from vibra.engine.solution import HarmonicSolution
-from vibra.engine.solvers import ModalSolver
+from vibra.engine.solution import StaticSolution
 from vibra.engine.solvers.linear_solver import LinearSolver, SolverType, initialize_solver
 
 
@@ -34,10 +29,6 @@ class StaticSolver:
         return self.assembler.model
 
     @property
-    def frequencies(self) -> np.ndarray:
-        return self.assembler.model.frequencies
-
-    @property
     def total_dofs(self) -> int:
         if isinstance(self.assembler, AcousticAssembler):
             return len(self.assembler.acoustic_dofs_indices)
@@ -47,13 +38,13 @@ class StaticSolver:
             return -1
 
     def reset_variables(self):
-        self.solution: Optional[HarmonicSolution] = None
+        self.solution: Optional[StaticSolution] = None
         self.nodal_solution: Optional[np.ndarray] = None
         self.displacement_dof: Optional[np.ndarray] = None
         self._linear_solver: Optional[LinearSolver] = None
         self._file_writer: Optional[LazyHDF5MatrixWriter] = None
 
-    def solve_direct(self, print_log: bool = False, is_resume: bool = False) -> HarmonicSolution:
+    def solve_direct(self, print_log: bool = False, is_resume: bool = False) -> StaticSolution:
         """
         This method solves the acoustic harmonic analysis using the
         direct method for both damped and undamped problems.
@@ -67,31 +58,17 @@ class StaticSolver:
         logging.info("Solving harmonic analysis (direct method)... [10/100]")
 
         nodal_solution_buffer = self._get_nodal_solution_buffer(is_resume)
-        self.compute_frequency_sweep(nodal_solution_buffer, print_log, is_resume)
+        self.compute_static_problem(nodal_solution_buffer, print_log)
 
         logging.info("Solving harmonic analysis (direct method)... [99/100]")
 
         if isinstance(self.assembler, StructuralAssembler):
             self.displacement_dof = self.assembler.displacement_dof
 
-            if isinstance(self.model.solution, HarmonicSolution) and self.model.analysis_id.is_coupled():
-                acoustic_solution = self.model.solution.acoustic_solution
-            else:
-                acoustic_solution = None
-
-            self.solution = HarmonicSolution(
+            self.solution = StaticSolution(
                 analysis_id=self.model.analysis_id,
-                frequencies=self.model.frequencies,
                 structural_solution=nodal_solution_buffer,
-                acoustic_solution=acoustic_solution,
                 displacement_dof=self.assembler.displacement_dof,
-            )
-
-        elif isinstance(self.assembler, AcousticAssembler):
-            self.solution = HarmonicSolution(
-                analysis_id=self.model.analysis_id,
-                frequencies=self.model.frequencies,
-                acoustic_solution=nodal_solution_buffer,
             )
 
         else:
@@ -103,16 +80,11 @@ class StaticSolver:
 
         return self.solution
 
-    def compute_frequency_sweep(
+    def compute_static_problem(
         self,
         nodal_solution_buffer: np.ndarray,
         print_log: bool,
     ):
-
-        if isinstance(self.assembler, AcousticAssembler):
-            analysis_label = "acoustic static analysis"
-        else:
-            analysis_label = "structural static analysis"
 
         if self.assembler.model.stop_processing:
             return
@@ -122,17 +94,17 @@ class StaticSolver:
 
         linear_solver = self._get_linear_solver()
 
-        # compute the dynamic stiffness matrix
+        # compute the static stiffness matrix
         Ks = self.assembler.compute_static_stiffness_matrix()
 
         # compute the load vector
-        f = self.assembler.compute_load_vector(0)
+        f = self.assembler.compute_load_vector_for_static_analysis()
 
         # reset global matrices attributes
         if self.model.reduced_memory_mode:
             self.assembler.reset_global_matrices_attributes()
 
-        logging.info(f"Solving the {analysis_label} [25/100]")
+        logging.info("Solving the structural static analysis [25/100]")
 
         if np.any(f):
 
@@ -154,8 +126,8 @@ class StaticSolver:
 
         del f
 
-        solution_freq = self.assembler.reinsert_the_prescribed_dof_into_solution_freq(solution_freq, i)
-        nodal_solution_buffer[:, i] = solution_freq
+        solution_freq = self.assembler.reinsert_the_prescribed_dof_into_solution_vector(solution_freq)
+        nodal_solution_buffer[:, 0] = solution_freq
 
     def _get_linear_solver(self) -> LinearSolver:
         if self._linear_solver is None:
@@ -195,7 +167,7 @@ class StaticSolver:
     def _get_nodal_solution_buffer(self, is_resume: bool):
         if is_resume and (self.project_paths is not None):
             # loads partial solution to be used as an in-memory buffer
-            with h5py.File(self.project_paths.harmonic_solution_filepath, "r") as file:
+            with h5py.File(self.project_paths.static_solution_filepath, "r") as file:
                 return np.array(file["solution"])
 
         num_rows = self.total_dofs

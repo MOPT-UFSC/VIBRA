@@ -15,7 +15,7 @@ from vibra.engine.elements.elements_1d.structural.structural_1d_element import S
 from vibra.engine.elements.elements_2d.structural.structural_2d_element import Structural2DElement
 from vibra.engine.model import Model
 from vibra.engine.properties.material import Material
-
+from vibra.errors import InvalidAnalysisSetupError
 
 @dataclass
 class DistributedPropertyData:
@@ -597,6 +597,59 @@ class StructuralAssembler:
             self.write_global_matrices_arrays()
 
 
+    def assemble_body_load_vector_for_static_analysis(self):
+        """
+        This method assembles the body loads vector for static analysis.
+        """
+
+        analysis_setup = self.model.analysis_setup
+        if not isinstance(analysis_setup, StaticAnalysisSetup):
+            return 0.
+
+        if not analysis_setup.self_weight_load:
+            return 0.
+
+        gravity_vector = np.array(analysis_setup.gravity_vector, dtype=np.float64)
+        if not gravity_vector.any():
+            return 0.
+
+        fe_body_load = np.zeros(self.model.total_dofs, dtype=np.float64)
+
+        # initialize variable
+        last_progress = 0
+
+        # loop for 3d elements
+        for index, element_id in enumerate(self.model.domains_processor.elements_of_domain.get("structural", [])):
+
+            if self.model.stop_processing:
+                return True
+
+            progress = int((100 * (index / self.number_3d_elements) // 5) * 5)
+            if progress != last_progress:
+                logging.info(f"Processing the body load vector for solid elements... [{int(progress)}/100]")
+
+            last_progress = progress
+
+            # get the volume of the 3D element
+            vol_id = self.model.mesh.solids_connectivity[element_id, 1]
+
+            # volume material
+            material = self.material_map.get(vol_id)
+            if material is None:
+                print(f"-> Element without material: {element_id}")
+                continue
+
+            indices = self.element_3d.get_rows_and_cols_indices_1D(element_id)
+            fe_body_load[indices] += self.element_3d.compute_self_weight_load(element_id, material, gravity_vector)
+
+        # partitioning the load vector
+        if self.model.drop_domain:
+            structural_dofs = self.structural_dofs_indices
+            fe_body_load = fe_body_load[structural_dofs]
+
+        return fe_body_load
+
+
     def compute_data_to_process_global_matrices(self, reorder: bool = True, print_log: bool = False):
         """
         This method preprocesses all the required data to assemble the global matrices.
@@ -917,11 +970,9 @@ class StructuralAssembler:
         if self.compute_data_to_process_global_matrices(reorder=reorder, print_log=print_log):
             return
         dt = perf_counter() - t0
+
         if print_log:
             print(f"Elapsed time to process data to assemble global matrices: {dt : .6f} [s]")
-
-        if self.model.stop_processing:
-            return
 
 
     def process_global_matrices_data_and_excitations(self, reorder: bool = True, print_log: bool = False):
@@ -950,6 +1001,43 @@ class StructuralAssembler:
 
         logging.info("Computing the load vector... [95/100]")
         load_vector = self.excitations_assembler.structural_load[:, index] - self.f_eq
+
+        if self.prescribed_dof_indices:
+            return load_vector[self.unprescribed_dof_indices]
+
+        return load_vector
+
+
+    def compute_load_vector_for_static_analysis(self) -> np.ndarray:
+        """
+        Use this method to compute the structural load vector {f}.
+
+        Return
+        ------
+        load_vector: np.ndarray
+            The structural load vector
+
+        """
+
+        if not isinstance(self.model.analysis_setup, StaticAnalysisSetup):
+            raise InvalidAnalysisSetupError(
+                "An invalid analysis setup has been detected. A StaticAnalysisSetup must be configured "
+                " in order to proceed with the calculation of the load vector for the static analysis."
+            )
+
+        logging.info("Computing the load vector... [25/100]")
+        load_vector = np.zeros(self.structural_dofs_indices.size, dtype=np.complex128)
+        
+        logging.info("Computing the load vector... [50/100]")
+        load_vector -= self.f_eq
+
+        logging.info("Computing the load vector... [75/100]")
+        if self.model.analysis_setup.external_loads:
+            load_vector += self.excitations_assembler.structural_load[:, 0]
+
+        logging.info("Computing the load vector... [85/100]")
+        if self.model.analysis_setup.self_weight_load:
+            load_vector += self.assemble_body_load_vector_for_static_analysis()
 
         if self.prescribed_dof_indices:
             return load_vector[self.unprescribed_dof_indices]
@@ -1043,6 +1131,9 @@ class StructuralAssembler:
 
 
     def compute_static_stiffness_matrix(self):
+        """
+        This method assembles the stiffness global matrix for static analyzes.
+        """
 
         analysis_setup = self.model.analysis_setup
         assert isinstance(analysis_setup, StaticAnalysisSetup)
@@ -1051,26 +1142,27 @@ class StructuralAssembler:
             self.load_global_matrices_data()
 
         logging.info("Processing global matrices for distributed properties... [25/100]")
-        K = self.assemble_distributed_stiffness_global_matrix()
+        Ks = self.assemble_distributed_stiffness_global_matrix()
 
         logging.info("Processing dynamic stiffness matrix... [75/100]")
-        K += coo_matrix((self.data_K.ravel(), (self.rows, self.cols)), shape=self.model.gm_shape).tocsr()
+        Ks += coo_matrix((self.data_K.ravel(), (self.rows, self.cols)), shape=self.model.gm_shape).tocsr()
 
         if self.model.reduced_memory_mode:
-            self.data_K = None
-            self.rows = None
-            self.cols = None
+            self.reset_global_matrices_attributes()
 
         if self.model.drop_domain:
             idx = self.structural_dofs_indices
-            K = K[idx, :][:, idx]
+            Ks = Ks[idx, :][:, idx]
 
         if self.prescribed_values.any():
-            self.f_eq = K[:, self.prescribed_dof_indices] @ self.prescribed_values[:, 0]
+            self.f_eq = Ks[:, self.prescribed_dof_indices] @ self.prescribed_values[:, 0]
         else:
             self.f_eq = 0.
 
-        return K
+        if self.prescribed_dof_indices:
+            Ks = Ks[self.unprescribed_dof_indices, :][:, self.unprescribed_dof_indices]
+
+        return Ks
 
 
     def build_eigenproblem_system(self):
@@ -1098,7 +1190,7 @@ class StructuralAssembler:
         return K, M, True
 
 
-    def reinsert_the_prescribed_dof(self, solution, modal_analysis: bool = False):
+    def reinsert_the_prescribed_dof(self, solution: np.ndarray, modal_analysis: bool = False):
         """
         This method reinsert the value of the prescribed degree of freedom in the solution.
 
@@ -1119,9 +1211,7 @@ class StructuralAssembler:
         rows = len(solution) + len(self.prescribed_dof_indices)
         cols = solution.shape[1]
 
-        full_solution = np.zeros((rows, cols), dtype=np.complex128)
-        print(len(self.unprescribed_dof_indices), len(self.prescribed_dof_indices))
-        print(full_solution.shape, solution.shape)
+        full_solution = np.zeros((rows, cols), dtype=solution.dtype)
 
         if len(self.prescribed_dof_indices):
             if modal_analysis:
@@ -1134,15 +1224,36 @@ class StructuralAssembler:
         return full_solution
     
 
-    def reinsert_the_prescribed_dof_into_solution_freq(self, solution: np.ndarray, freq_index: int):
+    def reinsert_the_prescribed_dof_into_solution_vector(self, solution: np.ndarray, solution_step: int | None = None):
+        """
+        This method reinserts the value of the prescribed degree of freedom in the solution array.
 
+        Parameters
+        ----------
+        solution : np.ndarray
+            Solution data obtained from harmonic analysis using the direct method.
+
+        solution_step: int
+            The solution step index.
+
+        Returns
+        -------
+        full_solution: np.ndarray
+            An array that contains the solution of all the degrees of freedom.
+        """
+        is_complex = solution.dtype == np.complex128
         rows = len(solution) + len(self.prescribed_dof_indices)
 
-        full_solution = np.zeros(rows, dtype=np.complex128)
+        full_solution = np.zeros(rows, dtype=solution.dtype)
         full_solution[self.unprescribed_dof_indices] = solution
 
         if len(self.prescribed_dof_indices):
-            full_solution[self.prescribed_dof_indices] = self.prescribed_values[:, freq_index]
+            if isinstance(solution_step, int):
+                values = self.prescribed_values[:, solution_step]
+                full_solution[self.prescribed_dof_indices] = values if is_complex else np.real(values)
+            else:
+                values = self.prescribed_values[:, 0]
+                full_solution[self.prescribed_dof_indices] = values if is_complex else np.real(values)
 
         return full_solution
 

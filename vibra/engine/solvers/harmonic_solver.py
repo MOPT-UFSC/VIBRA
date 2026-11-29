@@ -174,7 +174,7 @@ class HarmonicSolver:
 
                 del f
 
-                solution_freq = self.assembler.reinsert_the_prescribed_dof_into_solution_freq(solution_freq, i)
+                solution_freq = self.assembler.reinsert_the_prescribed_dof_into_solution_vector(solution_freq, solution_step=i)
                 nodal_solution_buffer[:, i] = solution_freq
 
 
@@ -296,7 +296,7 @@ class HarmonicSolver:
 
                 # compute the solution for each frequency step
                 solution_freq = Phi @ (diag @ (Phi_t @ f))
-                solution_freq = self.assembler.reinsert_the_prescribed_dof_into_solution_freq(solution_freq, i)
+                solution_freq = self.assembler.reinsert_the_prescribed_dof_into_solution_vector(solution_freq, solution_step=i)
                 nodal_solution_buffer[:, i] = solution_freq
 
                 logging.info(f"Solution step {i + 1} and frequency {freq} Hz [{i + 1}/{len(frequencies)}]")

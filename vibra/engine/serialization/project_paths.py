@@ -29,6 +29,7 @@ class ProjectPaths:
         self.results_data_filepath = self.working_directory / "results_data.hdf5"
         self.thumbnail_filepath = self.working_directory / "thumbnail.png"
         self.harmonic_solution_filepath = self.working_directory / "harmonic_solution.hdf5"
+        self.static_solution_filepath = self.working_directory / "static_solution.hdf5"
         self.modal_solution_filepath = self.working_directory / "modal_solution.hdf5"
         self.hashes_filepath = self.working_directory / "hashes.json"
         self.geometry_folder = self.working_directory / "geometry_file"

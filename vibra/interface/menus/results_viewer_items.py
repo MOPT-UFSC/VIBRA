@@ -57,8 +57,10 @@ class ResultsViewerItems(CommonMenuItems):
         self.item_child_3d_plots_structural = self.add_item("3D Plots")
         self.item_child_structural_mode_shapes = self.add_sub_item("Structural Mode Shapes")
         self.item_child_structural_nodal_solution_3d_plot_frequency = self.add_sub_item("Displacements Field (Frequency)")
+        self.item_child_structural_nodal_solution_3d_plot_static = self.add_sub_item("Displacements Field (Static)")
         self.item_child_structural_nodal_solution_3d_plot_time = self.add_sub_item("Displacements Field (Time)")
         self.item_child_stresses_3d_plot_frequency = self.add_sub_item("Stresses Field (Frequency)")
+        self.item_child_stresses_3d_plot_static = self.add_sub_item("Stresses Field (Static)")
         self.item_child_stresses_3d_plot_time = self.add_sub_item("Stresses Field (Time)")
 
         ## Structural results items - 2D plots
@@ -159,6 +161,15 @@ class ResultsViewerItems(CommonMenuItems):
 
         app().main_window.results_viewer_widget.top_widget.setFixedHeight(120 if hide else 240)
 
+    def hide_structural_static_items(self, hide: bool):
+        self.item_child_structural_nodal_solution_3d_plot_static.setHidden(hide)
+        self.item_child_stresses_3d_plot_static.setHidden(hide)
+
+        if hide:
+            self.item_child_3d_plots_structural.setExpanded(True)
+
+        app().main_window.results_viewer_widget.top_widget.setFixedHeight(120 if hide else 240)
+
     def update_items(self):
         """
         Enables and disables the Child Items on the menu after the solution is done.
@@ -182,10 +193,17 @@ class ResultsViewerItems(CommonMenuItems):
         if analysis_id in [AnalysisID.STRUCTURAL_HARMONIC, AnalysisID.COUPLED_HARMONIC]:
             self.item_child_structural_mode_shapes.setHidden(True)
             self.hide_structural_harmonic_items(False)
+            self.hide_structural_static_items(True)
+
+        if analysis_id == AnalysisID.STRUCTURAL_STATIC:
+            self.item_child_structural_mode_shapes.setHidden(True)
+            self.hide_structural_harmonic_items(True)
+            self.hide_structural_static_items(False)
 
         if analysis_id == AnalysisID.STRUCTURAL_MODAL:
             self.item_child_structural_mode_shapes.setHidden(False)
             self.hide_structural_harmonic_items(True)
+            self.hide_structural_static_items(True)
 
         if analysis_id == AnalysisID.ACOUSTIC_MODAL:
             self.item_child_acoustic_mode_shapes.setHidden(False)
