@@ -193,7 +193,7 @@ class Ui_Form(object):
         self.treeWidget_structural_results.setHeaderItem(__qtreewidgetitem)
         self.treeWidget_structural_results.setObjectName(u"treeWidget_structural_results")
         self.treeWidget_structural_results.setMinimumSize(QSize(320, 100))
-        self.treeWidget_structural_results.setMaximumSize(QSize(16777215, 200))
+        self.treeWidget_structural_results.setMaximumSize(QSize(16777215, 16777215))
         font4 = QFont()
         font4.setFamilies([u"MS Shell Dlg 2"])
         font4.setPointSize(10)
@@ -272,8 +272,8 @@ class Ui_Form(object):
 
         self.label_2.setText(QCoreApplication.translate("Form", u"Selector filter: ", None))
         ___qtreewidgetitem = self.treeWidget_structural_results.headerItem()
-        ___qtreewidgetitem.setText(2, QCoreApplication.translate("Form", u"Results [units]", None));
-        ___qtreewidgetitem.setText(1, QCoreApplication.translate("Form", u"Label", None));
+        ___qtreewidgetitem.setText(2, QCoreApplication.translate("Form", u"Value [MPa]", None));
+        ___qtreewidgetitem.setText(1, QCoreApplication.translate("Form", u"Stress label", None));
         ___qtreewidgetitem.setText(0, QCoreApplication.translate("Form", u"Selection-ID", None));
         self.pushButton_process_nodal_stresses.setText(QCoreApplication.translate("Form", u"Process nodal stresses", None))
     # retranslateUi

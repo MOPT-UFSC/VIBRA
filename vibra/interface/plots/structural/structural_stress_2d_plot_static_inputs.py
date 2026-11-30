@@ -1,10 +1,11 @@
+import sys
 from enum import IntEnum
 from time import perf_counter
 
 import numpy as np
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QCloseEvent
-from PySide6.QtWidgets import QTreeWidgetItem
+from PySide6.QtCore import QSize, Qt
+from PySide6.QtGui import QCloseEvent, QTextDocument
+from PySide6.QtWidgets import QApplication, QStyledItemDelegate, QTreeWidget, QTreeWidgetItem
 
 from vibra import app
 from vibra.interface.loading_window import LoadingWindow
@@ -17,6 +18,38 @@ from vibra.interface.ui_generated.plots.structural.structural_stress_2d_plot_sta
 class SelectionType(IntEnum):
     GEOMETRY = 0
     MESH = 1
+
+
+class HTMLDelegate(QStyledItemDelegate):
+    def paint(self, painter, option, index):
+        self.initStyleOption(option, index)
+        painter.save()
+
+        doc = QTextDocument()
+        doc.setHtml(option.text)
+
+        # Limpa o texto para desenhar apenas o fundo e seleção da célula
+        option.text = ""
+        option.widget.style().drawControl(
+            option.widget.style().ControlElement.CE_ItemViewItem, option, painter
+        )
+
+        # Calcula os deslocamentos para centralizar na horizontal (x) e vertical (y)
+        x_offset = (option.rect.width() - doc.idealWidth()) / 2
+        y_offset = (option.rect.height() - doc.size().height()) / 2
+
+        # Garante que o texto não fique cortado à esquerda se a coluna for estreita
+        x_offset = max(0, x_offset)
+
+        painter.translate(option.rect.left() + x_offset, option.rect.top() + y_offset)
+        doc.drawContents(painter)
+        painter.restore()
+
+    def sizeHint(self, option, index):
+        self.initStyleOption(option, index)
+        doc = QTextDocument()
+        doc.setHtml(option.text)
+        return QSize(int(doc.idealWidth()), int(doc.size().height()))
 
 
 class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
@@ -75,7 +108,7 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
         self.setWindowIcon(app().main_window.vibra_icon)
 
     def _config_widgets(self):
-        for i, width in enumerate([110, 60, 160]):
+        for i, width in enumerate([110, 100, 140]):
             self.treeWidget_structural_results.setColumnWidth(i, width)
 
     def _initialize(self):
@@ -212,6 +245,15 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
 
         return response if response.imag.any() else np.real(response)
 
+    def update_headers_callback(self):
+        stress_units = self.comboBox_stress_units.currentText()
+        headers = ["Selection-ID", "Stress label", f"Value [{stress_units}]"]
+
+        for i, header in enumerate(headers):
+            # self.treeWidget_frequencies.headerItem().setFont(i, font)
+            self.treeWidget_structural_results.headerItem().setText(i, header)
+            self.treeWidget_structural_results.headerItem().setTextAlignment(i, Qt.AlignmentFlag.AlignCenter)
+
     def get_model_results_data(self):
 
         self.treeWidget_structural_results.clear()
@@ -224,13 +266,17 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
         stress_index = self.comboBox_structural_stresses.currentIndex()
         stress_label = self.get_stress_label()
 
+        self.treeWidget_structural_results.setItemDelegateForColumn(1, HTMLDelegate(self.treeWidget_structural_results))
+
+        self.update_headers_callback()
+
         for selection_type, selected_ids in self.selected_entities.items():
             for selected_id in selected_ids:
 
                 y_data = self.get_response(selection_type, selected_id, stress_index)
                 response = unit_factor * y_data
 
-                item = QTreeWidgetItem([f"{selection_type}-{selected_id}", stress_label, f"{response : .8e} [{stress_units}]"])
+                item = QTreeWidgetItem([f"{selection_type}-{selected_id}", stress_label, f"{response : .8e}"])
 
                 for i in range(3):
                     item.setTextAlignment(i, Qt.AlignCenter)
@@ -242,15 +288,27 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
         # stress index
         index = self.comboBox_structural_stresses.currentIndex()
 
-        # stress subscript
-        subscript = ["x", "y", "z", "xy", "xz", "yz"]
+        # # stress subscript
+        # subscript = ["x", "y", "z", "xy", "xz", "yz"]
 
-        # stress Greek letter
-        stress_letter = "\u03c3" if index < 3 else "\u03c4"
+        # # stress Greek letter
+        # stress_letter = "\u03c3" if index < 3 else "\u03c4"
 
-        # stress label
-        return f"{stress_letter}_{subscript[index]}"
-        # return f"${stress_letter}" + r"_{" + subscript[index] + r"}$"
+        # # stress label
+        # return f"{stress_letter}_{subscript[index]}"
+
+        stress_labels = [
+            "\u03c3<sub>x</sub>",
+            "\u03c3<sub>y</sub>",
+            "\u03c3<sub>z</sub>",
+            "\u03c4<sub>xy</sub>",
+            "\u03c4<sub>xz</sub>",
+            "\u03c4<sub>yz</sub>",
+            ]
+
+        return stress_labels[index]
+
+
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Enter or event.key() == Qt.Key_Return:

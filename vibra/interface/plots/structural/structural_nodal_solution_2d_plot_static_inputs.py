@@ -1,7 +1,7 @@
 from enum import IntEnum
 
 import numpy as np
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSignalBlocker, Qt
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QTreeWidgetItem
 
@@ -93,18 +93,19 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
 
     def update_units_combo_box_items(self):
 
-        self.comboBox_output_units.clear()
-        index = self.get_structure_data_index()
+        with QSignalBlocker(self.comboBox_output_units):
+            self.comboBox_output_units.clear()
+            index = self.get_structure_data_index()
 
-        if index <= 2:
-            for label in ["m", "mm", "um", "in", "ft"]:
-                self.comboBox_output_units.addItem(f"{label}")
-        else:
-            for label in ["rad", "deg"]:
-                self.comboBox_output_units.addItem(f"{label}")
+            if index <= 2:
+                for label in ["m", "mm", "um", "in", "ft"]:
+                    self.comboBox_output_units.addItem(f"{label}")
+            else:
+                for label in ["rad", "deg"]:
+                    self.comboBox_output_units.addItem(f"{label}")
 
-        if index == 2:
-            self.comboBox_output_units.addItem("g")
+            if index == 2:
+                self.comboBox_output_units.addItem("g")
 
         if self.selected_entities:
             self.get_model_results_data()
@@ -212,14 +213,11 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
         if not self.selected_entities:
             return
 
-        # if self.check_inputs():
-        #     return
-
         dof_index = self.get_dof_index()
+        dof_label = self.get_dof_label()
+
         unit_factor = self.get_unit_factor()
         unit = self.comboBox_output_units.currentText()
-
-        dof_label = self.comboBox_structural_results.currentText().split(" ")[1]
 
         for selection_type, selected_ids in self.selected_entities.items():
             for selected_id in selected_ids:
@@ -255,7 +253,7 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
     def get_unit_factor(self):
 
         index = self.get_structure_data_index()
-        unit_label = self.comboBox_output_units.currentText().split("/")[0]
+        unit_label = self.comboBox_output_units.currentText()
 
         if index <= 2:
             if unit_label == "g":
@@ -266,6 +264,11 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
             unit_factor = convert_angle_unit(1, "rad", unit_label)
 
         return unit_factor
+
+    def get_dof_label(self):
+        index = self.comboBox_structural_results.currentIndex()
+        dof_labels = ["Ux", "Uy", "Uz", "Rx", "Ry", "Rz"]
+        return dof_labels[index]
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Enter or event.key() == Qt.Key_Return:

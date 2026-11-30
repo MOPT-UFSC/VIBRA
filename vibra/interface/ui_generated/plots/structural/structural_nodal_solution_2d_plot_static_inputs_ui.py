@@ -25,9 +25,9 @@ class Ui_Form(object):
     def setupUi(self, Form):
         if not Form.objectName():
             Form.setObjectName(u"Form")
-        Form.resize(449, 400)
+        Form.resize(400, 400)
         Form.setMinimumSize(QSize(0, 400))
-        Form.setMaximumSize(QSize(16777215, 480))
+        Form.setMaximumSize(QSize(16777215, 400))
         self.gridLayout_4 = QGridLayout(Form)
         self.gridLayout_4.setSpacing(4)
         self.gridLayout_4.setObjectName(u"gridLayout_4")
@@ -187,7 +187,7 @@ class Ui_Form(object):
         self.treeWidget_structural_results.setHeaderItem(__qtreewidgetitem)
         self.treeWidget_structural_results.setObjectName(u"treeWidget_structural_results")
         self.treeWidget_structural_results.setMinimumSize(QSize(320, 100))
-        self.treeWidget_structural_results.setMaximumSize(QSize(16777215, 200))
+        self.treeWidget_structural_results.setMaximumSize(QSize(16777215, 16777215))
         font4 = QFont()
         font4.setFamilies([u"MS Shell Dlg 2"])
         font4.setPointSize(10)
@@ -236,8 +236,8 @@ class Ui_Form(object):
 
         self.label_linear.setText(QCoreApplication.translate("Form", u"Structural results:", None))
         ___qtreewidgetitem = self.treeWidget_structural_results.headerItem()
-        ___qtreewidgetitem.setText(2, QCoreApplication.translate("Form", u"Results [units]", None));
-        ___qtreewidgetitem.setText(1, QCoreApplication.translate("Form", u"Label", None));
+        ___qtreewidgetitem.setText(2, QCoreApplication.translate("Form", u"Values [units]", None));
+        ___qtreewidgetitem.setText(1, QCoreApplication.translate("Form", u"DOF", None));
         ___qtreewidgetitem.setText(0, QCoreApplication.translate("Form", u"Selection-ID", None));
     # retranslateUi
 

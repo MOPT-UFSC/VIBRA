@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>449</width>
+    <width>400</width>
     <height>400</height>
    </rect>
   </property>
@@ -19,7 +19,7 @@
   <property name="maximumSize">
    <size>
     <width>16777215</width>
-    <height>480</height>
+    <height>400</height>
    </size>
   </property>
   <property name="windowTitle">
@@ -484,7 +484,7 @@
         <property name="maximumSize">
          <size>
           <width>16777215</width>
-          <height>200</height>
+          <height>16777215</height>
          </size>
         </property>
         <property name="font">
@@ -519,7 +519,7 @@
         </column>
         <column>
          <property name="text">
-          <string>Label</string>
+          <string>DOF</string>
          </property>
          <property name="textAlignment">
           <set>AlignCenter</set>
@@ -527,7 +527,7 @@
         </column>
         <column>
          <property name="text">
-          <string>Results [units]</string>
+          <string>Values [units]</string>
          </property>
          <property name="textAlignment">
           <set>AlignCenter</set>

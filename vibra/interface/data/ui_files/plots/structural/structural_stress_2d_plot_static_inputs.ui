@@ -514,7 +514,7 @@
         <property name="maximumSize">
          <size>
           <width>16777215</width>
-          <height>200</height>
+          <height>16777215</height>
          </size>
         </property>
         <property name="font">
@@ -549,7 +549,7 @@
         </column>
         <column>
          <property name="text">
-          <string>Label</string>
+          <string>Stress label</string>
          </property>
          <property name="textAlignment">
           <set>AlignCenter</set>
@@ -557,7 +557,7 @@
         </column>
         <column>
          <property name="text">
-          <string>Results [units]</string>
+          <string>Value [MPa]</string>
          </property>
          <property name="textAlignment">
           <set>AlignCenter</set>
