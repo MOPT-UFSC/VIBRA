@@ -113,10 +113,9 @@ class Structural3DElement(Element3D):
         return Ke, Me
 
 
-    def compute_self_weight_load(self, element_id: int, material: Material, gravity_vector: np.ndarray):
+    def elementary_body_load_vector(self, element_id: int, material: Material, gravity_vector: np.ndarray):
         """
-        This method integrates the elementary stiffness and mass matrices
-        for the structural quadratic tetrahedron element.
+        This method calculates the elementary body load vector.
 
         Parameters
         ----------
@@ -126,13 +125,13 @@ class Structural3DElement(Element3D):
         material: Material
             An object of the material dataclass.
 
+        gravity_vector: np.ndarray
+            An array representing the gravity vector.
+
         Returns
         -------
-        Ke: np.ndarray
-            The elementary stiffness matrix.
-
-        Me: np.ndarray
-            The elementary mass matrix.
+        fe: np.ndarray
+            The elementary body load vector.
 
         """
         # material's density
@@ -151,7 +150,7 @@ class Structural3DElement(Element3D):
 
         return fe.ravel()
 
- 
+
     def process_stresses_at_integration_points(
         self,
         element_id : int,

@@ -6,8 +6,6 @@ from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QTreeWidgetItem
 
 from vibra import app
-from vibra.interface.common.common_interface import update_entities_selection
-from vibra.interface.general.print_message_input import PrintMessageInput
 from vibra.interface.numeric_checks.unit_utilities import convert_angle_unit, convert_length_unit
 from vibra.interface.ui_generated.plots.structural.structural_nodal_solution_2d_plot_static_inputs_ui import (
     StructuralNodalSolution2dPlotStaticInputs_UI,
@@ -15,10 +13,8 @@ from vibra.interface.ui_generated.plots.structural.structural_nodal_solution_2d_
 
 
 class SelectionType(IntEnum):
-    SURFACES = 0
-    LINES = 1
-    POINTS = 2
-    NODES = 3
+    GEOMETRY = 0
+    MESH = 1
 
 
 class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotStaticInputs_UI):
@@ -48,9 +44,9 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
     def nodal_solution(self):
         return app().project.model.solution.structural_solution
 
-    # def showEvent(self, event):
-    #     super().showEvent(event)
-    #     self.selection_type_callback()
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.selection_type_callback()
 
     def _config_window(self):
         self.setWindowFlags(Qt.WindowStaysOnTopHint)
@@ -58,16 +54,18 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
         self.setWindowIcon(app().main_window.vibra_icon)
 
     def _config_widgets(self):
-        for i, width in enumerate([80, 60, 160]):
+        for i, width in enumerate([120, 60, 160]):
             self.treeWidget_structural_results.setColumnWidth(i, width)
 
     def _initialize(self):
-        self.selection_types = ["surfaces", "lines", "points", "nodes"]
+        self.selected_entities = {}
 
     def _create_connections(self):
 
         # QComboBox connection
+        self.comboBox_selector_filter.currentIndexChanged.connect(self.selection_type_callback)
         self.comboBox_structural_results.currentIndexChanged.connect(self.update_units_combo_box_items)
+        self.comboBox_output_units.currentIndexChanged.connect(self.get_model_results_data)
 
         # QPushButton connection
         self.pushButton_clear_results.clicked.connect(self.clear_results_callback)
@@ -108,37 +106,46 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
         if index == 2:
             self.comboBox_output_units.addItem("g")
 
+        if self.selected_entities:
+            self.get_model_results_data()
+
+    def selection_type_callback(self):
+        if self.comboBox_selector_filter.currentIndex() == SelectionType.MESH:
+            app().main_window.show_mesh_render_widget()
+        else:
+            app().main_window.show_geometry_render_widget()
+
     def geometry_selection_callback(self):
 
-        self.selected_entities = {}
+        self.selected_entities.clear()
 
         surfaces = app().main_window.selection.geometry_surfaces
         if surfaces:
             text = ", ".join([str(i) for i in surfaces])
             surfaces, _ = self.model.check_selected_ids(text, "surfaces", domain="structural")
             if isinstance(surfaces, list):           
-                self.selected_entities["surfaces"] = surfaces
+                self.selected_entities["surface"] = surfaces
 
         lines = app().main_window.selection.geometry_lines
         if lines:
             text = ", ".join([str(i) for i in lines])
             lines, _ = self.model.check_selected_ids(text, "lines", domain="structural")
             if isinstance(lines, list):           
-                self.selected_entities["lines"] = lines
+                self.selected_entities["line"] = lines
 
         points = app().main_window.selection.geometry_points
         if points:
             text = ", ".join([str(i) for i in points])
             points, _ = self.model.check_selected_ids(text, "points", domain="structural")
             if isinstance(points, list):           
-                self.selected_entities["points"] = points
+                self.selected_entities["point"] = points
 
         nodes = app().main_window.selection.mesh_nodes
         if nodes:
             text = ", ".join([str(i) for i in nodes])
             nodes, _ = self.model.check_selected_ids(text, "nodes", domain="structural")
             if isinstance(nodes, list):           
-                self.selected_entities["nodes"] = nodes
+                self.selected_entities["node"] = nodes
 
         if not self.selected_entities:
             return
@@ -146,8 +153,11 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
         self.get_model_results_data()
 
     def clear_results_callback(self):
-        self.treeWidget_structural_results.clear()
         app().main_window.selection.set_geometry_selection()
+        app().main_window.selection.set_mesh_selection()
+
+        self.selected_entities.clear()
+        self.treeWidget_structural_results.clear()
 
     def get_response(self, selection_type: str, selected_id: int, dof_index: int):
 
@@ -157,7 +167,7 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
             surface_ids = [selected_id]
             nodes = self.mesh.get_nodes_from_surface(selected_id)
 
-        elif selection_type == "line":           
+        elif selection_type == "line":
             surface_ids = self.mesh.surfaces_from_line[selected_id]
             nodes = self.mesh.get_nodes_from_line(selected_id)
 
@@ -209,14 +219,16 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
         unit_factor = self.get_unit_factor()
         unit = self.comboBox_output_units.currentText()
 
+        dof_label = self.comboBox_structural_results.currentText().split(" ")[1]
+
         for selection_type, selected_ids in self.selected_entities.items():
             for selected_id in selected_ids:
 
                 y_data = self.get_response(selection_type, selected_id, dof_index)
                 response = unit_factor * y_data
 
-                item = QTreeWidgetItem([selection_type, str(selected_id), f"{response : .8e}", unit])
-                for i in range(4):
+                item = QTreeWidgetItem([f"{selection_type}-{selected_id}", dof_label, f"{response : .8e} [{unit}]"])
+                for i in range(3):
                     item.setTextAlignment(i, Qt.AlignCenter)
 
                 self.treeWidget_structural_results.addTopLevelItem(item)

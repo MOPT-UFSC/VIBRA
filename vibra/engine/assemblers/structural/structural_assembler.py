@@ -639,8 +639,11 @@ class StructuralAssembler:
                 print(f"-> Element without material: {element_id}")
                 continue
 
+            # element indices
             indices = self.element_3d.get_rows_and_cols_indices_1D(element_id)
-            fe_body_load[indices] += self.element_3d.compute_self_weight_load(element_id, material, gravity_vector)
+
+            # elementary body load vector
+            fe_body_load[indices] += self.element_3d.elementary_body_load_vector(element_id, material, gravity_vector)
 
         # partitioning the load vector
         if self.model.drop_domain:
@@ -1250,10 +1253,10 @@ class StructuralAssembler:
         if len(self.prescribed_dof_indices):
             if isinstance(solution_step, int):
                 values = self.prescribed_values[:, solution_step]
-                full_solution[self.prescribed_dof_indices] = values if is_complex else np.real(values)
             else:
                 values = self.prescribed_values[:, 0]
-                full_solution[self.prescribed_dof_indices] = values if is_complex else np.real(values)
+
+            full_solution[self.prescribed_dof_indices] = values if is_complex else np.real(values)
 
         return full_solution
 

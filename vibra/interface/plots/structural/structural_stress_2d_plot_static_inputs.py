@@ -4,25 +4,19 @@ from time import perf_counter
 import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent
+from PySide6.QtWidgets import QTreeWidgetItem
 
 from vibra import app
-from vibra.engine.analysis_info import HarmonicAnalysisSetup
-from vibra.interface.common.common_interface import update_entities_selection
-from vibra.interface.data_handler.export_model_results import ExportModelResults
-from vibra.interface.general.print_message_input import PrintMessageInput
 from vibra.interface.loading_window import LoadingWindow
 from vibra.interface.numeric_checks.unit_utilities import convert_stress_unit
-from vibra.interface.plots.general.frequency_response_plotter import FrequencyResponsePlotter
 from vibra.interface.ui_generated.plots.structural.structural_stress_2d_plot_static_inputs_ui import (
     StructuralStress2dPlotStaticInputs_UI,
 )
 
 
 class SelectionType(IntEnum):
-    SURFACES = 0
-    LINES = 1
-    POINTS = 2
-    NODES = 3
+    GEOMETRY = 0
+    MESH = 1
 
 
 class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
@@ -33,11 +27,9 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
         app().main_window.show_geometry_render_widget()
 
         self._config_window()
+        self._config_widgets()
         self._initialize()
         self._create_connections()
-
-        self._load_analysis_setup_and_solution()
-        self.geometry_selection_callback()
 
     @property
     def model(self):
@@ -68,13 +60,10 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
         cache_info = self.structural_post.recover_nodal_averaged_structural_stresses.cache_info()
         return cache_info.currsize != 0
 
-    def _initialize(self):
-        self.selected_frequency_index = None
-
     def set_frames_disabled(self, disabled: bool):
         self.frame_selection_controls.setDisabled(disabled)
-        self.frame_plot.setDisabled(disabled)
         self.pushButton_process_nodal_stresses.setEnabled(disabled)
+        self.treeWidget_structural_results.setDisabled(disabled)
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -85,11 +74,12 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
         self.setWindowModality(Qt.WindowModal)
         self.setWindowIcon(app().main_window.vibra_icon)
 
+    def _config_widgets(self):
+        for i, width in enumerate([110, 60, 160]):
+            self.treeWidget_structural_results.setColumnWidth(i, width)
+
     def _initialize(self):
-        self.plotter = None
-        self.exporter = None
-        self.model_results = {}
-        self.selection_types = ["surfaces", "lines", "points", "nodes"]
+        self.selected_entities = {}
 
         # update the widgets accessibility
         if self.is_stress_data_cached:
@@ -101,57 +91,66 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
 
         # QComboBox connection
         self.comboBox_selector_filter.currentIndexChanged.connect(self.selection_type_callback)
-        self.comboBox_stress_units.currentIndexChanged.connect(self.process_units_data)
+        self.comboBox_structural_stresses.currentIndexChanged.connect(self.get_model_results_data)
+        self.comboBox_stress_units.currentIndexChanged.connect(self.get_model_results_data)
 
         # QPushButton connection
-        self.pushButton_export_data.clicked.connect(self.export_data_callback)
-        self.pushButton_plot_data.clicked.connect(self.plot_data_callback)
+        self.pushButton_clear_results.clicked.connect(self.clear_results_callback)
         self.pushButton_process_nodal_stresses.clicked.connect(self.process_stress_field)
 
         app().main_window.selection.selection_changed.connect(self.geometry_selection_callback)
 
+        self.geometry_selection_callback()
+
     def selection_type_callback(self):
-        if self.comboBox_selector_filter.currentIndex() == SelectionType.NODES:
+        if self.comboBox_selector_filter.currentIndex() == SelectionType.MESH:
             app().main_window.show_mesh_render_widget()
         else:
             app().main_window.show_geometry_render_widget()
 
     def geometry_selection_callback(self):
 
-        faces = app().main_window.selection.geometry_surfaces
+        self.selected_entities.clear()
+
+        surfaces = app().main_window.selection.geometry_surfaces
+        if surfaces:
+            text = ", ".join([str(i) for i in surfaces])
+            surfaces, _ = self.model.check_selected_ids(text, "surfaces", domain="structural")
+            if isinstance(surfaces, list):           
+                self.selected_entities["surface"] = surfaces
+
         lines = app().main_window.selection.geometry_lines
-        points = app().main_window.selection.geometry_points
-        nodes = app().main_window.selection.mesh_nodes
-
-        if faces:
-            text = ", ".join([str(i) for i in faces])
-            self.lineEdit_selection_id.setText(text)
-            self.comboBox_selector_filter.setCurrentIndex(0)
-
-        elif lines:
+        if lines:
             text = ", ".join([str(i) for i in lines])
-            self.lineEdit_selection_id.setText(text)
-            self.comboBox_selector_filter.setCurrentIndex(1)
+            lines, _ = self.model.check_selected_ids(text, "lines", domain="structural")
+            if isinstance(lines, list):           
+                self.selected_entities["line"] = lines
 
-        elif points:
+        points = app().main_window.selection.geometry_points
+        if points:
             text = ", ".join([str(i) for i in points])
-            self.lineEdit_selection_id.setText(text)
-            self.comboBox_selector_filter.setCurrentIndex(2)
+            points, _ = self.model.check_selected_ids(text, "points", domain="structural")
+            if isinstance(points, list):           
+                self.selected_entities["point"] = points
 
-        elif nodes:
+        nodes = app().main_window.selection.mesh_nodes
+        if nodes:
             text = ", ".join([str(i) for i in nodes])
-            self.lineEdit_selection_id.setText(text)
-            self.comboBox_selector_filter.setCurrentIndex(3)
+            nodes, _ = self.model.check_selected_ids(text, "nodes", domain="structural")
+            if isinstance(nodes, list):           
+                self.selected_entities["node"] = nodes
 
-    def _load_analysis_setup_and_solution(self):
-        analysis_setup = self.model.analysis_setup
+        if not self.selected_entities:
+            return
 
-        self.analysis_method = ""
-        if isinstance(analysis_setup, HarmonicAnalysisSetup):
-            analysis_method = analysis_setup.analysis_method.capitalize().replace("_", " ")
-            self.analysis_method = f"{analysis_method} method"
+        self.get_model_results_data()
 
-        self.frequencies = self.model.frequencies
+    def clear_results_callback(self):
+        app().main_window.selection.set_geometry_selection()
+        app().main_window.selection.set_mesh_selection()
+
+        self.selected_entities.clear()
+        self.treeWidget_structural_results.clear()
 
     def process_stress_field(self):
 
@@ -166,47 +165,6 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
             LoadingWindow(recover_stresses, delayed=False).run()
 
         self.set_frames_disabled(False)
-
-    def check_inputs(self):
-
-        index = self.comboBox_selector_filter.currentIndex()
-        selection = self.selection_types[index]
-
-        input_ids = self.lineEdit_selection_id.text()
-        self.selected_ids, error_data = self.model.check_selected_ids(  
-            input_ids,
-            selection,
-            domain="structural",
-        )
-
-        if error_data is not None:
-            self.lineEdit_selection_id.setFocus()
-            PrintMessageInput(error_data)
-            return True
-
-        app().main_window.selection.selection_changed.disconnect(self.geometry_selection_callback)
-        update_entities_selection(self.lineEdit_selection_id, selection, self.selected_ids)
-        app().main_window.selection.selection_changed.connect(self.geometry_selection_callback)
-
-        return False
-
-    def plot_data_callback(self):
-
-        if self.check_inputs():
-            return
-
-        self.join_model_data()
-        self.plotter = FrequencyResponsePlotter(close_dialogs=True)
-        self.plotter._set_model_results_data_to_plot(self.model_results)
-
-    def export_data_callback(self):
-        
-        if self.check_inputs():
-            return
-
-        self.join_model_data()
-        self.exporter = ExportModelResults()
-        self.exporter._set_data_to_export(self.model_results)
 
     def get_response(self, selection_type: str, selected_id: int, stress_type_index: int):
 
@@ -246,48 +204,40 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
         _node_ids = self.model.get_mapped_nodes(nodes, "structural")
 
         if isinstance(_node_ids, int):
-            response = self.nodal_averaged_stresses[_node_ids, stress_type_index, :]
+            response = self.nodal_averaged_stresses[_node_ids, stress_type_index, 0]
         else:
-            response = np.average(self.nodal_averaged_stresses[_node_ids, stress_type_index, :], axis=0)
+            response = np.average(self.nodal_averaged_stresses[_node_ids, stress_type_index, 0], axis=0)
 
-        return response
+        response : np.ndarray
 
-    def join_model_data(self):
+        return response if response.imag.any() else np.real(response)
 
-        self.model_results.clear()
+    def get_model_results_data(self):
+
+        self.treeWidget_structural_results.clear()
+        if not self.selected_entities:
+            return
+
+        stress_units = self.comboBox_stress_units.currentText()
+        unit_factor = convert_stress_unit(1, "Pa", stress_units)
+
         stress_index = self.comboBox_structural_stresses.currentIndex()
+        stress_label = self.get_stress_label()
 
-        index = self.comboBox_selector_filter.currentIndex()
-        selection_type = self.selection_types[index][:-1]
+        for selection_type, selected_ids in self.selected_entities.items():
+            for selected_id in selected_ids:
 
-        self.title = f"Structural frequency response - {self.analysis_method}"
-        self.y_label = self.get_ylabel()
-        self.process_units_data()
+                y_data = self.get_response(selection_type, selected_id, stress_index)
+                response = unit_factor * y_data
 
-        for i, selected_id in enumerate(self.selected_ids):
+                item = QTreeWidgetItem([f"{selection_type}-{selected_id}", stress_label, f"{response : .8e} [{stress_units}]"])
 
-            key = (selection_type, (selected_id))
-            legend_label = f"{self.y_label} at {selection_type} [{selected_id}]"
-            y_data = self.get_response(selection_type, selected_id, stress_index)
+                for i in range(3):
+                    item.setTextAlignment(i, Qt.AlignCenter)
 
-            self.model_results[key] = {
-                "x_data": self.frequencies,
-                "y_data": self.unit_factor * y_data,
-                "x_label": "Frequency [Hz]",
-                "y_label": self.y_label,
-                "title": self.title,
-                "data_type": self.y_label,
-                "legend": legend_label,
-                "units": self.stress_units,
-                "color": get_color(i),
-                "linestyle": "-",
-            }
+                self.treeWidget_structural_results.addTopLevelItem(item)
 
-    def process_units_data(self) -> str:
-        self.stress_units = self.comboBox_stress_units.currentText()
-        self.unit_factor = convert_stress_unit(1, "Pa", self.stress_units)
-
-    def get_ylabel(self) -> str:
+    def get_stress_label(self) -> str:
 
         # stress index
         index = self.comboBox_structural_stresses.currentIndex()
@@ -299,40 +249,12 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
         stress_letter = "\u03c3" if index < 3 else "\u03c4"
 
         # stress label
-        stress_label = f"${stress_letter}" + r"_{" + subscript[index] + r"}$"
-
-        if index >= 3:
-            return f"Shear stress {stress_label}"
-
-        return f"Normal stress {stress_label}"
+        return f"{stress_letter}_{subscript[index]}"
+        # return f"${stress_letter}" + r"_{" + subscript[index] + r"}$"
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Enter or event.key() == Qt.Key_Return:
-            self.plot_data_callback()
+            self.get_model_results_data()
         
     def closeEvent(self, a0: QCloseEvent | None) -> None:
-
-        if self.exporter is not None:
-            self.exporter.close()
-
-        if self.plotter is not None:
-            self.plotter.close()
-
         return super().closeEvent(a0)
-    
-def get_color(index: int):
-
-    colors = [  
-        (0,0,1), 
-        (0,0,0), 
-        (1,0,0),
-        (0,1,1), 
-        (1,0,1), 
-        (1,1,0),
-        (0.25,0.25,0.25),
-        ]
-
-    if index <= 6:
-        return colors[index]
-
-    return tuple(np.random.randint(0, 255, size=3) / 255)
