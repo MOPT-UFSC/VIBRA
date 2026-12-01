@@ -544,16 +544,15 @@ class Project:
 
         return self.model.solution
 
-    def solve_coupled_harmonic_analysis(self, is_resume: bool = False, print_log: bool = False, reduced_memory: bool = False) -> HarmonicSolution:
+    def solve_coupled_harmonic_analysis(self, is_resume: bool = False, print_log: bool = False) -> HarmonicSolution:
 
         logging.info("Building the acoustic harmonic problem...")
-        self.solve_acoustic_harmonic_analysis(is_resume=is_resume, print_log=print_log, reduced_memory=reduced_memory)
+        self.solve_acoustic_harmonic_analysis(is_resume=is_resume, print_log=print_log)
 
         logging.info("Building the structural harmonic problem...")
         self.solve_structural_harmonic_analysis(
             is_resume=is_resume,
             print_log=print_log,
-            reduced_memory=reduced_memory,
             update_domain_mappings=False,
             )
 
