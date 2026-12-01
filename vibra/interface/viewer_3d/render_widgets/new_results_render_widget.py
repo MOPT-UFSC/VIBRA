@@ -153,12 +153,14 @@ class NewResultsRenderWidget(VibraRenderWidget):
     def set_plot_setup(self, plot_setup: PlotSetup | None):
         self.clear_cache()
 
+        logger.info("Setting plot setup [5/100]")
         if (plot_setup is None) or isinstance(plot_setup, NoPlotSetup):
             self.plot_setup = NoPlotSetup()
         else:
             assert isinstance(plot_setup, PlotSetup)
             self.plot_setup = plot_setup
 
+        logger.info("Setting plot setup [10/100]")
         self.postprocessed_data = self._get_postprocessed_data()
 
     def show_frame(self, frame: int):
@@ -203,6 +205,8 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
     def cache_frames(self, total_frames: int):
         for frame in range(total_frames):
+            logger.info(f"Caching frame [{frame + 1}/{total_frames}]")
+
             if frame in self.frames_data:
                 continue
             data = self._get_postprocessed_data(frame, total_frames)
@@ -242,7 +246,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
                 raise NotImplementedError(f'Plot setup "{self.plot_setup}" not implemented.')
 
     def _postprocess_pressure_field_frequency_domain(self, phase: float | None = None):
-        logger.info("Postprocessing the pressure field (frequency domain)... [0/100]")
         assert isinstance(self.plot_setup, PressureFieldPlotSetupFrequency)
         assert self.model is not None
 
@@ -257,19 +260,15 @@ class NewResultsRenderWidget(VibraRenderWidget):
             is_modal=analysis_id.is_modal(),
         )
 
-        logger.info("Postprocessing the pressure field (frequency domain)... [20/100]")
         if data is None:
             return None
 
-        logger.info("Postprocessing the pressure field (frequency domain)... [40/100]")
         color_scalars, min_value, max_value, _ = data
         acoustic_nodes = self.model.domains_processor.nodes_of_domain.get("acoustic")
 
-        logger.info("Postprocessing the pressure field (frequency domain)... [60/100]")
         _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
         _color_scalars[acoustic_nodes] = color_scalars
 
-        logger.info("Postprocessing the pressure field (frequency domain)... [80/100]")
         return PostprocessedData(
             color_scalars=_color_scalars,
             domain_nodes=acoustic_nodes,
@@ -278,7 +277,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
         )
 
     def _postprocess_pressure_field_time_domain(self, time_index: int | None = None):
-        logger.info("Postprocessing the pressure field (time domain)... [0/100]")
         assert isinstance(self.plot_setup, PressureFieldPlotSetupTime)
         assert self.model is not None
 
@@ -294,19 +292,15 @@ class NewResultsRenderWidget(VibraRenderWidget):
             reduced_loop_time=self.plot_setup.reduced_loop_time,
         )
 
-        logger.info("Postprocessing the pressure field (time domain)... [20/100]")
         if data is None:
             return None
 
-        logger.info("Postprocessing the pressure field (time domain)... [40/100]")
         _, color_scalars, min_value, max_value = data
         acoustic_nodes = self.model.domains_processor.nodes_of_domain.get("acoustic")
 
-        logger.info("Postprocessing the pressure field (time domain)... [60/100]")
         _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
         _color_scalars[acoustic_nodes] = color_scalars
 
-        logger.info("Postprocessing the pressure field (time domain)... [80/100]")
         return PostprocessedData(
             color_scalars=_color_scalars,
             domain_nodes=acoustic_nodes,
@@ -315,7 +309,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
         )
 
     def _postprocess_allowable_pulsation_for_screw_compressor(self):
-        logger.info("Postprocessing the allowable pulsation for screw compressors... [0/100]")
         assert isinstance(self.plot_setup, AllowablePulsationForScrewCompressorsPlotSetup)
         assert self.model is not None
 
@@ -326,24 +319,20 @@ class NewResultsRenderWidget(VibraRenderWidget):
             spectral_lines=self.plot_setup.spectral_lines,
         )
 
-        logger.info("Postprocessing the allowable pulsation for screw compressors... [20/100]")
         if data is None:
             return None
 
-        logger.info("Postprocessing the allowable pulsation for screw compressors... [40/100]")
         color_scalars, min_value, max_value = data
 
         # apply the penalization factor, if necessary
         penalization_factor = self.plot_setup.penalization_factor / 100
         max_value *= 1 - penalization_factor
 
-        logger.info("Postprocessing the allowable pulsation for screw compressors... [60/100]")
         acoustic_nodes = self.model.domains_processor.nodes_of_domain.get("acoustic")
 
         _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
         _color_scalars[acoustic_nodes] = color_scalars
 
-        logger.info("Postprocessing the allowable pulsation for screw compressors... [80/100]")
         return PostprocessedData(
             color_scalars=_color_scalars,
             domain_nodes=acoustic_nodes,
@@ -352,7 +341,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
         )
 
     def _postprocess_displacement_field_frequency_domain(self, phase: float | None = None):
-        logger.info("Postprocessing the displacement field (frequency domain)... [0/100]")
         assert isinstance(self.plot_setup, DisplacementFieldPlotSetupFrequency)
         assert self.model is not None
 
@@ -369,11 +357,9 @@ class NewResultsRenderWidget(VibraRenderWidget):
             is_modal=analysis_id.is_modal(),
         )
 
-        logger.info("Postprocessing the displacement field (frequency domain)... [20/100]")
         if data is None:
             return None
 
-        logger.info("Postprocessing the displacement field (frequency domain)... [40/100]")
         displacements, color_scalars, min_value, max_value, _ = data
         structural_nodes = self.model.domains_processor.nodes_of_domain.get("structural")
 
@@ -383,11 +369,9 @@ class NewResultsRenderWidget(VibraRenderWidget):
         mult_factor = 1.0 if magnification_factor is None else magnification_factor / (10 * max_value)
         deformed_coords[structural_nodes, :] += mult_factor * displacements
 
-        logger.info("Postprocessing the displacement field (frequency domain)... [60/100]")
         _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
         _color_scalars[structural_nodes] = color_scalars
 
-        logger.info("Postprocessing the displacement field (frequency domain)... [80/100]")
         return PostprocessedData(
             deformed_coordinates=deformed_coords,
             color_scalars=_color_scalars,
@@ -397,7 +381,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
         )
 
     def _postprocess_displacement_field_time_domain(self, time_index: int | None = None):
-        logger.info("Postprocessing the displacement field (time domain)... [0/100]")
         assert isinstance(self.plot_setup, DisplacementFieldPlotSetupTime)
         assert self.model is not None
 
@@ -414,11 +397,9 @@ class NewResultsRenderWidget(VibraRenderWidget):
             reduced_loop_time=self.plot_setup.reduced_loop_time,
         )
 
-        logger.info("Postprocessing the displacement field (time domain)... [20/100]")
         if data is None:
             return None
 
-        logger.info("Postprocessing the displacement field (time domain)... [40/100]")
         _, displacements, color_scalars, min_value, max_value = data
         structural_nodes = self.model.domains_processor.nodes_of_domain.get("structural")
 
@@ -428,11 +409,9 @@ class NewResultsRenderWidget(VibraRenderWidget):
         mult_factor = 1.0 if magnification_factor is None else magnification_factor / (10 * max_value)
         deformed_coords[structural_nodes, :] += mult_factor * displacements
 
-        logger.info("Postprocessing the displacement field (time domain)... [60/100]")
         _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
         _color_scalars[structural_nodes] = color_scalars
 
-        logger.info("Postprocessing the displacement field (time domain)... [80/100]")
         return PostprocessedData(
             deformed_coordinates=deformed_coords,
             color_scalars=_color_scalars,
@@ -442,7 +421,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
         )
 
     def _postprocess_stress_field_frequency_domain(self, phase: float | None = None):
-        logger.info("Postprocessing the stress field (frequency domain)... [0/100]")
         assert isinstance(self.plot_setup, StressFieldPlotSetupFrequency)
         assert self.model is not None
 
@@ -459,11 +437,9 @@ class NewResultsRenderWidget(VibraRenderWidget):
             stress_plot=True,
         )
 
-        logger.info("Postprocessing the stress field (frequency domain)... [20/100]")
         if displacement_data is None:
             return None
 
-        logger.info("Postprocessing the stress field (frequency domain)... [40/100]")
         displacements, max_disp = displacement_data
 
         if StressType(self.plot_setup.stress_type).is_normal_or_shear_stress():
@@ -483,11 +459,9 @@ class NewResultsRenderWidget(VibraRenderWidget):
                 unit_factor=self.plot_setup.unit_factor,
             )
 
-        logger.info("Postprocessing the stress field (frequency domain)... [60/100]")
         if stress_data is None:
             return None
 
-        logger.info("Postprocessing the stress field (frequency domain)... [80/100]")
         color_scalars, min_value, max_value, _ = stress_data
         structural_nodes = self.model.domains_processor.nodes_of_domain.get("structural")
 
@@ -500,7 +474,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
         _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
         _color_scalars[structural_nodes] = color_scalars
 
-        logger.info("Postprocessing the stress field (frequency domain)... [90/100]")
         return PostprocessedData(
             deformed_coordinates=deformed_coords,
             color_scalars=_color_scalars,
@@ -510,7 +483,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
         )
 
     def _postprocess_stress_field_time_domain(self, time_index: int | None = None):
-        logger.info("Postprocessing the stress field (time domain)... [0/100]")
         assert isinstance(self.plot_setup, StressFieldPlotSetupTime)
         assert self.model is not None
 
@@ -528,11 +500,9 @@ class NewResultsRenderWidget(VibraRenderWidget):
             stress_plot=True,
         )
 
-        logger.info("Postprocessing the stress field (time domain)... [20/100]")
         if displacement_data is None:
             return None
 
-        logger.info("Postprocessing the stress field (time domain)... [40/100]")
         time_vector, displacements, max_disp = displacement_data
 
         if StressType(self.plot_setup.stress_type).is_normal_or_shear_stress():
@@ -555,11 +525,9 @@ class NewResultsRenderWidget(VibraRenderWidget):
                 spectral_lines=self.plot_setup.spectral_lines,
             )
 
-        logger.info("Postprocessing the stress field (time domain)... [60/100]")
         if stress_data is None:
             return None
 
-        logger.info("Postprocessing the stress field (time domain)... [80/100]")
         color_scalars, min_value, max_value, _ = stress_data
         structural_nodes = self.model.domains_processor.nodes_of_domain.get("structural")
 
@@ -572,7 +540,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
         _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
         _color_scalars[structural_nodes] = color_scalars
 
-        logger.info("Postprocessing the stress field (time domain)... [90/100]")
         return PostprocessedData(
             deformed_coordinates=deformed_coords,
             color_scalars=_color_scalars,
