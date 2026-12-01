@@ -491,7 +491,7 @@ wheels = [
 
 [[package]]
 name = "molde"
-version = "0.1.20"
+version = "0.1.21"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "moviepy" },
@@ -499,9 +499,9 @@ dependencies = [
     { name = "qtpy" },
     { name = "vtk" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/72/36/35ab9285965cdca9f2fce82bf4940154691b50fa5f86e8223fc37e64f17a/molde-0.1.20.tar.gz", hash = "sha256:a0a85b8141e21bb6b051f3a5a00e39d5040a05105ec649866306a24e2f08ac13", size = 5427179, upload-time = "2026-09-29T22:18:36.122Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3e/c0/3fc5ab837038c7b8950b6ce97320153b01b33d18c01f8ec51522efdceef7/molde-0.1.21.tar.gz", hash = "sha256:09acf25d807ad0953b2556d7d3304f23cb6e517fab159f7fb6da7d425953bf8b", size = 5723772, upload-time = "2026-12-01T17:51:58.172Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6b/3e/54159bbc93da9202ce02ed02959cfb8895dddd920cc9690c6413ffbbe0e3/molde-0.1.20-py3-none-any.whl", hash = "sha256:99e29c9d9ae331ead64be168db5a436e0310420388a096d0d14f70a80b7389c8", size = 181976, upload-time = "2026-09-29T22:18:38.052Z" },
+    { url = "https://files.pythonhosted.org/packages/0b/b2/fd7e61d577e9121a693d82a64c1d030673fa535a9baf666ef7df72ea5675/molde-0.1.21-py3-none-any.whl", hash = "sha256:ea4047524fe3119071170bb0a8c9588249b87906ab99bce3ba4a9ae732f0db58", size = 478611, upload-time = "2026-12-01T17:51:27.594Z" },
 ]
 
 [[package]]
@@ -1266,7 +1266,7 @@ requires-dist = [
     { name = "h5py", specifier = ">=3.13.0,<4.0.0" },
     { name = "intel-openmp", specifier = ">=2025.1.1,<2026.0.0" },
     { name = "mkl", specifier = ">=2025.1.0,<2026.0.0" },
-    { name = "molde", specifier = ">=0.1.18,<0.2.0" },
+    { name = "molde", specifier = "==0.1.21" },
     { name = "moviepy", specifier = "==1.0.3" },
     { name = "numpy", specifier = ">=2.2.6,<3.0.0" },
     { name = "openpyxl", specifier = ">=3.1.5,<4.0.0" },
