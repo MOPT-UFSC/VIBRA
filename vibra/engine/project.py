@@ -233,6 +233,8 @@ class Project:
         self,
         path: Path | str,
         name: str = "Project",
+        ignore_results_data: bool = False,
+        ignore_mesh_data: bool = False,
     ):
         """
         Packs the data from the working directory into a `.vibra` file.
@@ -241,8 +243,18 @@ class Project:
         self.save_path = Path(path)
         self.model.name = name
         self.write_to_working_dir()
+
+        if ignore_results_data:
+            self.project_writer.delete_results_data()
+
+        if ignore_mesh_data:
+            self.project_writer.delete_mesh_data()
+
         self.project_writer.write_file(path)
         self.needs_saving = False
+
+        if ignore_results_data or ignore_mesh_data:
+            self.write_to_working_dir()
 
     def import_mesh(self, path: Path | str) -> Mesh:
         """
