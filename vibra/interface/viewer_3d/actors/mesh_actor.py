@@ -136,6 +136,7 @@ class MeshActor(vtkPropAssembly):
         self.node_data.SetPoints(self.points)
         self.node_data.GetCellData().SetScalars(self.node_colors)
         self.node_mapper.SetInputData(self.node_data)
+        self.node_mapper.StaticOn()
         self.node_actor.SetMapper(self.node_mapper)
         self.node_actor.GetProperty().SetPointSize(10)
         self.node_actor.GetProperty().RenderPointsAsSpheresOn()
@@ -144,6 +145,7 @@ class MeshActor(vtkPropAssembly):
 
         self.edge_data.SetPoints(self.points)
         self.edge_mapper.SetInputData(self.edge_data)
+        self.edge_mapper.StaticOn()
         self.edge_actor.SetMapper(self.edge_mapper)
         self.edge_actor.GetProperty().SetRepresentationToWireframe()
         self.edge_actor.GetProperty().SetLineWidth(7)
@@ -156,6 +158,7 @@ class MeshActor(vtkPropAssembly):
         self.surface_data.SetPoints(self.points)
         self.surface_data.GetCellData().SetScalars(self.surface_colors)
         self.surface_mapper.SetInputData(self.surface_data)
+        self.surface_mapper.StaticOn()
         self.surface_actor.SetForceOpaque(True)
         self.surface_actor.SetMapper(self.surface_mapper)
         self.AddPart(self.surface_actor)
@@ -165,6 +168,7 @@ class MeshActor(vtkPropAssembly):
         self.volume_data.SetPoints(self.points)
         _ = self.volume_data.GetCellData().SetScalars(self.volume_colors)
         self.volume_mapper.SetInputData(self.volume_data)
+        self.volume_mapper.StaticOn()
         self.volume_actor.GetShaderProperty().AddFragmentShaderReplacement(
             "//VTK::Light::Impl",
             True,

@@ -117,21 +117,25 @@ class GeometryActor(vtkPropAssembly):
         self.point_colors = vtkUnsignedCharArray()
         self.point_data = vtkPolyData()
         self.point_mapper = vtkPolyDataMapper()
+        self.point_mapper.StaticOn()
         self.point_mapper.SetResolveCoincidentTopologyToShiftZBuffer()
         self.point_actor = vtkActor()
 
         self.line_colors = vtkUnsignedCharArray()
         self.line_data = vtkPolyData()
         self.line_mapper = vtkPolyDataMapper()
+        self.line_mapper.StaticOn()
         self.line_actor = vtkActor()
 
         self.surface_colors = vtkUnsignedCharArray()
         self.surface_data = vtkPolyData()
         self.surface_mapper = vtkPolyDataMapper()
+        self.surface_mapper.StaticOn()
         self.surface_actor = vtkActor()
 
         self.section_data = vtkPolyData()
         self.section_mapper = vtkPolyDataMapper()
+        self.section_mapper.StaticOn()
         self.section_actor = vtkActor()
 
         self._point_ids = np.array([], dtype=int)
