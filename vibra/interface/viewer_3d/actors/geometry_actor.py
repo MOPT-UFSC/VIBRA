@@ -246,9 +246,11 @@ class GeometryActor(vtkPropAssembly):
         for mapper in mappers:
             mapper.RemoveAllClippingPlanes()
 
-        if (self.section_plane is None) or (self.section_plane.mode == SectionPlane.SectionPlaneMode.DISABLED):
+        if not self._is_cutting():
             self.section_actor.VisibilityOff()
             return
+        self.section_actor.VisibilityOn()
+        
 
         plane = vtkPlane()
         plane.SetOrigin(self.section_plane.origin)
@@ -257,12 +259,6 @@ class GeometryActor(vtkPropAssembly):
         for mapper in mappers:
             mapper.AddClippingPlane(plane)
             mapper.Modified()
-
-        if self.section_plane.mode == SectionPlane.SectionPlaneMode.CUTTING:
-            self.section_actor.VisibilityOn()
-        else:
-            self.section_actor.VisibilityOff()
-            return
 
         merged = vtkAppendPolyData()
         triangular_faces = triangulate_2d_cells(self.mesh.faces_connectivity)
@@ -273,7 +269,7 @@ class GeometryActor(vtkPropAssembly):
         all_points = 0
         all_cells = 0
 
-        for volume, surfaces in self.mesh.surfaces_from_volume.items():
+        for surfaces in self.mesh.surfaces_from_volume.values():
             mask = np.isin(triangular_faces[:, 1], surfaces).ravel()
             volume_faces = triangular_faces[mask, 4:]
             welded.SetPolys(create_cells(volume_faces))
@@ -711,3 +707,8 @@ class GeometryActor(vtkPropAssembly):
             return True
 
         return False
+
+    def _is_cutting(self) -> bool:
+        if self.section_plane is None:
+            return False
+        return self.section_plane.mode == SectionPlane.SectionPlaneMode.CUTTING
