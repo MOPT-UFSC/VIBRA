@@ -72,6 +72,12 @@ class ResultsActor(MeshActor):
 
         self.edge_data.GetPointData().SetScalars(self.result_colors)
         self.edge_mapper.SetScalarModeToUsePointData()
+        self.edge_actor.GetShaderProperty().AddFragmentShaderReplacement(
+            "//VTK::Light::Impl",
+            True,
+            "if (vertexColorVSOutput.a < 1) { discard; }\n//VTK::Light::Impl",
+            False,
+        )
 
         self.surface_data.GetPointData().SetScalars(self.result_colors)
         self.surface_mapper.SetScalarModeToUsePointData()
