@@ -105,7 +105,7 @@ class MeshRendererConfig:
 
 @dataclass(frozen=True)
 class SectionPlane:
-    class SectionPlaneMode(Enum):
+    class SectionMode(IntEnum):
         DISABLED = auto()
         PREVIEWING = auto()
         CUTTING = auto()
@@ -113,7 +113,7 @@ class SectionPlane:
     origin: tuple[float, float, float]
     orientation: tuple[float, float, float]
     invert_value: bool = False
-    mode: SectionPlaneMode = SectionPlaneMode.CUTTING
+    mode: SectionMode = SectionMode.CUTTING
 
     def get_normal(self) -> tuple[float, float, float]:
         rx, ry, rz = rotation_matrices(*self.orientation)

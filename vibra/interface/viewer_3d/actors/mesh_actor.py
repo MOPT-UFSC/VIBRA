@@ -27,7 +27,7 @@ class MeshCachedInfo:
     face_colors_hash: str = ""
     volume_colors_hash: str = ""
     section_plane_hash: int = 0
-    section_plane_mode: SectionPlane.SectionPlaneMode = SectionPlane.SectionPlaneMode.DISABLED
+    section_plane_mode: SectionPlane.SectionMode = SectionPlane.SectionMode.DISABLED
 
     @classmethod
     def array_hash(cls, array: np.ndarray | vtkDataArray) -> str:
@@ -290,7 +290,11 @@ class MeshActor(vtkPropAssembly):
             self.cached_info.mesh_id = mesh_id
             # Don't need to modify anything, but might in the future
 
-        section_plane_hash = hash(self.section_plane)
+        if (self.section_plane is not None) and (self.section_plane.mode != SectionPlane.SectionMode.CUTTING):
+            section_plane_hash = int(self.section_plane.mode)
+        else:
+            section_plane_hash = hash(self.section_plane)
+
         if section_plane_hash != self.cached_info.section_plane_hash:
             self.cached_info.section_plane_hash = section_plane_hash
 
@@ -583,13 +587,18 @@ class MeshActor(vtkPropAssembly):
     def _is_cutting(self) -> bool:
         if self.section_plane is None:
             return False
-        return self.section_plane.mode == SectionPlane.SectionPlaneMode.CUTTING
+        return self.section_plane.mode == SectionPlane.SectionMode.CUTTING
 
     def _mesh_updated(self):
         if id(self.mesh) != self.cached_info.mesh_id:
             return True
 
-        if hash(self.section_plane) != self.cached_info.section_plane_hash:  # noqa: SIM103
+        if (self.section_plane is not None) and (self.section_plane.mode != SectionPlane.SectionMode.CUTTING):
+            section_plane_hash = int(self.section_plane.mode)
+        else:
+            section_plane_hash = hash(self.section_plane)
+
+        if section_plane_hash != self.cached_info.section_plane_hash:  # noqa: SIM103
             return True
 
         return False

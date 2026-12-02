@@ -38,7 +38,7 @@ class SectionPlaneActor(vtkActor):
         if self.section_plane is None:
             return
 
-        if self.section_plane.mode == SectionPlane.SectionPlaneMode.DISABLED:
+        if self.section_plane.mode == SectionPlane.SectionMode.DISABLED:
             return
 
         self.VisibilityOn()

@@ -250,7 +250,6 @@ class GeometryActor(vtkPropAssembly):
             self.section_actor.VisibilityOff()
             return
         self.section_actor.VisibilityOn()
-        
 
         plane = vtkPlane()
         plane.SetOrigin(self.section_plane.origin)
@@ -320,7 +319,11 @@ class GeometryActor(vtkPropAssembly):
         if mesh_id != self.cached_info.mesh_id:
             self.cached_info.mesh_id = mesh_id
 
-        section_plane_hash = hash(self.section_plane)
+        if (self.section_plane is not None) and (self.section_plane.mode != SectionPlane.SectionMode.CUTTING):
+            section_plane_hash = int(self.section_plane.mode)
+        else:
+            section_plane_hash = hash(self.section_plane)
+
         if section_plane_hash != self.cached_info.section_plane_hash:
             self.cached_info.section_plane_hash = section_plane_hash
 
@@ -362,7 +365,7 @@ class GeometryActor(vtkPropAssembly):
         lines_only_connectivity = self.mesh.lines_connectivity[:, 4:]
         faces_only_connectivity = self.mesh.faces_connectivity[:, 4:]
 
-        if (self.section_plane is None) or (self.section_plane.mode == SectionPlane.SectionPlaneMode.DISABLED):
+        if (self.section_plane is None) or (self.section_plane.mode == SectionPlane.SectionMode.DISABLED):
             nodes_mask = np.ones(len(coordinates), dtype=bool)
         else:
             nodes_mask = inside_plane(
@@ -703,7 +706,12 @@ class GeometryActor(vtkPropAssembly):
         if id(self.mesh) != self.cached_info.mesh_id:
             return True
 
-        if hash(self.section_plane) != self.cached_info.section_plane_hash:  # noqa: SIM103
+        if (self.section_plane is not None) and (self.section_plane.mode != SectionPlane.SectionMode.CUTTING):
+            section_plane_hash = int(self.section_plane.mode)
+        else:
+            section_plane_hash = hash(self.section_plane)
+
+        if section_plane_hash != self.cached_info.section_plane_hash:  # noqa: SIM103
             return True
 
         return False
@@ -711,4 +719,4 @@ class GeometryActor(vtkPropAssembly):
     def _is_cutting(self) -> bool:
         if self.section_plane is None:
             return False
-        return self.section_plane.mode == SectionPlane.SectionPlaneMode.CUTTING
+        return self.section_plane.mode == SectionPlane.SectionMode.CUTTING

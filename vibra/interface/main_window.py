@@ -278,7 +278,10 @@ class MainWindow(MainWindow_UI):
 
     def _load_render_widgets(self):
         self.section_plane = SectionPlaneWidget(self)
-        self.section_plane.value_changed.connect(self.section_plane_modified_callback)
+        self.section_plane.value_changed.connect(
+            self.section_plane_modified_callback,
+            type=Qt.ConnectionType.QueuedConnection,
+        )
 
         self.geometry_widget = GeometryRenderWidget()
         self.mesh_widget = MeshRenderWidget()

@@ -55,11 +55,11 @@ class SectionPlaneWidget(SectionPlaneInputs_UI):
 
 
         if self.editing:
-            mode = SectionPlane.SectionPlaneMode.PREVIEWING
+            mode = SectionPlane.SectionMode.PREVIEWING
         elif self.cutting:
-            mode = SectionPlane.SectionPlaneMode.CUTTING
+            mode = SectionPlane.SectionMode.CUTTING
         else:
-            mode = SectionPlane.SectionPlaneMode.DISABLED
+            mode = SectionPlane.SectionMode.DISABLED
 
         return SectionPlane(
             origin=tuple(position),
