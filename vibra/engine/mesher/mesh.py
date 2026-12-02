@@ -1524,9 +1524,9 @@ class Mesh:
             return None
 
         rows = np.where(connect_data[:, 1] == surface_id)[0]
-        nodes = np.unique(connect_data[rows, 4:]).astype(int)
+        nodes = np.unique(connect_data[rows, 4:], sorted=True).astype(int)
 
-        return np.sort(nodes)
+        return nodes
 
     def get_nodes_from_volume(self, volume_id: int, from_cache: bool = False):
 
@@ -1542,9 +1542,9 @@ class Mesh:
             return None
 
         rows = np.where(connect_data[:, 1] == volume_id)[0]
-        nodes = np.unique(connect_data[rows, 4:]).astype(int)
+        nodes = np.unique(connect_data[rows, 4:], sorted=True).astype(int)
 
-        return np.sort(nodes)
+        return nodes
 
     def get_connectivity_from_line(self, line_id: int, from_cache: bool = False) -> np.ndarray:
 
