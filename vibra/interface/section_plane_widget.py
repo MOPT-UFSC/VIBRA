@@ -58,6 +58,9 @@ class SectionPlaneWidget(SectionPlaneInputs_UI):
         normal = rz @ rx @ ry @ np.array([1, 0, 0, 1])
         normal = normal[:3]
 
+        if self.invert_value:
+            normal = -normal
+
         if self.editing:
             mode = SectionPlane.SectionPlaneMode.PREVIEWING
         elif self.cutting:
