@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QApplication
 from vibra.engine.model import Model
 from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.interface.viewer_3d.actors.mesh_actor import MeshActor
+from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
 from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import VibraRenderWidget
 from vibra.utils.interface_utils import SectionPlane
 from vibra.utils.time_utils import function_timer
@@ -22,16 +23,21 @@ class NewMeshRenderWidget(VibraRenderWidget):
         self.create_axes()
         self.create_scale_bar()
 
+        self.section_plane_actor = SectionPlaneActor(self.model)
+        self.add_actors(self.section_plane_actor)
+
         self.mesh_actor = MeshActor(self.model)
         self.add_actors(self.mesh_actor)
 
     def set_model(self, model: Model | None):
         super().set_model(model)
         self.mesh_actor.model = model
+        self.section_plane_actor.model = model
 
     def set_section_plane(self, section_plane: SectionPlane | None):
         super().set_section_plane(section_plane)
         self.mesh_actor.section_plane = section_plane
+        self.section_plane_actor.section_plane = section_plane
 
     @function_timer
     def update_plot(self, reset_camera: bool = False):
@@ -41,6 +47,7 @@ class NewMeshRenderWidget(VibraRenderWidget):
             self._must_update = True
             return
 
+        self.section_plane_actor.update()
         self.mesh_actor.update()
 
         self.update_visualization()

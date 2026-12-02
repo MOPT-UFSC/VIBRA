@@ -1,4 +1,3 @@
-import numpy as np
 from vtkmodules.vtkFiltersSources import (
     vtkCubeSource,
 )
@@ -6,7 +5,6 @@ from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper
 
 from vibra.engine.model import Model
 from vibra.utils.interface_utils import SectionPlane
-from vibra.utils.math_functions import bounds_distance, lerp, rotation_matrices
 
 
 class SectionPlaneActor(vtkActor):
@@ -26,10 +24,13 @@ class SectionPlaneActor(vtkActor):
         self.source.SetXLength(0.005)
         self.source.SetYLength(1)
         self.source.SetZLength(1)
+        self.source.Update()
 
+        self.mapper.SetInputData(self.source.GetOutput())
         self.mapper.StaticOn()
 
         self.PickableOff()
+        self.GetProperty().SetColor(1, 0, 0)
         self.GetProperty().LightingOff()
 
     def update(self):
@@ -41,5 +42,13 @@ class SectionPlaneActor(vtkActor):
         if self.section_plane.mode == SectionPlane.SectionMode.DISABLED:
             return
 
+        mesh = self.model.mesh
+        if mesh is None:
+            return
+
+        scale = mesh.get_principal_diagonal_structure_parallelepiped()
+
         self.VisibilityOn()
         self.SetPosition(tuple(self.section_plane.origin))
+        self.SetOrientation(tuple(self.section_plane.orientation))
+        self.SetScale(scale)

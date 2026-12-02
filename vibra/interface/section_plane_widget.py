@@ -51,8 +51,7 @@ class SectionPlaneWidget(SectionPlaneInputs_UI):
         z = lerp(bounding_box[4], bounding_box[5], percentual_position[2] / 100)
 
         position = (x, y, z)
-        orientation = np.array(self.get_rotation()) * np.pi / 180
-
+        orientation = self.get_rotation()
 
         if self.editing:
             mode = SectionPlane.SectionMode.PREVIEWING

@@ -116,7 +116,8 @@ class SectionPlane:
     mode: SectionMode = SectionMode.CUTTING
 
     def get_normal(self) -> tuple[float, float, float]:
-        rx, ry, rz = rotation_matrices(*self.orientation)
+        orientation = np.array(self.orientation) * np.pi / 180
+        rx, ry, rz = rotation_matrices(*orientation)
         normal = rz @ rx @ ry @ np.array([1, 0, 0, 1])
         normal = normal[:3]
 
