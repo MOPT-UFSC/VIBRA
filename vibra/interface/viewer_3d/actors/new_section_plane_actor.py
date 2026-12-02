@@ -30,7 +30,8 @@ class SectionPlaneActor(vtkActor):
         self.mapper.StaticOn()
 
         self.PickableOff()
-        self.GetProperty().SetColor(1, 0, 0)
+        self.GetProperty().SetColor(0, 0.333, 0.867)
+        self.GetProperty().SetOpacity(0.8)
         self.GetProperty().LightingOff()
 
     def update(self):
@@ -39,7 +40,7 @@ class SectionPlaneActor(vtkActor):
         if self.section_plane is None:
             return
 
-        if self.section_plane.mode == SectionPlane.SectionMode.DISABLED:
+        if self.section_plane.mode != SectionPlane.SectionMode.PREVIEWING:
             return
 
         mesh = self.model.mesh
