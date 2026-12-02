@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QWidget
 from vtkmodules.vtkRenderingCore import vtkCoordinate
 
 from vibra.interface.enums import Workspaces
+from vibra.utils.math_functions import rotation_matrices
 
 window_title = "Error"
 
@@ -110,14 +111,19 @@ class SectionPlane:
         CUTTING = auto()
 
     origin: tuple[float, float, float]
-    normal: tuple[float, float, float]
+    orientation: tuple[float, float, float]
     invert_value: bool = False
     mode: SectionPlaneMode = SectionPlaneMode.CUTTING
 
     def get_normal(self) -> tuple[float, float, float]:
+        rx, ry, rz = rotation_matrices(*self.orientation)
+        normal = rz @ rx @ ry @ np.array([1, 0, 0, 1])
+        normal = normal[:3]
+
         if self.invert_value:
-            return tuple(-i for i in self.normal)  # pyright: ignore[reportReturnType]
-        return self.normal
+            normal = -normal
+
+        return normal
 
 
 @contextmanager

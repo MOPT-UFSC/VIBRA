@@ -45,21 +45,14 @@ class SectionPlaneWidget(SectionPlaneInputs_UI):
         self.value_changed.emit()
 
     def get_section_plane(self, bounding_box: tuple[float, float, float, float, float, float]) -> SectionPlane:
-        from vibra.utils.math_functions import rotation_matrices
-
         percentual_position = self.get_position()
         x = lerp(bounding_box[0], bounding_box[1], percentual_position[0] / 100)
         y = lerp(bounding_box[2], bounding_box[3], percentual_position[1] / 100)
         z = lerp(bounding_box[4], bounding_box[5], percentual_position[2] / 100)
+
         position = (x, y, z)
-
         orientation = np.array(self.get_rotation()) * np.pi / 180
-        rx, ry, rz = rotation_matrices(*orientation)
-        normal = rz @ rx @ ry @ np.array([1, 0, 0, 1])
-        normal = normal[:3]
 
-        if self.invert_value:
-            normal = -normal
 
         if self.editing:
             mode = SectionPlane.SectionPlaneMode.PREVIEWING
@@ -70,7 +63,8 @@ class SectionPlaneWidget(SectionPlaneInputs_UI):
 
         return SectionPlane(
             origin=tuple(position),
-            normal=tuple(normal),
+            orientation=tuple(orientation),
+            invert_value=self.invert_value,
             mode=mode,
         )
 

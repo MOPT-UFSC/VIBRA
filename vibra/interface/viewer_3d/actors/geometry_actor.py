@@ -254,7 +254,7 @@ class GeometryActor(vtkPropAssembly):
 
         plane = vtkPlane()
         plane.SetOrigin(self.section_plane.origin)
-        plane.SetNormal(self.section_plane.normal)
+        plane.SetNormal(self.section_plane.get_normal())
 
         for mapper in mappers:
             mapper.AddClippingPlane(plane)

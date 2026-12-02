@@ -27,6 +27,7 @@ class MeshCachedInfo:
     face_colors_hash: str = ""
     volume_colors_hash: str = ""
     section_plane_hash: int = 0
+    section_plane_mode: SectionPlane.SectionPlaneMode = SectionPlane.SectionPlaneMode.DISABLED
 
     @classmethod
     def array_hash(cls, array: np.ndarray | vtkDataArray) -> str:
@@ -71,7 +72,7 @@ class MeshActor(vtkPropAssembly):
             self.clear_data()
             return
 
-        if (self.section_plane is None) or (self.section_plane.mode == SectionPlane.SectionPlaneMode.DISABLED):
+        if not self._is_cutting():
             self.build_mesh_without_section_plane()
         else:
             self.build_mesh_with_section_plane()
@@ -327,7 +328,7 @@ class MeshActor(vtkPropAssembly):
         faces_coordinates = self.mesh.faces_connectivity[:, 4:]
         solid_coordinates = self.mesh.solids_connectivity[:, 4:]
 
-        if (self.section_plane is None) or (self.section_plane.mode == SectionPlane.SectionPlaneMode.DISABLED):
+        if not self._is_cutting():
             nodes_mask = np.ones(len(coordinates), dtype=bool)
         else:
             nodes_mask = self._masked_nodes.copy()
@@ -444,7 +445,7 @@ class MeshActor(vtkPropAssembly):
         surfaces = list(chain.from_iterable(surface_groups))
         self.paint_surfaces(color, surfaces)
 
-        if (self.section_plane is None) or (self.section_plane.mode == SectionPlane.SectionPlaneMode.DISABLED):
+        if not self._is_cutting():
             return
 
         section_ids = self._solid_ids
@@ -536,7 +537,7 @@ class MeshActor(vtkPropAssembly):
         if self.mesh is None:
             return
 
-        if (self.section_plane is None) or (self.section_plane.mode == SectionPlane.SectionPlaneMode.DISABLED):
+        if not self._is_cutting():
             return
 
         volumes = list(volumes)
@@ -566,7 +567,7 @@ class MeshActor(vtkPropAssembly):
         if self.mesh.solids_connectivity is None:
             return np.array([], dtype=int)
 
-        if (self.section_plane is None) or (self.section_plane.mode == SectionPlane.SectionPlaneMode.DISABLED):
+        if not self._is_cutting():
             return np.array([], dtype=int)
 
         coordinates = self.mesh.nodal_coordinates[:, 1:]
@@ -578,6 +579,11 @@ class MeshActor(vtkPropAssembly):
         ).ravel()
 
         return mask
+
+    def _is_cutting(self) -> bool:
+        if self.section_plane is None:
+            return False
+        return self.section_plane.mode == SectionPlane.SectionPlaneMode.CUTTING
 
     def _mesh_updated(self):
         if id(self.mesh) != self.cached_info.mesh_id:
