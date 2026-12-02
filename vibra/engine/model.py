@@ -279,9 +279,6 @@ class Model:
 
     def process_connectivities_at_fluid_structure_interfaces(self, plot_element_normals: bool = False):
 
-        if not self.mesh.face_to_solid_element:
-            self.mesh.map_face_elements_to_solid_elements()
-
         logging.info("Processing the fluid-structure interface connectivities... [1/3]")
 
         structural_domains = self.volumes_of_domain.get("structural", [])
@@ -301,6 +298,10 @@ class Model:
         # initialize logging variables
         last_progress = 0
         n_el = len(self.structural_element_2d.connectivities)
+
+        # process face-to-solid elements mapping
+        if not self.mesh.face_to_solid_element:
+            self.mesh.map_face_elements_to_solid_elements(fsi_surfaces=surface_ids)
 
         # correct the connectivities order
         for i, elem2d_id in enumerate(interface_connectivities[:, 0]):
