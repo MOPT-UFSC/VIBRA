@@ -244,11 +244,8 @@ class Project:
         self.model.name = name
         self.write_to_working_dir()
 
-        if ignore_results_data:
-            self.project_writer.delete_results_data()
-
-        if ignore_mesh_data:
-            self.project_writer.delete_mesh_data()
+        self.project_writer.ignore_mesh_data = ignore_mesh_data
+        self.project_writer.ignore_results_data = ignore_results_data
 
         self.project_writer.write_file(path)
         self.needs_saving = False
