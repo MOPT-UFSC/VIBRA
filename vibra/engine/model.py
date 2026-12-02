@@ -279,7 +279,10 @@ class Model:
 
     def process_connectivities_at_fluid_structure_interfaces(self, plot_element_normals: bool = False):
 
-        logging.info("Processing the fluid-structure interfaces connectivities... [1/3]")
+        if not self.mesh.face_to_solid_element:
+            self.mesh.map_face_elements_to_solid_elements()
+
+        logging.info("Processing the fluid-structure interface connectivities... [1/3]")
 
         structural_domains = self.volumes_of_domain.get("structural", [])
         surface_ids = list(self.domains_processor.fluid_structure_interfaces.keys())
@@ -293,7 +296,7 @@ class Model:
         # clears the element normals data attribute
         self.mesh.element_normals_data.clear()
 
-        logging.info("Processing the fluid-structure interfaces connectivities... [2/3]")
+        logging.info("Processing the fluid-structure interface connectivities... [2/3]")
 
         # initialize logging variables
         last_progress = 0

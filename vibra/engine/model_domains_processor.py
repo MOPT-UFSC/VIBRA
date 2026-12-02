@@ -315,7 +315,7 @@ class ModelDomainsProcessor:
             print(f"Elapsed time to 'map_nodes_and_elements_by_domain': {dt3 : .6f} s")
             print(f"Elapsed time to 'process_nodes_mappings_by_domain': {dt4 : .6f} s")
             print(f"Elapsed time to 'process_element_mappings_by_domain': {dt5 : .6f} s")
-            print(f"Elapsed time 'process_dof_by_domain': {dt6 : .6f} s")
+            print(f"Elapsed time to 'process_dof_by_domain': {dt6 : .6f} s")
 
     @cache
     def get_entities_mapping(self, volume_ids: tuple[int]) -> dict:
