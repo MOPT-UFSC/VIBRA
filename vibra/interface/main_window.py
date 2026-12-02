@@ -890,6 +890,9 @@ class MainWindow(MainWindow_UI):
                 config.add_recent_file(project_path)
                 config.write_last_folder_path_in_file("project_folder", project_path)
 
+            if project.mesh is None:
+                project.generate_visual_mesh()
+
             # Interface update
             self.update_recents_menu()
             self.setWindowTitle(project.model.name)
