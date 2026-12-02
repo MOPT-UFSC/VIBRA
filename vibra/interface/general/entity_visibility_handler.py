@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 
+import numpy as np
 from PySide6.QtCore import QObject, Signal
 
 from vibra.engine.model import Model
@@ -19,28 +20,24 @@ class EntityVisibilityHandler(QObject):
     def set_model(self, model: Model):
         self.model = model
 
-    def get_visible_nodes(self) -> set[int]:
-        # This is terribly slow. Use numpy instead.
-
+    def get_visible_nodes(self, domain_nodes: np.ndarray | None = None) -> np.ndarray:
         mesh = self.model.mesh
         if mesh is None:
             return set()
 
-        visible_nodes = set()
-        for volume_id in self.get_visible_volumes():
+        nodes_counter = np.zeros(len(mesh.nodal_coordinates), dtype=np.int32)
+        visible_volumes = mesh.all_volume_ids() - self._volumes_to_hide
+
+        for volume_id in visible_volumes:
             nodes = mesh.get_nodes_from_volume(volume_id)
-            if nodes is not None:
-                visible_nodes |= set(nodes.tolist())
+            if (domain_nodes is None) or np.isin(nodes, domain_nodes).all():
+                nodes_counter[nodes] += 1
 
-        if mesh.faces_connectivity is not None:
-            visible_nodes -= set(mesh.faces_connectivity[:, 4:].ravel().tolist())
-
-        for surface_id in self.get_visible_surfaces():
+        for surface_id in self._surfaces_to_hide:
             nodes = mesh.get_nodes_from_surface(surface_id)
-            if nodes is not None:
-                visible_nodes |= set(nodes.tolist())
+            nodes_counter[nodes] -= 1
 
-        return visible_nodes
+        return np.where(nodes_counter > 0)[0]
 
     def get_hidden_nodes(self) -> set[int]:
         mesh = self.model.mesh

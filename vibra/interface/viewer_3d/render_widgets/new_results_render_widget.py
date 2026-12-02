@@ -111,16 +111,15 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
 
-        if (self.entity_visibility_handler is not None) and self.entity_visibility_handler.has_hidden_entity():
-            # This is terribly slow =(
-            visible_nodes = self.entity_visibility_handler.get_visible_nodes()
-            self.results_actor.hide_results()
-            self.results_actor.show_results(list(visible_nodes))
-        else:
-            self.results_actor.show_results()
-
         pp = self.postprocessed_data
         self.results_actor.show_results_mode()
+
+        self.results_actor.hide_results()
+        if (self.entity_visibility_handler is not None) and self.entity_visibility_handler.has_hidden_entity():
+            visible_nodes = self.entity_visibility_handler.get_visible_nodes(pp.domain_nodes)
+            self.results_actor.show_results(visible_nodes)
+        else:
+            self.results_actor.show_results(pp.domain_nodes)
 
         if pp.deformed_coordinates is None:
             self.results_actor.reset_coordinates()
