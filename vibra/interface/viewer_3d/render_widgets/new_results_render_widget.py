@@ -8,6 +8,7 @@ from vtkmodules.vtkRenderingAnnotation import vtkScalarBarActor
 from vibra.engine.model import Model
 from vibra.engine.postprocessing.acoustic_postprocessing import AcousticPostprocessing
 from vibra.engine.postprocessing.structural_postprocessing import StructuralPostprocessing
+from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
 from vibra.interface.viewer_3d.actors.results_actor import ResultsActor
 from vibra.interface.viewer_3d.plot_setup import (
     AllowablePulsationForScrewCompressorsPlotSetup,
@@ -61,16 +62,21 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.create_scale_bar()
         self.create_color_bar()
 
+        self.section_plane_actor = SectionPlaneActor(self.model)
+        self.add_actors(self.section_plane_actor)
+
         self.results_actor = ResultsActor(self.model)
         self.add_actors(self.results_actor)
 
     def set_model(self, model: Model | None):
         super().set_model(model)
         self.results_actor.model = model
+        self.section_plane_actor.model = model
 
     def set_section_plane(self, section_plane: SectionPlane | None):
         super().set_section_plane(section_plane)
         self.results_actor.section_plane = section_plane
+        self.section_plane_actor.section_plane = section_plane
 
     def set_opacity(self, opacity: float):
         self.results_actor.set_opacity(opacity)
@@ -86,6 +92,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             return
 
         logger.info("Updating the results render... [55/100]")
+        self.section_plane_actor.update()
         self.results_actor.update()
 
         logger.info("Updating the results render... [70/100]")

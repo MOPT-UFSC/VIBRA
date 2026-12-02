@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication
 from vibra.engine.model import Model
 from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.interface.viewer_3d.actors.geometry_actor import GeometryActor, GeometryTextures
+from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
 from vibra.interface.viewer_3d.actors.symbols_actor_acoustic import SymbolsActorAcoustic
 from vibra.interface.viewer_3d.actors.symbols_actor_structural import SymbolsActorStructural
 from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import VibraRenderWidget
@@ -28,6 +29,9 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self.create_axes()
         self.create_scale_bar()
 
+        self.section_plane_actor = SectionPlaneActor(self.model)
+        self.add_actors(self.section_plane_actor)
+
         self.acoustic_symbols_actor = SymbolsActorAcoustic(self.model, self.renderer.GetActiveCamera())
         self.add_actors(self.acoustic_symbols_actor)
 
@@ -42,10 +46,12 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self.acoustic_symbols_actor.model = model
         self.structural_symbols_actor.model = model
         self.geometry_actor.model = model
+        self.section_plane_actor.model = model
 
     def set_section_plane(self, section_plane: SectionPlane | None):
         super().set_section_plane(section_plane)
         self.geometry_actor.section_plane = section_plane
+        self.section_plane_actor.section_plane = section_plane
 
     @function_timer
     def update_plot(self, reset_camera: bool = False):
@@ -55,6 +61,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             self._must_update = True
             return
 
+        self.section_plane_actor.update()
         self.geometry_actor.update()
         self.acoustic_symbols_actor.build()
         self.structural_symbols_actor.build()
