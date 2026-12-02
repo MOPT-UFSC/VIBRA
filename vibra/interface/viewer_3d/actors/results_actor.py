@@ -75,7 +75,12 @@ class ResultsActor(MeshActor):
         self.edge_actor.GetShaderProperty().AddFragmentShaderReplacement(
             "//VTK::Light::Impl",
             True,
-            "if (vertexColorVSOutput.a < 1) { discard; }\n//VTK::Light::Impl",
+            """
+            if (vertexColorVSOutput.a < 1) {
+                discard; 
+            }
+            //VTK::Light::Impl
+            """,
             False,
         )
 
@@ -84,7 +89,12 @@ class ResultsActor(MeshActor):
         self.surface_actor.GetShaderProperty().AddFragmentShaderReplacement(
             "//VTK::Light::Impl",
             True,
-            "if (vertexColorVSOutput.a < 1) { discard; }\n//VTK::Light::Impl",
+            """
+            if (vertexColorVSOutput.a < 1) {
+                discard; 
+            }
+            //VTK::Light::Impl
+            """,
             False,
         )
 
