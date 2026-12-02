@@ -21,7 +21,7 @@ class SectionPlaneActor(vtkActor):
 
     def _configure_actors_parameters(self):
         self.source.SetCenter(0, 0, 0)
-        self.source.SetXLength(0.005)
+        self.source.SetXLength(0.0001)
         self.source.SetYLength(1)
         self.source.SetZLength(1)
         self.source.Update()
