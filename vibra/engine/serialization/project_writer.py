@@ -36,6 +36,8 @@ class ProjectWriter:
     def __init__(self, project_paths: ProjectPaths):
         self.project_paths = project_paths
         self.use_hash = True
+        self.ignore_mesh_data = False
+        self.ignore_results_data = False
 
     def write_file(self, vibra_path: Path | str):
         logger.info('Writing working directory "%s" into file "%s".', self.project_paths.working_directory, vibra_path)
@@ -46,6 +48,15 @@ class ProjectWriter:
         with zipfile.ZipFile(vibra_path, "w", zipfile.ZIP_STORED) as file:
             for path in working_dir.rglob("*"):
                 if not path.is_file():
+                    continue
+
+                if self.ignore_mesh_data:
+                    if path.is_relative_to(self.project_paths.mesh_data_filepath):
+                        continue
+                    if path.is_relative_to(self.project_paths.mesh_quality_data_filepath):
+                        continue
+
+                if self.ignore_results_data and path.is_relative_to(self.project_paths.results_data_filepath):
                     continue
 
                 arcname = path.relative_to(working_dir)
@@ -296,7 +307,7 @@ class ProjectWriter:
         array[:] = data
 
         array.flush()
-        if hasattr(array, '_mmap') and array._mmap is not None:
+        if hasattr(array, "_mmap") and array._mmap is not None:
             array._mmap.close()
 
         del array
