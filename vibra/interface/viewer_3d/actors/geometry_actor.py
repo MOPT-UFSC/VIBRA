@@ -565,6 +565,13 @@ class GeometryActor(vtkPropAssembly):
 
         self.paint_surfaces(color, surfaces)
 
+    def get_surface_colors(self) -> tuple[np.ndarray, np.ndarray]:
+        surface_colors = vtk_to_numpy(self.surface_colors).copy()
+        return surface_colors
+
+    def apply_surface_colors(self, new_surface_colors: np.ndarray):
+        vtk_to_numpy(self.surface_colors)[:] = new_surface_colors
+
     def set_points_visibility(self, visible: bool):
         self.point_actor.SetVisibility(visible)
 

@@ -20,6 +20,9 @@ class NewGeometryRenderWidget(VibraRenderWidget):
     def __init__(self):
         super().__init__()
 
+        self._last_updates_counter = 0
+        self._cached_colors = None
+
         self.create_actors()
 
         self.left_clicked.connect(self.click_start_callback)
@@ -47,6 +50,9 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self.structural_symbols_actor.model = model
         self.geometry_actor.model = model
         self.section_plane_actor.model = model
+
+        self._last_updates_counter = 0
+        self._cached_colors = None
 
     def set_section_plane(self, section_plane: SectionPlane | None):
         super().set_section_plane(section_plane)
@@ -146,6 +152,10 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             return
 
         properties = self.model.properties
+        if (self._last_updates_counter == properties.updates_counter) and (self._cached_surface_colors is not None):
+            self.geometry_actor.apply_surface_colors(self._cached_surface_colors)
+            return
+
         surfaces_with_perforated_plates = self._surfaces_with_perforated_plate()
         color_to_surfaces = defaultdict(list)
         texture_to_surfaces = defaultdict(list)
@@ -186,6 +196,9 @@ class NewGeometryRenderWidget(VibraRenderWidget):
 
         for texture, surfaces in texture_to_surfaces.items():
             self.geometry_actor.set_surfaces_texture(texture, surfaces)
+
+        self._last_updates_counter = properties.updates_counter
+        self._cached_surface_colors = self.geometry_actor.get_surface_colors()
 
     def click_end_callback(self, x1: int, y1: int):
         # TODO: move this method to the tools
