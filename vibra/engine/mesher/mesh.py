@@ -2870,9 +2870,8 @@ class Mesh:
         This method updates the principal structure diagonal parallelepiped attribute.
 
         """
-        nodal_coordinates = self.nodal_coordinates.copy()
-        x_min, y_min, z_min = np.min(nodal_coordinates[:, 1:], axis=0)
-        x_max, y_max, z_max = np.max(nodal_coordinates[:, 1:], axis=0)
+        x_min, y_min, z_min = np.min(self.nodal_coordinates[:, 1:], axis=0)
+        x_max, y_max, z_max = np.max(self.nodal_coordinates[:, 1:], axis=0)
         principal_diagonal = np.sqrt((x_max - x_min) ** 2 + (y_max - y_min) ** 2 + (z_max - z_min) ** 2)
         return principal_diagonal
 
