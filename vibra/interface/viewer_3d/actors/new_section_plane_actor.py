@@ -11,6 +11,8 @@ class SectionPlaneActor(vtkActor):
     def __init__(self, model: Model):
         self.model = model
         self.section_plane: SectionPlane | None = None
+        self.last_mesh_id: int = 0
+        self.mesh_scale = 1
 
         self._create_variables()
         self._configure_actors_parameters()
@@ -47,9 +49,11 @@ class SectionPlaneActor(vtkActor):
         if mesh is None:
             return
 
-        scale = mesh.get_principal_diagonal_structure_parallelepiped()
+        if id(mesh) != self.last_mesh_id:
+            self.mesh_scale = mesh.get_principal_diagonal_structure_parallelepiped()
+            self.last_mesh_id = id(mesh)
 
         self.VisibilityOn()
         self.SetPosition(tuple(self.section_plane.origin))
         self.SetOrientation(tuple(self.section_plane.orientation))
-        self.SetScale(scale)
+        self.SetScale(self.mesh_scale)
