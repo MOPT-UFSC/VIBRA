@@ -152,6 +152,8 @@ class NewResultsRenderWidget(VibraRenderWidget):
             self.colorbar_actor.SetLookupTable(color_table)
             self.colorbar_actor.VisibilityOn()
 
+        self.results_actor.update_caches()
+
     def set_plot_setup(self, plot_setup: PlotSetup | None):
         self.clear_cache()
 
@@ -199,8 +201,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             self.colorbar_actor.VisibilityOn()
 
         self.results_actor.update_caches()
-        with context_timer("render"):
-            self.render()
+        self.render()
 
     def clear_cache(self):
         self.frames_data.clear()
