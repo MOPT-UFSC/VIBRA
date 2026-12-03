@@ -249,14 +249,20 @@ def check_mesh_related_issues(run_analysis_button: QPushButton):
     analysis_toolbar.run_analysis_action.setEnabled(valid_analysis_setup)
 
 
-def mesher_interface_callback(parent: QDialog, close_after_generate: bool = False):
-    parent.hide()
-    obj = MesherSetupInputs(close_after_generate=close_after_generate)
-    if not obj.complete:
-        app().main_window.set_input_widget(parent)
-        return True
+def mesher_interface_callback(widget: QDialog, close_after_generate: bool = False):
+    if isinstance(widget, QDialog):
+        widget.hide()
 
-    app().main_window.update_plots()
+    obj = MesherSetupInputs(close_after_generate=close_after_generate)
+
+    if obj.complete:
+        app().main_window.update_plots()
+        return False
+
+    if isinstance(widget, QDialog):
+        app().main_window.set_input_widget(widget)
+
+    return True
 
 
 def generate_mesh_and_finalize() -> bool:

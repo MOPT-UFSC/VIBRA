@@ -15,6 +15,7 @@ from vibra.interface.formatters.icons import Icon
 from vibra.interface.general.get_user_confirmation_input import GetUserConfirmationInput
 from vibra.interface.loading_window import LoadingWindow
 from vibra.utils.subprocess.subprocess_handler import SubProcessHandler, SubProcessStatus
+from vibra.interface.common.common_interface import mesher_interface_callback
 
 
 class AnalysisToolbar(QToolBar):
@@ -247,6 +248,10 @@ class AnalysisToolbar(QToolBar):
         app().main_window.action_show_fluid_structure_interface_normals.setEnabled(enable_normals_plot)
 
     def run_analysis_callback(self, is_resume: bool = False):
+
+        if not app().project.model.is_there_a_valid_mesh():
+            if mesher_interface_callback(self, close_after_generate=True):
+                return
 
         # save the project before solving the model if the auto-save is enabled
         auto_save = app().config.user_preferences.save_solution_automatically
