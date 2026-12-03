@@ -103,11 +103,9 @@ class NewMeshRenderWidget(VibraRenderWidget):
 
         self.mesh_actor.show_volumes()
         self.mesh_actor.show_surfaces()
-        if self.entity_visibility_handler is not None:
+        if (self.entity_visibility_handler is not None) and self.entity_visibility_handler.has_hidden_entity():
             self.mesh_actor.hide_volumes(self.entity_visibility_handler.get_hidden_volumes())
             self.mesh_actor.hide_surfaces(self.entity_visibility_handler.get_hidden_surfaces())
-
-        self.mesh_actor.update_caches()
 
     def click_end_callback(self, x1: int, y1: int):
         # TODO: move this method to the tools

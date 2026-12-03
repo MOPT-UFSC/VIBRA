@@ -1,9 +1,7 @@
-from vibra.utils.time_utils import context_timer
 import logging
 from dataclasses import dataclass
 
 import numpy as np
-from vtkmodules.vtkRenderingAnnotation import vtkScalarBarActor
 
 from vibra.engine.model import Model
 from vibra.engine.postprocessing.acoustic_postprocessing import AcousticPostprocessing
@@ -24,7 +22,7 @@ from vibra.interface.viewer_3d.plot_setup import (
 )
 from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import VibraRenderWidget
 from vibra.utils.interface_utils import SectionPlane
-from vibra.utils.time_utils import function_timer
+from vibra.utils.time_utils import context_timer, function_timer
 
 logger = logging.getLogger(__name__)
 
@@ -153,8 +151,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
             )
             self.colorbar_actor.SetLookupTable(color_table)
             self.colorbar_actor.VisibilityOn()
-
-        self.results_actor.update_caches()
 
     def set_plot_setup(self, plot_setup: PlotSetup | None):
         self.clear_cache()
