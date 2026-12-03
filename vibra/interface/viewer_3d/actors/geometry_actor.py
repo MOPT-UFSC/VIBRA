@@ -229,8 +229,8 @@ class GeometryActor(vtkPropAssembly):
         self.surface_colors.SetNumberOfTuples(len(faces_triangulated))
         self.surface_colors.Fill(255)
         self._cell_surface_ids = faces_triangulated[:, 1]
-        self._nodal_surface_ids = np.zeros(shape=len(nodal_coordinates), dtype=int)
-        self._nodal_surface_ids[faces_connectivity[:, 4:]] = faces_connectivity[:, 1, None]
+        self._node_surface_ids = np.zeros(shape=len(nodal_coordinates), dtype=int)
+        self._node_surface_ids[faces_connectivity[:, 4:]] = faces_connectivity[:, 1, None]
 
         self._add_nodal_texture_info(nodal_coordinates, faces_connectivity)
 
@@ -483,7 +483,7 @@ class GeometryActor(vtkPropAssembly):
         texture = GeometryTextures(texture)
         uv = vtk_to_numpy(self.surface_data.GetPointData().GetTCoords())
         u = uv[:, 0]
-        mask = np.isin(self._nodal_surface_ids, surfaces)
+        mask = np.isin(self._node_surface_ids, surfaces)
         if mask.size:
             u[mask] = u[mask] % GeometryTextures.span() + texture.bias()
 
