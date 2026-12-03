@@ -1,7 +1,6 @@
 import json
 from collections import defaultdict
-from collections.abc import Callable, Iterable
-from typing import Optional
+from collections.abc import Callable
 
 import numpy as np
 
@@ -55,7 +54,8 @@ class ModelProperties:
 
     """
 
-    def __init__(self, disable_resume_callback: Optional[Callable] = None):
+    def __init__(self, disable_resume_callback: Callable | None = None):
+        self.updates_counter = 0
         self.disable_resume_callback = disable_resume_callback
         self._reset_variables()
 
@@ -140,6 +140,7 @@ class ModelProperties:
         if any of these exists. Otherwise sets the property as global.
 
         """
+        self.updates_counter += 1
         if isinstance(data, dict):
             values_list = []
             data_keys = list(data)
@@ -288,6 +289,7 @@ class ModelProperties:
         """
         Clears all instances of a specific property from the structure.
         """
+        self.updates_counter += 1
 
         removal_map = defaultdict(list)
         for entity_name, prop_name, tags, _ in self.iterate_properties():
@@ -320,6 +322,7 @@ class ModelProperties:
             self.disable_resume_callback()
 
     def remove_material(self, material: Material):
+        self.updates_counter += 1
         self.material_library.pop(material)
         to_remove = []
         for entity_name, property_name, tags, prop_data in self.iterate_properties():
@@ -334,6 +337,7 @@ class ModelProperties:
                     self._remove_surface_property("material", tags)
 
     def remove_fluid(self, fluid: Fluid):
+        self.updates_counter += 1
         self.fluid_library.pop(fluid)
         to_remove = []
         for entity_name, property_name, tags, prop_data in self.iterate_properties():
@@ -351,6 +355,7 @@ class ModelProperties:
         """
         This method removes all tables related to a specific property.
         """
+        self.updates_counter += 1
         if not isinstance(prop_data, dict):
             return
 
@@ -364,6 +369,7 @@ class ModelProperties:
 
     def _remove_nodal_property(self, property: str, nodal_id: int):
         """Remove a nodal property at specific nodal_id."""
+        self.updates_counter += 1
         key = (property, nodal_id)
         self._remove_tables_from_current_property(property, self.nodal_properties.get(key))
         if key in self.nodal_properties:
@@ -371,6 +377,7 @@ class ModelProperties:
 
     def _remove_element_property(self, property: str, element_id: int):
         """Remove a element property at specific element_id."""
+        self.updates_counter += 1
         key = (property, element_id)
         self._remove_tables_from_current_property(property, self.element_properties.get(key))
         if key in self.element_properties:
@@ -378,6 +385,7 @@ class ModelProperties:
 
     def _remove_point_property(self, property: str, point_id: int):
         """Remove a point property at specific point_id."""
+        self.updates_counter += 1
         key = (property, point_id)
         self._remove_tables_from_current_property(property, self.point_properties.get(key))
         if key in self.point_properties:
@@ -385,6 +393,7 @@ class ModelProperties:
 
     def _remove_line_property(self, property: str, line_id: int):
         """Remove a line property at specific line_id."""
+        self.updates_counter += 1
         key = (property, line_id)
         self._remove_tables_from_current_property(property, self.line_properties.get(key))
         if key in self.line_properties:
@@ -392,6 +401,7 @@ class ModelProperties:
 
     def _remove_surface_property(self, property: str, surface_id: int):
         """Remove a surface property at specific surface_id."""
+        self.updates_counter += 1
         key = (property, surface_id)
         self._remove_tables_from_current_property(property, self.surface_properties.get(key))
         if key in self.surface_properties:
@@ -399,6 +409,7 @@ class ModelProperties:
 
     def _remove_volume_property(self, property: str, volume_id: int):
         """Remove a volume property at specific volume_id."""
+        self.updates_counter += 1
         key = (property, volume_id)
         self._remove_tables_from_current_property(property, self.volume_properties.get(key))
         if key in self.volume_properties:
@@ -406,6 +417,7 @@ class ModelProperties:
 
     def _remove_group_property(self, property: str, group_id: int):
         """Remove a group property at specific group_id."""
+        self.updates_counter += 1
         key = (property, group_id)
         self._remove_tables_from_current_property(property, self.group_properties.get(key))
         if key in self.group_properties:
@@ -413,6 +425,7 @@ class ModelProperties:
 
     def _remove_global_property(self, property: str):
         """Remove a global property at specific group_id."""
+        self.updates_counter += 1
         key = (property, "global")
         self._remove_tables_from_current_property(property, self.global_properties.get(key))
         if key in self.global_properties:
@@ -422,34 +435,41 @@ class ModelProperties:
         """
         Add an imported table data to the model properties attributes.
         """
+        self.updates_counter += 1
         if group_label == "acoustic":
             self.acoustic_imported_tables[table_name] = data
         elif group_label == "structural":
             self.structural_imported_tables[table_name] = data
 
     def remove_table_files_from_point(self, point_id: int, property_name: str):
+        self.updates_counter += 1
         table_names = self.get_property_related_table_names(property_name, point_id, "points")
         self._remove_table_files(table_names)
 
     def remove_table_files_from_line(self, line_id: int, property_name: str):
+        self.updates_counter += 1
         table_names = self.get_property_related_table_names(property_name, line_id, "lines")
         self._remove_table_files(table_names)
 
     def remove_table_files_from_surface(self, surface_id: int, property_name: str):
+        self.updates_counter += 1
         table_names = self.get_property_related_table_names(property_name, surface_id, "surfaces")
         self._remove_table_files(table_names)
 
     def remove_table_files_from_volume(self, volume_id: int, property_name: str):
+        self.updates_counter += 1
         table_names = self.get_property_related_table_names(property_name, volume_id, "volumes")
         self._remove_table_files(table_names)
 
     def _remove_table_files(self, table_names: list):
+        self.updates_counter += 1
         for table_name in table_names:
             self.remove_imported_tables("", table_name)
 
     # TODO: group_label argument is used on calls across the program. Need to remove later
     def remove_imported_tables(self, group_label: str, table_name: str):
         # TODO: is it possible both have the same table_names? I am counting with this, need to check for problems
+        self.updates_counter += 1
         if table_name in self.acoustic_imported_tables:
             self.acoustic_imported_tables.pop(table_name)
 
