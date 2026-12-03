@@ -50,14 +50,18 @@ class ProjectWriter:
                 if not path.is_file():
                     continue
 
+                if path.is_relative_to(self.project_paths.temporary_folder_path):
+                    continue
+
                 if self.ignore_mesh_data:
                     if path.is_relative_to(self.project_paths.mesh_data_filepath):
                         continue
                     if path.is_relative_to(self.project_paths.mesh_quality_data_filepath):
                         continue
 
-                if self.ignore_results_data and path.is_relative_to(self.project_paths.results_data_filepath):
-                    continue
+                if self.ignore_results_data: 
+                    if any([path.is_relative_to(res_path) for res_path in self.project_paths.results_paths]):
+                        continue
 
                 arcname = path.relative_to(working_dir)
                 file.write(path, arcname)
