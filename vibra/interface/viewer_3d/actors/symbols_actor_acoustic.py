@@ -18,6 +18,7 @@ class SymbolsActorAcoustic(SymbolsActor):
 
         self.model = model
         self._surface_symbols_positioner: SymbolsPositioner | None = None
+        self._last_updates_counter = 0
 
         self._build_dict_property_name_to_build_function()
         self.configure_appearance()
@@ -58,10 +59,15 @@ class SymbolsActorAcoustic(SymbolsActor):
             )
 
     def build(self):
-        self.clear_symbols()
         if self.model is None:
+            self.clear_symbols()
             return
 
+        if self._last_updates_counter == self.model.properties.updates_counter:
+            return
+        self._last_updates_counter = self.model.properties.updates_counter
+
+        self.clear_symbols()
         point_properties = self.model.properties.point_properties
         for property_name, point_id in point_properties:
             if property_name in self.prop_name_to_build_func:

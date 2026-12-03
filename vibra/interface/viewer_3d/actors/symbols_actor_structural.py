@@ -17,6 +17,8 @@ class SymbolsActorStructural(SymbolsActor):
     def __init__(self, model: Model | None, camera: vtkCamera):
         super().__init__(camera)
         self.model = model
+        self._last_updates_counter = 0
+
         self._build_dict_property_name_to_build_function()
         self.configure_appearance()
         self.build()
@@ -43,10 +45,15 @@ class SymbolsActorStructural(SymbolsActor):
             self.prop_name_to_build_func[property_name](property_name=property_name, surface_id=surface_id, line_id=line_id, point_id=point_id)
 
     def build(self):
-        self.clear_symbols()
         if self.model is None:
+            self.clear_symbols()
             return
 
+        if self._last_updates_counter == self.model.properties.updates_counter:
+            return
+        self._last_updates_counter = self.model.properties.updates_counter
+
+        self.clear_symbols()
         point_properties = self.model.properties.point_properties
         for property_name, point_id in point_properties.keys():
             self._call_build_functions(property_name, point_id=point_id)
