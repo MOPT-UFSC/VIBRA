@@ -370,9 +370,7 @@ class MainWindow(MainWindow_UI):
         self.mesh_render_widget.set_section_plane(section_plane)
         self.results_render_widget.set_section_plane(section_plane)
 
-        self.geometry_render_widget.update_plot()
-        self.mesh_render_widget.update_plot()
-        self.results_render_widget.update_plot()
+        self.update_plots()
 
     def action_theme_callback(self):
         self.theme_sun_icon = Icon(":/icons/sun_icon.png")
