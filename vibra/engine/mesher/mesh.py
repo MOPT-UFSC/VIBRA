@@ -2,6 +2,7 @@ import logging
 import sys
 from collections import defaultdict
 from copy import deepcopy
+from functools import cache
 from itertools import permutations
 from pathlib import Path
 from typing import Literal, Optional, Self
@@ -14,7 +15,15 @@ from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import VTK_HEXAHEDRON, VTK_QUADRATIC_HEXAHEDRON, VTK_QUADRATIC_TETRA, VTK_TETRA, vtkUnstructuredGrid
 from vtkmodules.vtkIOXML import vtkXMLUnstructuredGridWriter
 
-from vibra.engine.mesher.mesh_setup import Hexahedron8, Hexahedron20, Tetrahedron4, Tetrahedron10, ElementTopology, LocalMeshSizeControlSetup, MeshSetup
+from vibra.engine.mesher.mesh_setup import (
+    ElementTopology,
+    Hexahedron8,
+    Hexahedron20,
+    LocalMeshSizeControlSetup,
+    MeshSetup,
+    Tetrahedron4,
+    Tetrahedron10,
+)
 from vibra.errors import MeshingAlgorithmError
 from vibra.interface.numeric_checks.unit_utilities import convert_length_unit
 
@@ -2522,6 +2531,18 @@ class Mesh:
 
         return bb_sides, volume
 
+    @cache
+    def get_bounding_box(self) -> tuple[float, float, float, float, float, float]:
+        x_min, y_min, z_min = np.min(self.nodal_coordinates[:, 1:], axis=0)
+        x_max, y_max, z_max = np.max(self.nodal_coordinates[:, 1:], axis=0)
+        return (x_min, x_max, y_min, y_max, z_min, z_max)
+
+    @cache
+    def get_bounding_box(self) -> tuple[float, float, float, float, float, float]:
+        x_min, y_min, z_min = np.min(self.nodal_coordinates[:, 1:], axis=0)
+        x_max, y_max, z_max = np.max(self.nodal_coordinates[:, 1:], axis=0)
+        return (x_min, x_max, y_min, y_max, z_min, z_max)
+
     def process_geometry_information(self):
         self.clear_geometry_data()
 
@@ -2865,6 +2886,7 @@ class Mesh:
         for element_id, (element_center, e_normal) in normals_data.items():
             self.element_normals_data[surface_id, element_id] = (e_normal, element_center)
 
+    @cache
     def get_principal_diagonal_structure_parallelepiped(self):
         """
         This method updates the principal structure diagonal parallelepiped attribute.

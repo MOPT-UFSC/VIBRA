@@ -361,9 +361,7 @@ class MainWindow(MainWindow_UI):
         if mesh is None:
             return
 
-        x_min, y_min, z_min = np.min(mesh.nodal_coordinates[:, 1:], axis=0)
-        x_max, y_max, z_max = np.max(mesh.nodal_coordinates[:, 1:], axis=0)
-        bounding_box = (x_min, x_max, y_min, y_max, z_min, z_max)
+        bounding_box = mesh.get_bounding_box()
         section_plane = self.section_plane.get_section_plane(bounding_box)
 
         self.geometry_render_widget.set_section_plane(section_plane)
