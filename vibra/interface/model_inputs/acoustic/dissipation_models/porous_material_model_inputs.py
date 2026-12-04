@@ -23,6 +23,7 @@ from vibra.interface.general.get_user_confirmation_input import GetUserConfirmat
 from vibra.interface.general.print_message_input import PrintMessageInput
 from vibra.interface.model_inputs.acoustic.definitions.enums import AttributionBodiesType, PlotTypesTab
 from vibra.interface.model_inputs.acoustic.dissipation_models.dbm_data import DelanyBazleyMikiData
+from vibra.interface.model_inputs.acoustic.dissipation_models.hb_data import HametBerengierData
 from vibra.interface.model_inputs.acoustic.dissipation_models.jcal_data import JhonsonChampouxAllardLafargeData
 from vibra.interface.model_inputs.acoustic.dissipation_models.show_porous_material_model_equations import ShowPorousMaterialModelEquations
 from vibra.interface.model_inputs.fluid.set_fluid_inputs_simplified import SetFluidInputsSimplified
@@ -57,6 +58,21 @@ class FlowResistivityNormalization(IntEnum):
 class JCALMaterialModel(IntEnum):
     JCA = 0
     JCAL = 1
+    HB = 2
+
+
+DBM_MODELS = ["Delany-Bazley", "Delany-Bazley-Miki", "User-defined (DBM)"]
+JCAL_MODELS = ["Jhonson-Champoux-Allard", "Jhonson-Champoux-Allard-Lafarge", "Hamet-Berengier"]
+
+# Rows of the JCA/JCAL/HB parameters table (Edit tab).
+# Rows 0 and 1 hold the model identifier and the model name.
+JCAL_TABLE_ROW_TO_PARAMETER = {
+    2: "porosity",
+    3: "tortuosity",
+    4: "viscous_characteristic_length",
+    5: "thermal_characteristic_length",
+    6: "flow_resistivity",
+}
 
 
 class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
@@ -116,6 +132,7 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
         # QComboBox connections
         self.comboBox_attribution_type.currentIndexChanged.connect(self.update_attribution_type)
         self.comboBox_DBM_constants.currentIndexChanged.connect(self.update_DBM_constants_callback)
+        self.comboBox_JCAL_pm_model.currentIndexChanged.connect(self.update_JCAL_model_callback)
         self.comboBox_plot_type.currentIndexChanged.connect(self.plot_type_callback)
 
         # QPushButton connections
@@ -202,7 +219,7 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
 
         identifier = int(item_0.text())
         pm_data = self.map_model_id_to_model.get(identifier)
-        if not isinstance(pm_data, JhonsonChampouxAllardLafargeData):
+        if not isinstance(pm_data, (JhonsonChampouxAllardLafargeData, HametBerengierData)):
             return
 
         self.load_porous_material_model_inputs(pm_data.get_data())
@@ -318,11 +335,8 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
 
         pm_model = pm_data.get("model")
 
-        DBM_models = ["Delany-Bazley", "Delany-Bazley-Miki", "User-defined (DBM)"]
-        JCAL_models = ["Jhonson-Champoux-Allard", "Jhonson-Champoux-Allard-Lafarge"]
-
-        if pm_model in DBM_models:
-            index = DBM_models.index(pm_model)
+        if pm_model in DBM_MODELS:
+            index = DBM_MODELS.index(pm_model)
             user_defined = index == DBMConstants.USER_DEFINED
 
             # check if the DBM constants have been modified (to ensure the backwards compatibility)
@@ -351,15 +365,18 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
                     widget.setEnabled(user_defined)
                     widget.setValue(value)
 
-        elif pm_model in JCAL_models:
-            index = JCAL_models.index(pm_model)
+        elif pm_model in JCAL_MODELS:
+            index = JCAL_MODELS.index(pm_model)
             self.comboBox_JCAL_pm_model.setCurrentIndex(index)
             self.tabWidget_main.setCurrentIndex(TabType.JCAL_MODELS)
             self.doubleSpinBox_porosity_JCAL.setValue(pm_data["porosity"])
             self.doubleSpinBox_tortuosity_JCAL.setValue(pm_data["tortuosity"])
-            self.lineEdit_thermal_characteristic_length_JCAL.setText(str(pm_data["thermal_characteristic_length"]))
-            self.lineEdit_viscous_characteristic_length_JCAL.setText(str(pm_data["viscous_characteristic_length"]))
             self.doubleSpinBox_flow_resistivity_JCAL.setValue(pm_data["flow_resistivity"])
+
+            # The Hamet-Berengier model does not use the characteristic lengths
+            if pm_model != "Hamet-Berengier":
+                self.lineEdit_thermal_characteristic_length_JCAL.setText(str(pm_data["thermal_characteristic_length"]))
+                self.lineEdit_viscous_characteristic_length_JCAL.setText(str(pm_data["viscous_characteristic_length"]))
 
     def show_equations_for_DBM_callback(self):
         self.auxiliar_dialog = ShowPorousMaterialModelEquations()
@@ -500,14 +517,21 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
         except Exception:
             value_error = True
         
-        parameters_position = self.map_model_id_to_model[model_id].get_parameters_position()
         model = self.map_model_id_to_model[model_id]
 
+        if isinstance(model, DelanyBazleyMikiData):
+            parameter = model.get_parameters_position()[parameter_position]
+        else:
+            parameter = JCAL_TABLE_ROW_TO_PARAMETER.get(row)
+
+        if parameter is None or not hasattr(model, parameter):
+            return
+
         if value_error:
-            new_parameter_value = getattr(model, parameters_position[parameter_position])
+            new_parameter_value = getattr(model, parameter)
             item.setText(str(new_parameter_value))
         else:
-            setattr(model, parameters_position[parameter_position], new_parameter_value)
+            setattr(model, parameter, new_parameter_value)
 
             volumes = self.map_model_id_to_volumes[model_id]
 
@@ -545,6 +569,12 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
             if "doubleSpinBox_C" in _widget.objectName():
                 _widget.setEnabled(user_defined)
            
+    def update_JCAL_model_callback(self):
+        # The Hamet-Berengier model does not use the characteristic lengths
+        enabled = self.comboBox_JCAL_pm_model.currentIndex() != JCALMaterialModel.HB
+        self.lineEdit_viscous_characteristic_length_JCAL.setEnabled(enabled)
+        self.lineEdit_thermal_characteristic_length_JCAL.setEnabled(enabled)
+
     def update_attribution_type(self):
         index = self.comboBox_attribution_type.currentIndex()
         if index == AttributionBodiesType.ALL_BODIES:
@@ -557,7 +587,7 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
 
     def map_existing_porous_materials(self):
         self.map_model_id_to_volumes: Dict[int, List[str]] = defaultdict(list)
-        self.map_model_id_to_model: Dict[int, DelanyBazleyMikiData|JhonsonChampouxAllardLafargeData] = dict()
+        self.map_model_id_to_model: Dict[int, DelanyBazleyMikiData|JhonsonChampouxAllardLafargeData|HametBerengierData] = dict()
 
         models = list()
         for key, data in self.properties.volume_properties.items():
@@ -571,8 +601,10 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
 
             try:
                 model = None
-                if data.get("model") in ["Delany-Bazley", "Delany-Bazley-Miki", "User-defined (DBM)"]:
+                if data.get("model") in DBM_MODELS:
                     model = DelanyBazleyMikiData.set_data(data)
+                elif data.get("model") == "Hamet-Berengier":
+                    model = HametBerengierData.set_data(data)
                 else:
                     model = JhonsonChampouxAllardLafargeData.set_data(data)
 
@@ -609,9 +641,6 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
         there_is_delany_model = False
         there_is_jca_model = False
 
-        DBM_models = ["Delany-Bazley", "Delany-Bazley-Miki", "User-defined (DBM)"]
-        JCAL_models = ["Jhonson-Champoux-Allard", "Jhonson-Champoux-Allard-Lafarge"]
-
         for _, (model_id, model_data) in enumerate(self.map_model_id_to_model.items()):
             model = model_data.model
             model_data_dict = model_data.get_data()
@@ -622,7 +651,7 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
             model_item.setFlags(Qt.ItemIsSelectable)
             model_item.setToolTip(model)
         
-            if model in DBM_models:
+            if model in DBM_MODELS:
                 there_is_delany_model = True
 
                 self.tableWidget_DBM.setItem(0, delany_counter, model_id_item)
@@ -637,18 +666,20 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
 
                 delany_counter += 1
 
-            elif model in JCAL_models:
+            elif model in JCAL_MODELS:
                 there_is_jca_model = True
 
                 self.tableWidget_JCAL.setItem(0, jca_counter, model_id_item)
                 self.tableWidget_JCAL.setItem(1, jca_counter, model_item)
 
-                for k, model_input in enumerate(model_data_dict.values()):
-
-                    if isinstance(model_input, str):
-                        continue
-
-                    self.tableWidget_JCAL.setItem(k+1, jca_counter, QTableWidgetItem(str(model_input)))
+                for row, parameter in JCAL_TABLE_ROW_TO_PARAMETER.items():
+                    if parameter in model_data_dict:
+                        self.tableWidget_JCAL.setItem(row, jca_counter, QTableWidgetItem(str(model_data_dict[parameter])))
+                    else:
+                        # parameter not used by this model (e.g. characteristic lengths for Hamet-Berengier)
+                        unused_item = QTableWidgetItem("--")
+                        unused_item.setFlags(Qt.ItemIsSelectable)
+                        self.tableWidget_JCAL.setItem(row, jca_counter, unused_item)
 
                 jca_counter += 1
 
@@ -744,6 +775,9 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
         elif model == "Jhonson-Champoux-Allard-Lafarge":
             return "JCAL"
 
+        elif model == "Hamet-Berengier":
+            return "HB"
+
         return "DBM (user-defined)"
 
     def get_Delany_Bazley_Miki_model_data(self, material_model: str) -> DelanyBazleyMikiData:
@@ -784,6 +818,13 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
             material_model,
         )
 
+    def get_Hamet_Berengier_model_data(self) -> HametBerengierData:
+        return HametBerengierData(
+            self.doubleSpinBox_porosity_JCAL.value(),
+            self.doubleSpinBox_tortuosity_JCAL.value(),
+            self.doubleSpinBox_flow_resistivity_JCAL.value(),
+        )
+
     def get_DBM_material_model(self):
         index = self.comboBox_DBM_constants.currentIndex()
         if index == DBMConstants.DELANY_BAZLEY:
@@ -794,8 +835,11 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
             return "User-defined (DBM)"
 
     def get_JCAL_material_model(self):
-        if self.comboBox_JCAL_pm_model.currentIndex() == JCALMaterialModel.JCA:
+        index = self.comboBox_JCAL_pm_model.currentIndex()
+        if index == JCALMaterialModel.JCA:
             return "Jhonson-Champoux-Allard"
+        elif index == JCALMaterialModel.HB:
+            return "Hamet-Berengier"
         else:
             return "Jhonson-Champoux-Allard-Lafarge"
 
@@ -809,7 +853,12 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
 
         elif tab_index == TabType.JCAL_MODELS:
             pm_model = self.get_JCAL_material_model()
-            model_data = self.get_Jhonson_Champoux_Allard_Lafarge_model_data(pm_model)
+            if pm_model == "Hamet-Berengier":
+                model_data = self.get_Hamet_Berengier_model_data()
+            else:
+                model_data = self.get_Jhonson_Champoux_Allard_Lafarge_model_data(pm_model)
+                if self.stop:
+                    return
 
         else:
             return
@@ -937,8 +986,15 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
 
         elif tab_index == TabType.JCAL_MODELS:
             pm_model = self.get_JCAL_material_model()
-            pm_data = self.get_Jhonson_Champoux_Allard_Lafarge_model_data(pm_model)
-            rho_eff, C_eff = model.get_JCAL_effective_properties(omega, fluid, pm_data.get_data())
+            if pm_model == "Hamet-Berengier":
+                pm_data = self.get_Hamet_Berengier_model_data()
+                rho_eff, C_eff = model.get_Hamet_Berengier_effective_properties(omega, fluid, pm_data.get_data())
+            elif pm_model == "Jhonson-Champoux-Allard":
+                pm_data = self.get_Jhonson_Champoux_Allard_Lafarge_model_data(pm_model)
+                rho_eff, C_eff = model.get_JCA_effective_properties(omega, fluid, pm_data.get_data())
+            else:
+                pm_data = self.get_Jhonson_Champoux_Allard_Lafarge_model_data(pm_model)
+                rho_eff, C_eff = model.get_JCAL_effective_properties(omega, fluid, pm_data.get_data())
 
         else:
             return None, None
@@ -1009,7 +1065,8 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
             return
 
         Z_pm = rho_eff * C_eff
-        Z_s = Z_pm * (1 / np.tanh(k_cr * h))
+        # Surface impedance of a rigidly backed layer (e^{+j omega t} convention)
+        Z_s = -1j * Z_pm / np.tan(k_cr * h)
         Z_norm = Z_s / Z_0
 
         pm_model = self.get_porous_material_model()
@@ -1026,7 +1083,8 @@ class PorousMaterialModelInputs(PorousMaterialModelInputs_UI):
         freq, rho_eff, C_eff, k_cr = self.get_effective_properties(self.selected_fluid)
 
         Z_pm = rho_eff * C_eff
-        Z_s = Z_pm * (1 / np.tanh(k_cr * h))
+        # Surface impedance of a rigidly backed layer (e^{+j omega t} convention)
+        Z_s = -1j * Z_pm / np.tan(k_cr * h)
 
         R_r = (Z_s - Z_0) / (Z_s + Z_0)
         alpha_n = 1 - np.abs(R_r)**2

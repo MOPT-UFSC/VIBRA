@@ -110,6 +110,9 @@ class PorousMaterialModels:
             elif data["model"] == "Jhonson-Champoux-Allard-Lafarge":
                 rho_eff, C_eff = self.get_JCAL_effective_properties(omega, fluid, data)
 
+            elif data["model"] == "Hamet-Berengier":
+                rho_eff, C_eff = self.get_Hamet_Berengier_effective_properties(omega, fluid, data)
+
             else:
                 continue
 
@@ -192,6 +195,70 @@ class PorousMaterialModels:
 
         # # Coeficiente de absorção sonora
         # alpha_r = 1 - np.abs(R_r)**2
+
+        return rho_eff, C_eff
+
+    def get_Hamet_Berengier_effective_properties(self, omega: np.ndarray, fluid: Fluid, data: dict):
+
+        """ This method returns the Hamet-Berengier porous material model
+            effective properties.
+
+            Phenomenological model with three parameters (flow resistivity,
+            porosity and tortuosity), commonly used for porous road surfaces.
+
+            References:
+                - Hamet, J. F., Bérengier, M. (1993). Acoustical characteristics
+                  of porous pavements: a new phenomenological model.
+                  Proceedings of Inter-Noise 93, Leuven, Belgium, pp. 641-646.
+
+            Visco-inertial and thermal effects are described by:
+
+                F_mu = 1 - j * f_mu / f,     f_mu = (porosity * sigma) / (2 * pi * rho_0 * tortuosity)
+                F_th = 1 - j * f_th / f,     f_th = sigma / (2 * pi * rho_0 * Pr)
+
+            which give the effective (equivalent fluid) properties:
+
+                rho_eff = (rho_0 * tortuosity / porosity) * F_mu
+                K_eff   = (rho_0 * C_0**2 / porosity) / (gamma - (gamma - 1) / F_th)
+
+            so that the characteristic impedance Zc = rho_eff * C_eff and the
+            wavenumber k = omega / C_eff match the original formulation:
+
+                k  = (omega * sqrt(tortuosity) / C_0) * sqrt(F_mu) * sqrt(gamma - (gamma - 1) / F_th)
+                Zc = (rho_0 * C_0 * sqrt(tortuosity) / porosity) * sqrt(F_mu) / sqrt(gamma - (gamma - 1) / F_th)
+
+            The e^{+j omega t} time convention is adopted, as in the other models.
+        """
+
+        por = data["porosity"]
+        tor = data["tortuosity"]
+        Rf = data["flow_resistivity"]
+
+        rho_0 = fluid.fluid_density
+        C_0 = fluid.speed_of_sound
+        gamma = fluid.isentropic_exponent
+        Pr = fluid.prandtl_number
+
+        if Pr is None:
+            raise ValueError(
+                "The fluid thermal conductivity, specific heat (Cp) and dynamic viscosity "
+                "are required to compute the Prandtl number used by the Hamet-Berengier model."
+            )
+
+        # Visco-inertial effects
+        F_mu = 1 - 1j * (por * Rf) / (omega * rho_0 * tor)
+
+        # Thermal effects
+        F_th = 1 - 1j * Rf / (omega * rho_0 * Pr)
+
+        # Effective density
+        rho_eff = ((rho_0 * tor) / por) * F_mu
+
+        # Effective bulk modulus
+        K_eff = ((rho_0 * C_0**2) / por) / (gamma - (gamma - 1) / F_th)
+
+        # Complex speed of sound
+        C_eff = np.sqrt(K_eff / rho_eff)
 
         return rho_eff, C_eff
 

@@ -86,7 +86,7 @@ tool_tips["proportional_damping"] = (
 
 tool_tips["porous_material_model"] = (
     "Set a domain as a porous material modeled in a homogenized way using an equivalent "
-    "fluid model such as Delany-Bazley, Delany-Bazley-Miki, JCA, or JCAL."
+    "fluid model such as Delany-Bazley, Delany-Bazley-Miki, JCA, JCAL, or Hamet-Berengier."
 )
 
 tool_tips["viscous_thermal_model"] = (
