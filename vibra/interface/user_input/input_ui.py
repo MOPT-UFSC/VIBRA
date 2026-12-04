@@ -24,7 +24,7 @@ from vibra.interface.model_inputs.general.element_options_inputs import ElementO
 from vibra.interface.model_inputs.general.grouping_assistant_inputs import GroupingAssistantInputs
 from vibra.interface.model_inputs.general.mesher_setup_inputs import MesherSetupInputs
 from vibra.interface.model_inputs.general.volume_suppression_inputs import VolumeSuppressionInputs
-from vibra.interface.model_inputs.material.set_material_inputs import MaterialInputs
+from vibra.interface.model_inputs.material.set_material_inputs import SetMaterialInputs
 from vibra.interface.model_inputs.structural.dissipation_models.material_dampings_inputs import MaterialDampingsInputs
 from vibra.interface.model_inputs.structural.distributed_properties.distributed_dampings_inputs import DistributedDampingsInputs
 from vibra.interface.model_inputs.structural.distributed_properties.distributed_mass_inputs import DistributedMassInputs
@@ -65,7 +65,7 @@ class InputUi:
         self.process_input(ElementOptionsInputs)
 
     def set_material(self):
-        self.process_input(MaterialInputs)
+        self.process_input(SetMaterialInputs)
 
     def set_fluid(self):
         self.process_input(SetFluidInputs)
