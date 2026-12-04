@@ -20,6 +20,7 @@ from vibra.engine.model import Model
 from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.utils.interface_utils import SectionPlane
 from vibra.utils.math_functions import inside_plane
+from vibra.utils.time_utils import context_timer, function_timer
 from vibra.utils.vtk_utils import create_cells, linearize_1d_cells, read_texture, triangulate_2d_cells
 
 
@@ -234,6 +235,7 @@ class GeometryActor(vtkPropAssembly):
 
         self._add_nodal_texture_info(nodal_coordinates, faces_connectivity)
 
+    @function_timer
     def update_section_plane(self):
         assert self.mesh is not None
         assert self.mesh.nodal_coordinates is not None
@@ -259,18 +261,27 @@ class GeometryActor(vtkPropAssembly):
             mapper.AddClippingPlane(plane)
             mapper.Modified()
 
-        merged = vtkAppendPolyData()
+        coordinates = self.mesh.nodal_coordinates[:, 1:]
         triangular_faces = triangulate_2d_cells(self.mesh.faces_connectivity)
+        nodes_mask = inside_plane(
+            coordinates,
+            self.section_plane.origin,
+            self.section_plane.get_normal(),
+        ).ravel()
 
+        faces_connectivity = triangular_faces[:, 4:]
+        visible_nodes_per_face = nodes_mask[faces_connectivity].sum(axis=1, dtype=np.int8)
+        faces_in_middle_mask = (0 < visible_nodes_per_face) & (visible_nodes_per_face < faces_connectivity.shape[1])
+
+        faces_in_middle = triangular_faces[faces_in_middle_mask]
+
+        merged = vtkAppendPolyData()
         welded = vtkPolyData()
         welded.SetPoints(self.points)
 
-        all_points = 0
-        all_cells = 0
-
         for surfaces in self.mesh.surfaces_from_volume.values():
-            mask = np.isin(triangular_faces[:, 1], surfaces).ravel()
-            volume_faces = triangular_faces[mask, 4:]
+            mask = np.isin(faces_in_middle[:, 1], surfaces).ravel()
+            volume_faces = faces_in_middle[mask, 4:]
             welded.SetPolys(create_cells(volume_faces))
 
             cutter = vtkCutter()
@@ -283,10 +294,6 @@ class GeometryActor(vtkPropAssembly):
             triangulator.Update()
 
             data: vtkPolyData = triangulator.GetOutput()
-
-            all_points += data.GetNumberOfPoints()
-            all_cells += data.GetNumberOfCells()
-
             merged.AddInputData(data)
 
         merged.Update()
