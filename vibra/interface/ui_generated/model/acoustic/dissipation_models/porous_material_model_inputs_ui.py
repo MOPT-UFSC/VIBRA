@@ -713,6 +713,7 @@ class Ui_Dialog(object):
         self.comboBox_JCAL_pm_model = QComboBox(self.frame_8)
         self.comboBox_JCAL_pm_model.addItem("")
         self.comboBox_JCAL_pm_model.addItem("")
+        self.comboBox_JCAL_pm_model.addItem("")
         self.comboBox_JCAL_pm_model.setObjectName(u"comboBox_JCAL_pm_model")
         self.comboBox_JCAL_pm_model.setMinimumSize(QSize(252, 0))
         self.comboBox_JCAL_pm_model.setMaximumSize(QSize(16777215, 16777215))
@@ -1137,8 +1138,9 @@ class Ui_Dialog(object):
         self.label_52.setText(QCoreApplication.translate("Dialog", u"Material model:", None))
         self.comboBox_JCAL_pm_model.setItemText(0, QCoreApplication.translate("Dialog", u"Jhonson-Champoux-Allard", None))
         self.comboBox_JCAL_pm_model.setItemText(1, QCoreApplication.translate("Dialog", u"Jhonson-Champoux-Allard-Lafarge", None))
+        self.comboBox_JCAL_pm_model.setItemText(2, QCoreApplication.translate("Dialog", u"Hamet-B\u00e9rengier", None))
 
-        self.tabWidget_main.setTabText(self.tabWidget_main.indexOf(self.tab_JCAL), QCoreApplication.translate("Dialog", u"JCA/JCAL models", None))
+        self.tabWidget_main.setTabText(self.tabWidget_main.indexOf(self.tab_JCAL), QCoreApplication.translate("Dialog", u"JCA/JCAL/HB models", None))
         ___qtablewidgetitem = self.tableWidget_DBM.verticalHeaderItem(0)
         ___qtablewidgetitem.setText(QCoreApplication.translate("Dialog", u"Identifier", None));
         ___qtablewidgetitem1 = self.tableWidget_DBM.verticalHeaderItem(1)
@@ -1176,7 +1178,7 @@ class Ui_Dialog(object):
         ___qtablewidgetitem16.setText(QCoreApplication.translate("Dialog", u"Thermal Char. Length", None));
         ___qtablewidgetitem17 = self.tableWidget_JCAL.verticalHeaderItem(6)
         ___qtablewidgetitem17.setText(QCoreApplication.translate("Dialog", u"Flow Resistivity", None));
-        self.tabWidget_models.setTabText(self.tabWidget_models.indexOf(self.tab_JCA_and_JCAL_parameters), QCoreApplication.translate("Dialog", u"JCA / JCAL", None))
+        self.tabWidget_models.setTabText(self.tabWidget_models.indexOf(self.tab_JCA_and_JCAL_parameters), QCoreApplication.translate("Dialog", u"JCA / JCAL / HB", None))
         self.tabWidget_main.setTabText(self.tabWidget_main.indexOf(self.tab_edit), QCoreApplication.translate("Dialog", u"Edit", None))
         self.pushButton_reset.setText(QCoreApplication.translate("Dialog", u"Reset", None))
         self.pushButton_remove.setText(QCoreApplication.translate("Dialog", u"Remove", None))

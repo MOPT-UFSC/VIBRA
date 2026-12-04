@@ -1361,7 +1361,7 @@
             </widget>
             <widget class="QWidget" name="tab_JCAL">
              <attribute name="title">
-              <string>JCA/JCAL models</string>
+              <string>JCA/JCAL/HB models</string>
              </attribute>
              <layout class="QGridLayout" name="gridLayout_14">
               <property name="leftMargin">
@@ -1796,6 +1796,11 @@
                      <string>Jhonson-Champoux-Allard-Lafarge</string>
                     </property>
                    </item>
+                   <item>
+                    <property name="text">
+                     <string>Hamet-Bérengier</string>
+                    </property>
+                   </item>
                   </widget>
                  </item>
                  <item row="0" column="3">
@@ -1952,7 +1957,7 @@
                 </widget>
                 <widget class="QWidget" name="tab_JCA_and_JCAL_parameters">
                  <attribute name="title">
-                  <string>JCA / JCAL</string>
+                  <string>JCA / JCAL / HB</string>
                  </attribute>
                  <layout class="QGridLayout" name="gridLayout_23">
                   <item row="0" column="0">
