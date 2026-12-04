@@ -741,7 +741,7 @@ class StructuralAssembler:
 
         if any(self.model.global_damping) or self.material_dampings_map:
             data_C: np.ndarray = alpha * self.data_M 
-            data_C =+ (beta + eta / omega) * self.data_K
+            data_C += (beta + eta / omega) * self.data_K
             C = coo_matrix((data_C.ravel(), (self.rows, self.cols)), shape=self.model.gm_shape).tocsr()
 
         else:
