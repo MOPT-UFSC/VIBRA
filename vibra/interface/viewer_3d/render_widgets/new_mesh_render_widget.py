@@ -107,6 +107,8 @@ class NewMeshRenderWidget(VibraRenderWidget):
             self.mesh_actor.hide_volumes(self.entity_visibility_handler.get_hidden_volumes())
             self.mesh_actor.hide_surfaces(self.entity_visibility_handler.get_hidden_surfaces())
 
+        self.mesh_actor.update_caches()
+
     def click_end_callback(self, x1: int, y1: int):
         # TODO: move this method to the tools
         mouse_moved = self.mouse_moved(x1, y1)

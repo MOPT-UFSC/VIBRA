@@ -91,6 +91,8 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self._update_lines_appearance()
         self._update_surfaces_appearance()
 
+        self.geometry_actor.update_caches()
+
     def _update_points_appearance(self):
         self.geometry_actor.set_points_visibility(visible=self.visualization_filter.points)
         if not self.visualization_filter.points:
