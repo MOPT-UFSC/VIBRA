@@ -3,6 +3,7 @@ from collections.abc import Sequence
 import numpy as np
 from PySide6.QtCore import QObject, Signal
 
+from vibra.engine.analysis_info.analysis_enums import PhysicalDomain
 from vibra.engine.model import Model
 
 
@@ -13,6 +14,7 @@ class EntityVisibilityHandler(QObject):
         super().__init__()
 
         self.model = model
+        self.physical_domain: PhysicalDomain = PhysicalDomain.COUPLED
 
         self._surfaces_to_hide = set()
         self._volumes_to_hide = set()
@@ -26,7 +28,7 @@ class EntityVisibilityHandler(QObject):
             return set()
 
         nodes_counter = np.zeros(len(mesh.nodal_coordinates), dtype=np.int32)
-        visible_volumes = mesh.all_volume_ids() - self._volumes_to_hide
+        visible_volumes = self._get_domain_volumes() - self._volumes_to_hide
 
         for volume_id in visible_volumes:
             nodes = mesh.get_nodes_from_volume(volume_id)
@@ -52,13 +54,15 @@ class EntityVisibilityHandler(QObject):
         if mesh is None:
             return set()
 
-        _visible_surfaces = set()
-        for volume, surfaces in mesh.surfaces_from_volume.items():
-            if volume not in self._volumes_to_hide:
-                _visible_surfaces |= set(surfaces)
+        visible_surfaces = set()
+        domain_volumes = self._get_domain_volumes()
 
-        _visible_surfaces -= self._surfaces_to_hide
-        return _visible_surfaces
+        for volume, surfaces in mesh.surfaces_from_volume.items():
+            if (volume not in self._volumes_to_hide) and (volume in domain_volumes):
+                visible_surfaces |= set(surfaces)
+
+        visible_surfaces -= self._surfaces_to_hide
+        return visible_surfaces
 
     def get_hidden_surfaces(self) -> set[int]:
         mesh = self.model.mesh
@@ -90,7 +94,16 @@ class EntityVisibilityHandler(QObject):
             self.changed.emit()
 
     def has_hidden_entity(self) -> bool:
-        return bool(self._surfaces_to_hide) or bool(self._volumes_to_hide)
+        if self._surfaces_to_hide:
+            return True
+
+        if self._volumes_to_hide:
+            return True
+
+        if self.physical_domain in [PhysicalDomain.ACOUSTIC, PhysicalDomain.STRUCTURAL]:
+            return True
+
+        return False
 
     def unhide_all(self):
         # This is only to avoid unnecessary callbacks
@@ -100,3 +113,23 @@ class EntityVisibilityHandler(QObject):
         self._surfaces_to_hide.clear()
         self._volumes_to_hide.clear()
         self.changed.emit()
+
+    def _get_domain_volumes(self) -> set[int]:
+        mesh = self.model.mesh
+        if mesh is None:
+            return set()
+
+        properties = self.model.properties
+
+        match self.physical_domain:
+            case PhysicalDomain.ACOUSTIC:
+                property = "fluid"
+            case PhysicalDomain.STRUCTURAL:
+                property = "material"
+            case _:
+                return mesh.all_volume_ids()
+
+        return {
+            volume_id for volume_id in mesh.all_volume_ids() 
+            if properties._get_property(property, volume=volume_id) is not None
+        }  # fmt: skip
