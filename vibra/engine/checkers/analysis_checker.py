@@ -9,6 +9,7 @@ from vibra.engine.analysis_info import (
     AnalysisMethod,
     HarmonicAnalysisSetup,
     ModalAnalysisSetup,
+    StaticAnalysisSetup,
 )
 from vibra.engine.model import Model
 
@@ -38,6 +39,8 @@ class AnalysisChecker:
                 self.check_acoustic_harmonic_analysis()
             case AnalysisID.COUPLED_HARMONIC:
                 self.check_coupled_harmonic_analysis()
+            case AnalysisID.STRUCTURAL_STATIC:
+                self.check_structural_static_analysis()
             case _:
                 raise NotImplementedError(f'Analysis type "{self.model.analysis_id.name}" is not implemented.')
 
@@ -51,6 +54,10 @@ class AnalysisChecker:
         if AnalysisID(analysis_id).is_modal():
             if not isinstance(self.model.analysis_setup, ModalAnalysisSetup):
                 raise errors.InvalidModelSetupError("A ModalAnalysisSetup is needed to proceed with the analysis solution.")
+
+        if AnalysisID(analysis_id).is_static():
+            if not isinstance(self.model.analysis_setup, StaticAnalysisSetup):
+                raise errors.InvalidModelSetupError("A StaticAnalysisSetup is needed to proceed with the analysis solution.")
 
         if analysis_id_to_check != analysis_id:
             raise errors.InvalidAnalysisSetupError(
@@ -91,6 +98,17 @@ class AnalysisChecker:
 
         self.check_acoustic_harmonic_analysis(is_resume=is_resume)
         self.check_structural_harmonic_analysis(is_resume=is_resume)
+
+    def check_structural_static_analysis(self, is_resume: bool = False):
+        self.check_can_resume(is_resume)
+        self.check_mesh()
+
+        if self.mesh.are_there_volumes_in_geometry():
+            self.check_materials_volumes()
+        else:
+            self.check_materials_surfaces()
+
+        self.check_structural_static_excitations()
 
     def check_if_there_are_multiple_domains(self):
         for domain in ["acoustic", "structural"]:
@@ -302,6 +320,28 @@ class AnalysisChecker:
         raise errors.InvalidModelExcitationError(
             "Harmonic analysis using the modal superposition method cannot be solved if "
             "there are any nonzero prescribed degrees of freedom."
+        )  # fmt: skip
+
+    def check_structural_static_excitations(self):
+
+        analysis_setup = self.model.analysis_setup
+        if isinstance(analysis_setup, StaticAnalysisSetup):
+            if analysis_setup.external_loads:
+                if self._any_true_property_attributed(
+                    "prescribed_dof",
+                    "nodal_loads",
+                    "distributed_loads",
+                    "normal_pressure_load",
+                ):
+                    return
+
+            if analysis_setup.self_weight_load:
+                if any(analysis_setup.gravity_vector):
+                    return
+
+        raise errors.InvalidModelExcitationError(
+            "Enter a valid structural model excitation to proceed "
+            "with the structural static analysis solution."
         )  # fmt: skip
 
     def _any_property_attributed(self, *property_names: str):

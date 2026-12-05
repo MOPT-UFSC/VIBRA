@@ -1,10 +1,10 @@
-from PySide6.QtWidgets import QGridLayout
-from PySide6.QtGui import QCloseEvent
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QCloseEvent
+from PySide6.QtWidgets import QGridLayout
 
 from vibra import app
-from vibra.interface.ui_generated.model.fluid.simplified_fluid_inputs_ui import SimplifiedFluidInputs_UI
 from vibra.interface.model_inputs.fluid.fluid_widget import FluidWidget
+from vibra.interface.ui_generated.model.fluid.simplified_fluid_inputs_ui import SimplifiedFluidInputs_UI
 
 
 class SetFluidInputsSimplified(SimplifiedFluidInputs_UI):

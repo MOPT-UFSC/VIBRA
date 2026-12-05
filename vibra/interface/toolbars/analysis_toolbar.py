@@ -10,10 +10,12 @@ from vibra.engine.analysis_info import AnalysisType, PhysicalDomain
 from vibra.engine.checkers.analysis_checker import AnalysisChecker
 from vibra.interface.analysis.harmonic_analysis_setup_input import HarmonicAnalysisSetupInput
 from vibra.interface.analysis.modal_analysis_input import ModalAnalysisInput
+from vibra.interface.analysis.static_analysis_input import StaticAnalysisInput
 from vibra.interface.formatters.icons import Icon
 from vibra.interface.general.get_user_confirmation_input import GetUserConfirmationInput
 from vibra.interface.loading_window import LoadingWindow
 from vibra.utils.subprocess.subprocess_handler import SubProcessHandler, SubProcessStatus
+from vibra.interface.common.common_interface import mesher_interface_callback
 
 
 class AnalysisToolbar(QToolBar):
@@ -99,16 +101,16 @@ class AnalysisToolbar(QToolBar):
         return spacer
 
     def _configure_layout(self):
-        #
+
         self.addSeparator()
         self.addWidget(self.label_analysis_type)
         self.addWidget(self.combo_box_analysis_type)
         self.addWidget(self.get_spacer())
-        #
+
         self.addWidget(self.label_analysis_domain)
         self.addWidget(self.combo_box_physical_domain)
         self.addWidget(self.get_spacer())
-        #
+
         self.addSeparator()
         self.addWidget(self.get_spacer())
         self.addAction(self.configure_analysis_action)
@@ -118,7 +120,7 @@ class AnalysisToolbar(QToolBar):
         self.addAction(self.reset_solution_action)
         self.addWidget(self.get_spacer())
         self.addAction(self.resume_solution_action)
-        #
+
         self.adjustSize()
 
     def _config_widgets(self):
@@ -132,13 +134,13 @@ class AnalysisToolbar(QToolBar):
         self.resume_solution_action.setToolTip("Resume the analysis")
         self.run_analysis_action.setToolTip("Run the analysis")
         self.reset_solution_action.setToolTip("Reset Solution")
-        #
+
         self.reset_solution_action.setDisabled(True)
         self.resume_solution_action.setVisible(False)
 
     def _load_analysis_types(self):
 
-        for analysis_type in ["Harmonic", "Modal"]:
+        for analysis_type in ["Harmonic", "Modal", "Static"]:
             self.combo_box_analysis_type.addItem(analysis_type)
 
         for physical_domain in ["Structural", "Acoustic", "Coupled"]:
@@ -204,6 +206,9 @@ class AnalysisToolbar(QToolBar):
             else:
                 return AnalysisID.ACOUSTIC_MODAL
 
+        elif analysis_type == "Static":
+            return AnalysisID.STRUCTURAL_STATIC
+
         return AnalysisID.NO_ANALYSIS
 
     def is_analysis_setup_valid(self):
@@ -219,12 +224,14 @@ class AnalysisToolbar(QToolBar):
         self.update_fsi_normals_plot_accessibility()
 
         is_analysis_modal = new_analysis_id.is_modal()
+        is_analysis_static = new_analysis_id.is_static()
         is_domain_coupled = self.combo_box_physical_domain.currentText() == "Coupled"
 
-        # hide the coupled item of the physical domains combo box if modal analysis was selected
-        self.combo_box_physical_domain.view().setRowHidden(2, is_analysis_modal)
+        # hide the physical domains items according to the selected analysis
+        self.combo_box_physical_domain.view().setRowHidden(1, is_analysis_static)
+        self.combo_box_physical_domain.view().setRowHidden(2, is_analysis_modal or is_analysis_static)
 
-        if is_domain_coupled and is_analysis_modal:
+        if is_domain_coupled or is_analysis_modal:
             self.combo_box_physical_domain.setCurrentIndex(0)
 
     def check_analysis_setup_callback(self):
@@ -241,14 +248,36 @@ class AnalysisToolbar(QToolBar):
         app().main_window.action_show_fluid_structure_interface_normals.setEnabled(enable_normals_plot)
 
     def run_analysis_callback(self, is_resume: bool = False):
+
+        if not app().project.model.is_there_a_valid_mesh():
+            if mesher_interface_callback(self, close_after_generate=True):
+                return
+
+        # save the project before solving the model if the auto-save is enabled
+        auto_save = app().config.user_preferences.save_solution_automatically
+        if auto_save and app().project.save_path is None:
+            if not app().main_window.save_project_dialog():
+                return
+
+        reduced_memory = app().config.user_preferences.reduced_memory_usage_mode
+        if reduced_memory:
+            app().project.set_reduced_memory_mode_on()
+        else:
+            self.model.set_reduced_memory_mode_off()
+
         app().project.mark_solution_as_outdated(reset=True)
 
         if app().config.user_preferences.run_analysis_in_subprocess:
-            self.run_analysis_in_subprocess(is_resume)
+            self.run_analysis_in_subprocess(is_resume, reduced_memory)
         else:
             self.run_analysis_in_current_process(is_resume)
 
-    def run_analysis_in_current_process(self, is_resume: bool = False):
+        # save the project after solving the model if the auto-save is enabled
+        if auto_save:
+            save_path = app().project.save_path
+            app().main_window.save_project_as(save_path)
+
+    def run_analysis_in_current_process(self, is_resume: bool = False, reduced_memory: bool = False):
         if self.model.analysis_setup is None:
             self.configure_analysis_callback()
             if not self.solve_analysis:
@@ -269,7 +298,7 @@ class AnalysisToolbar(QToolBar):
         # load the user preferences for printing the solution log
         print_log = app().config.user_preferences.print_solution_log
 
-        LoadingWindow(app().project.run_analysis, interrupt_function, delayed=False).run(is_resume, print_log=print_log)
+        LoadingWindow(app().project.run_analysis, interrupt_function, delayed=False).run(is_resume, print_log=print_log, reduced_memory=reduced_memory)
 
         self.solve_analysis = False
 
@@ -283,7 +312,7 @@ class AnalysisToolbar(QToolBar):
 
         LoadingWindow(self.post_processing_analysis).run()
 
-    def run_analysis_in_subprocess(self, is_resume: bool = True) -> bool:
+    def run_analysis_in_subprocess(self, is_resume: bool = True, reduced_memory: bool = False) -> bool:
         if app().main_window.action_results_workspace.isChecked():
             app().main_window.action_model_workspace_callback()
 
@@ -297,6 +326,9 @@ class AnalysisToolbar(QToolBar):
         command = SubProcessHandler.get_executable()
         if app().config.user_preferences.print_solution_log:
             command += ["--print_log"]
+
+        if reduced_memory:
+            command += ["--reduced_memory"]
 
         flag = "--continue-analysis" if is_resume else "--run-analysis"
         command += [flag, str(app().project.working_directory)]
@@ -364,6 +396,8 @@ class AnalysisToolbar(QToolBar):
                 self.modal_analysis_setup_callback(AnalysisID.STRUCTURAL_MODAL)
             case AnalysisID.ACOUSTIC_MODAL:
                 self.modal_analysis_setup_callback(AnalysisID.ACOUSTIC_MODAL)
+            case AnalysisID.STRUCTURAL_STATIC:
+                self.static_analysis_setup_callback()
 
     def harmonic_analysis_setup_callback(self, analysis_id: AnalysisID):
         harmonic = HarmonicAnalysisSetupInput(analysis_id)
@@ -376,6 +410,13 @@ class AnalysisToolbar(QToolBar):
     def modal_analysis_setup_callback(self, analysis_id: AnalysisID):
         modal = ModalAnalysisInput(analysis_id)
         self.solve_analysis = modal.proceed_solution
+
+        if self.solve_analysis:
+            self.run_analysis_callback()
+
+    def static_analysis_setup_callback(self):
+        static = StaticAnalysisInput()
+        self.solve_analysis = static.proceed_solution
 
         if self.solve_analysis:
             self.run_analysis_callback()

@@ -28,7 +28,12 @@ class TabType(IntEnum):
     LIST = 1
 
 
-class MaterialInputs(SetMaterial_UI):
+class CrossAssignment(IntEnum):
+    REMOVE_FLUID = 0
+    KEEP_FLUID = 1
+
+
+class SetMaterialInputs(SetMaterial_UI):
     def __init__(self, *args, **kwargs):
         super().__init__()
 
@@ -144,12 +149,11 @@ class MaterialInputs(SetMaterial_UI):
 
     def set_selected_items_and_get_selection_text(self) -> str:
         selected_cells = self.tableWidget_model_materials.selectedItems()
-
         if not selected_cells:
-            return str()
+            return ""
 
         selected_items = defaultdict(list)
-        selection_text = str()
+        selection_text = ""
 
         num_of_columns = self.tableWidget_model_materials.columnCount()
 
@@ -207,12 +211,14 @@ class MaterialInputs(SetMaterial_UI):
                 self.comboBox_attribution_type.setCurrentIndex(1)
             elif surfaces and index == 1:
                 self.clear_line_edit_seletction_id()
+
         else:
             if surfaces:
                 selected_ids = surfaces
                 self.comboBox_attribution_type.setCurrentIndex(1)
             elif volumes and index == 1:
                 self.clear_line_edit_seletction_id()
+
         if len(selected_ids):
             text = ", ".join([str(i) for i in selected_ids])
             self.lineEdit_selection_id.setText(text)
@@ -377,16 +383,16 @@ class MaterialInputs(SetMaterial_UI):
                 return
 
             for volume_id in volume_ids:
-
-                # we cannot have two physical domains active on the same volume
-                self.properties._remove_volume_property("fluid", volume_id)
-                for surface_id in self.mesh.surfaces_from_volume.get(volume_id):
-                    if surface_id in app().project.model.domains_processor.fluid_structure_interfaces:
-                        continue
-
-                    self.properties._remove_surface_property("fluid", surface_id)
-
                 self.properties._set_property("material", selected_material, volume=volume_id)
+
+                if self.comboBox_cross_assignment.currentIndex() == CrossAssignment.REMOVE_FLUID:
+                    self.properties._remove_volume_property("fluid", volume_id)
+
+                    for surface_id in self.mesh.surfaces_from_volume.get(volume_id):
+                        if surface_id in app().project.model.domains_processor.fluid_structure_interfaces:
+                            continue
+
+                        self.properties._remove_surface_property("fluid", surface_id)
 
         self.actions_to_finalize(close_window)
 
