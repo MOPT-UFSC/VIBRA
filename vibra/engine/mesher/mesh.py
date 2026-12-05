@@ -1740,17 +1740,14 @@ class Mesh:
 
     def process_mesh_related_mappings(self, label: str = "Loading"):
 
-        logging.info(f"{label} mesh... [70/100]")
+        logging.info(f"{label} mesh... [75/100]")
         self.map_elements_from_volumes()
 
-        logging.info(f"{label} mesh... [75/100]")
+        logging.info(f"{label} mesh... [85/100]")
         self.map_elements_from_surfaces()
 
-        logging.info(f"{label} mesh... [80/100]")
+        logging.info(f"{label} mesh... [95/100]")
         self.map_elements_from_lines()
-
-        logging.info(f"{label} mesh... [85/100]")
-        self.map_face_elements_to_solid_elements()
 
     def map_elements_from_lines(self):
         self.elements_from_line.clear()
