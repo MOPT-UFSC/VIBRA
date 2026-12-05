@@ -77,18 +77,25 @@ class ModelDomainsProcessor:
             fluid = self.properties._get_property("fluid", volume=vol_id)
             if isinstance(fluid, Fluid):
                 self.volumes_of_domain["acoustic"].append(int(vol_id))
-                continue
 
             material = self.properties._get_property("material", volume=vol_id)
             if isinstance(material, Material):
                 self.volumes_of_domain["structural"].append(int(vol_id))
 
-        for domain in ["acoustic", "structural"]:
+        acoustic_domains = self.volumes_of_domain.get("acoustic", [])
+        structural_domains = self.volumes_of_domain.get("structural", [])
+        self.volumes_of_domain["both"] = list(set(acoustic_domains) & set(structural_domains))
+
+        for domain, volume_ids in self.volumes_of_domain.items():
+
+            if domain == "both":
+                continue
+
             surfaces_of_domain = set()
             lines_of_domain = set()
             points_of_domain = set()
 
-            for vol_id in self.volumes_of_domain.get(domain, []):
+            for vol_id in volume_ids:
                 surface_ids = self.mesh.surfaces_from_volume.get(vol_id, [])
                 surfaces_of_domain |= set(surface_ids)
 
