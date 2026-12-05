@@ -78,7 +78,6 @@ class ModelDomainsProcessor:
             fluid = self.properties._get_property("fluid", volume=vol_id)
             if isinstance(fluid, Fluid):
                 self.volumes_of_domain["acoustic"].append(int(vol_id))
-                continue
 
             material = self.properties._get_property("material", volume=vol_id)
             if isinstance(material, Material):
@@ -113,13 +112,14 @@ class ModelDomainsProcessor:
         """
         This method maps the fluid-structure interfaces.
         """
+
+        acoustic_volumes = self.volumes_of_domain.get("acoustic", [])
+        structural_volumes = self.volumes_of_domain.get("structural", [])
+
         self.fluid_structure_interfaces.clear()
         for surface_id, vol_ids in self.mesh.volumes_from_surface.items():
             if len(vol_ids) == 1:
                 continue
-
-            acoustic_volumes = self.volumes_of_domain.get("acoustic", [])
-            structural_volumes = self.volumes_of_domain.get("structural", [])
 
             vol_a, vol_b = vol_ids
             if vol_a in acoustic_volumes and vol_b in structural_volumes:
