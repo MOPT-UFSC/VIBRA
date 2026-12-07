@@ -1,3 +1,7 @@
+from collections import defaultdict
+from collections.abc import Sequence
+
+from molde.colors import Color, color_names
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
@@ -6,7 +10,7 @@ from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.interface.viewer_3d.actors.mesh_actor import MeshActor
 from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
 from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import VibraRenderWidget
-from vibra.utils.interface_utils import SectionPlane
+from vibra.utils.interface_utils import ColorMode, SectionPlane
 from vibra.utils.time_utils import function_timer
 
 
@@ -97,8 +101,11 @@ class NewMeshRenderWidget(VibraRenderWidget):
         if not self.visualization_filter.faces:
             return
 
-        self.mesh_actor.set_surface_color(self.user_preferences.faces_color)
-        self.mesh_actor.set_volume_color(self.user_preferences.volumes_color)
+        if self.visualization_filter.color_mode == ColorMode.EMPTY:
+            self.mesh_actor.set_surface_color(self.user_preferences.faces_color)
+            self.mesh_actor.set_volume_color(self.user_preferences.volumes_color)
+        else:
+            self._paint_surfaces_with_composition()
 
         if self.selection_handler is not None:
             self.mesh_actor.paint_solid_elements(
@@ -123,6 +130,47 @@ class NewMeshRenderWidget(VibraRenderWidget):
         if (self.entity_visibility_handler is not None) and self.entity_visibility_handler.has_hidden_entity():
             self.mesh_actor.hide_volumes(self.entity_visibility_handler.get_hidden_volumes())
             self.mesh_actor.hide_surfaces(self.entity_visibility_handler.get_hidden_surfaces())
+
+    def _paint_surfaces_with_composition(self):
+        if self.model is None:
+            return
+
+        mesh = self.model.mesh
+        if mesh is None:
+            return
+
+        properties = self.model.properties
+        color_to_surfaces = defaultdict(list)
+        color_to_volumes = defaultdict(list)
+
+        for surface in mesh.all_surface_ids():
+            volumes = mesh.volumes_from_surface.get(surface, ())
+            volume = self._first_visible_volume(volumes)
+
+            fluid = properties._get_property("fluid", surface=surface, volume=volume)
+            material = properties._get_property("material", surface=surface, volume=volume)
+            porous = properties._get_property("porous_material_model", surface=surface, volume=volume)
+
+            if porous is not None:
+                color = color_names.YELLOW_6
+
+            elif material is not None:
+                color = Color(*material.color)
+
+            elif fluid is not None:
+                color = Color(*fluid.color)
+
+            else:
+                color = color_names.WHITE
+
+            color_to_surfaces[color].append(surface)
+            color_to_volumes[color].append(volume)
+
+        for color, surfaces in color_to_surfaces.items():
+            self.mesh_actor.paint_surfaces(color, surfaces)
+
+        for color, volumes in color_to_volumes.items():
+            self.mesh_actor.paint_volumes(color, volumes)
 
     def click_end_callback(self, x1: int, y1: int):
         # TODO: move this method to the tools
@@ -164,3 +212,11 @@ class NewMeshRenderWidget(VibraRenderWidget):
             solids=picked.picked_solids,
         )
         return selection
+
+    def _first_visible_volume(self, volumes: Sequence[int]) -> int | None:
+        if self.entity_visibility_handler is None:
+            return None
+
+        for volume in volumes:
+            if volume not in self.entity_visibility_handler._volumes_to_hide:
+                return volume
