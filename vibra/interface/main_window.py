@@ -582,12 +582,12 @@ class MainWindow(MainWindow_UI):
 
         self.reload_visualization_filter()
 
-        nodal_normals = self.results_widget.visualization_filter.nodal_normal_symbols
-        element_normals = self.results_widget.visualization_filter.element_normal_symbols
+        nodal_normals = self.results_render_widget.visualization_filter.nodal_normal_symbols
+        element_normals = self.results_render_widget.visualization_filter.element_normal_symbols
         if nodal_normals or element_normals:
-            self.results_widget.visualization_filter.nodal_normal_symbols = False
-            self.results_widget.visualization_filter.element_normal_symbols = False
-            self.update_symbols()
+            self.results_render_widget.visualization_filter.nodal_normal_symbols = False
+            self.results_render_widget.visualization_filter.element_normal_symbols = False
+            self.update_plots()
 
     def action_mesh_workspace_callback(self):
         self.action_node_view.setToolTip("Nodes view")
@@ -1143,10 +1143,10 @@ class MainWindow(MainWindow_UI):
 
         if "Show" in current_name:
             new_name = current_name.replace("Show", "Hide")
-            self.results_widget.visualization_filter.element_normal_symbols = True
+            self.results_render_widget.visualization_filter.element_normal_symbols = True
         else:
             new_name = current_name.replace("Hide", "Show")
-            self.results_widget.visualization_filter.element_normal_symbols = False
+            self.results_render_widget.visualization_filter.element_normal_symbols = False
 
         self.action_show_fluid_structure_interface_normals.setText(new_name)
 
@@ -1154,7 +1154,7 @@ class MainWindow(MainWindow_UI):
             if not app().project.model.mesh.element_normals_data:
                 app().project.model.process_connectivities_at_fluid_structure_interfaces(plot_element_normals=True)
 
-            self.update_symbols()
+            self.update_plots()
 
         LoadingWindow(function_callback).run()
 

@@ -84,8 +84,8 @@ class SurfaceAbsorptionCoefficientInputs(SurfaceAbsorptionCoefficientInputs_UI):
 
     def toggle_nodal_normals_symbols_visibility(self):
         show_normals = self.comboBox_nodal_normals.currentText() == "Show"
-        app().main_window.results_widget.visualization_filter.nodal_normal_symbols = show_normals
-        app().main_window.update_symbols()
+        app().main_window.results_render_widget.visualization_filter.nodal_normal_symbols = show_normals
+        app().main_window.update_plots()
 
     def geometry_selection_callback(self):
 
@@ -190,7 +190,7 @@ class SurfaceAbsorptionCoefficientInputs(SurfaceAbsorptionCoefficientInputs_UI):
         show_normals = self.comboBox_nodal_normals.currentText() == "Show"
         app().main_window.results_widget.visualization_filter.nodal_normal_symbols = show_normals
         if show_normals:
-            app().main_window.update_symbols()
+            app().main_window.update_plots()
 
         self.plotter = FrequencyResponsePlotter(close_dialogs=True)
         self.plotter.imported_real_data()
