@@ -63,11 +63,18 @@ class SymbolsActorAcoustic(SymbolsActor):
             self.clear_symbols()
             return
 
-        if self._last_updates_counter == self.model.properties.updates_counter:
+        if (
+            self._last_updates_counter == self.model.properties.updates_counter
+            and not app().main_window.results_render_widget.visualization_filter.nodal_normal_symbols
+            and not app().main_window.results_render_widget.visualization_filter.element_normal_symbols
+        ):
             return
         self._last_updates_counter = self.model.properties.updates_counter
-
         self.clear_symbols()
+
+        self._build_nodal_normals()
+        self._build_element_normals()
+
         point_properties = self.model.properties.point_properties
         for property_name, point_id in point_properties:
             if property_name in self.prop_name_to_build_func:
@@ -167,7 +174,7 @@ class SymbolsActorAcoustic(SymbolsActor):
         return node
 
     def _build_nodal_normals(self):
-        if not app().main_window.results_widget.visualization_filter.nodal_normal_symbols:
+        if not app().main_window.results_render_widget.visualization_filter.nodal_normal_symbols:
             return
 
         mesh = self.model.mesh
@@ -176,7 +183,7 @@ class SymbolsActorAcoustic(SymbolsActor):
             self.add_marker(sources.create_outwards_arrow_source, coords, normal_vector, color=color_names.GRAY)
 
     def _build_element_normals(self):
-        if not app().main_window.results_widget.visualization_filter.element_normal_symbols:
+        if not app().main_window.results_render_widget.visualization_filter.element_normal_symbols:
             return
 
         mesh = self.model.mesh
