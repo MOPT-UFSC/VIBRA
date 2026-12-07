@@ -34,6 +34,8 @@ class VibraRenderWidget(CommonRenderWidget):
         self._is_double_click = False
         self._must_update = False
 
+        self.renderer.GetActiveCamera().ParallelProjectionOn()
+
     def render(self):
         # render is a better name for this action
         # I will update it later inside Molde
