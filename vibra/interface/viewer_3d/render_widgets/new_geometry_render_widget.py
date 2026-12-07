@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from vibra.engine.model import Model
+from vibra.interface.general.entity_visibility_handler import EntityVisibilityHandler
 from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.interface.viewer_3d.actors.geometry_actor import GeometryActor, GeometryTextures
 from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
@@ -58,6 +59,10 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         super().set_section_plane(section_plane)
         self.geometry_actor.section_plane = section_plane
         self.section_plane_actor.section_plane = section_plane
+
+    def set_entity_visibility_handler(self, entity_visibility_handler: EntityVisibilityHandler | None):
+        super().set_entity_visibility_handler(entity_visibility_handler)
+        self.geometry_actor.entity_visibility_handler = entity_visibility_handler
 
     @function_timer
     def update_plot(self, reset_camera: bool = False):
