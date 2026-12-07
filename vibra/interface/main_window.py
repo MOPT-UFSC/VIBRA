@@ -5,7 +5,6 @@ from pathlib import Path
 from shutil import rmtree
 
 import gmsh
-import numpy as np
 from molde import stylesheets
 from molde.render_widgets import CommonRenderWidget
 from PIL import ImageQt
@@ -47,7 +46,7 @@ from vibra.interface.viewer_3d.render_widgets import GeometryRenderWidget, MeshR
 from vibra.interface.viewer_3d.render_widgets.new_mesh_render_widget import NewMeshRenderWidget
 from vibra.interface.viewer_3d.render_widgets.new_results_render_widget import NewResultsRenderWidget
 from vibra.interface.welcome_widget import WelcomeWidget
-from vibra.utils.interface_utils import ColorMode, SectionPlane, VisualizationFilter, block_signals
+from vibra.utils.interface_utils import ColorMode, VisualizationFilter, block_signals
 
 
 class MainWindow(MainWindow_UI):
@@ -873,6 +872,7 @@ class MainWindow(MainWindow_UI):
     def save_project_as(self, path: str):
         def save_data(path):
             project = app().project
+            project.model.thumbnail = self.geometry_render_widget.get_thumbnail_without_background()
 
             path = Path(path)
             app().config.add_recent_file(path)
