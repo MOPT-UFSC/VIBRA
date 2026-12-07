@@ -1857,7 +1857,7 @@ class Mesh:
             self.face_to_solid_element[e2d_id] = e3d_id
             self.solid_to_face_elements[e3d_id].append(e2d_id)
 
-    def map_face_elements_to_solid_elements(self):
+    def map_face_elements_to_solid_elements(self, fsi_surfaces: list[int] | None = None):
         """
         This method implements a faster algorithm when compared with
         the one implemented in map_face_elements_to_solid_elements_reference.
@@ -1866,8 +1866,13 @@ class Mesh:
         with the reference version.
         """
 
+        logging.info("Mapping face to solid elements [1/5]")
         # Get the set of nodes that are part of a face
-        all_face_nodes = np.unique(self.faces_connectivity[:, 4:])
+        if fsi_surfaces is None:
+            all_face_nodes = np.unique(self.faces_connectivity[:, 4:])
+        else:
+            fsi_mask = np.isin(self.faces_connectivity[:, 1], fsi_surfaces)
+            all_face_nodes = np.unique(self.faces_connectivity[fsi_mask, 4:])
 
         # Counts how many nodes of a solid are touching a face
         face_nodes_per_solid = np.sum(
