@@ -180,13 +180,17 @@ class SymbolsActorAcoustic(SymbolsActor):
             return
 
         mesh = self.model.mesh
-        for normal, center in mesh.element_normals_data.values():
-            self.add_marker(
-                sources.create_outwards_arrow_source,
-                center,
-                normal,
-                color=color_names.GRAY,
-            )
+        visible_surfaces = app().main_window.entity_visibility.get_visible_surfaces()
+
+        for (surface_id, _), (normal, center) in mesh.element_normals_data.items():
+
+            if surface_id in visible_surfaces:
+                self.add_marker(
+                    sources.create_outwards_arrow_source,
+                    center,
+                    normal,
+                    color=color_names.GRAY,
+                )
 
     def _build_surface_velocity(self, surface_id: int | tuple[int] = -1, *args, **kwargs):
         # how to display this symbol without normal???
