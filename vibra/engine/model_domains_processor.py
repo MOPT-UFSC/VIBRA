@@ -125,10 +125,20 @@ class ModelDomainsProcessor:
 
             vol_a, vol_b = vol_ids
             if vol_a in acoustic_volumes and vol_b in structural_volumes:
+                if vol_a in structural_volumes:
+                    if self.auxiliar_logs:
+                        print(f"The volume (a) {vol_a} touching the surface {surface_id} has multiple domains")
+                    continue
+
                 fluid_volume = vol_a
                 structure_volume = vol_b
 
             elif vol_b in acoustic_volumes and vol_a in structural_volumes:
+                if vol_b in structural_volumes:
+                    if self.auxiliar_logs:
+                        print(f"The volume (b) {vol_b} touching the surface {surface_id} has multiple domains")
+                    continue
+
                 fluid_volume = vol_b
                 structure_volume = vol_a
 
