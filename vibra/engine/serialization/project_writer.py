@@ -36,10 +36,13 @@ class ProjectWriter:
         self.use_hash = True
 
     def write_file(self, vibra_path: Path | str):
-        logger.info('Writing working directory "%s" into file "%s".', self.project_paths.working_directory, vibra_path)
-
         vibra_path = Path(vibra_path)
         working_dir = self.project_paths.working_directory
+
+        if not vibra_path.parent.is_dir():
+            raise FileNotFoundError(f'The folder "{vibra_path.parent}" does not exist.')
+
+        logger.info('Writing working directory "%s" into file "%s".', working_dir, vibra_path)
 
         with zipfile.ZipFile(vibra_path, "w", zipfile.ZIP_STORED) as file:
             for path in working_dir.rglob("*"):
