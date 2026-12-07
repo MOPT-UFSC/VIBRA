@@ -767,7 +767,7 @@ class MainWindow(MainWindow_UI):
         if not obj.complete:
             return False
 
-        file_path = FileDialogService.save_file(file_extensions=["vibra", "vibra.zip"],
+        file_path = FileDialogService.save_file(file_extensions=["vibra"],
                                     caption="Save As",
                                     last_folder="project_folder")
 
