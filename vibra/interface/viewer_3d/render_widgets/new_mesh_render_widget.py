@@ -62,18 +62,43 @@ class NewMeshRenderWidget(VibraRenderWidget):
         self.renderer.SetBackground(self.user_preferences.renderer_background_color_1.to_rgb_f())
         self.renderer.SetBackground2(self.user_preferences.renderer_background_color_2.to_rgb_f())
 
-        self.mesh_actor.set_node_color(self.user_preferences.nodes_points_color)
-        self.mesh_actor.set_edge_color(self.user_preferences.edges_color)
-        self.mesh_actor.set_surface_color(self.user_preferences.faces_color)
-        self.mesh_actor.set_volume_color(self.user_preferences.volumes_color)
+        self._update_nodes_appearance()
+        self._update_edges_appearance()
+        self._update_elements_appearance()
 
+        self.mesh_actor.update_caches()
+
+    def _update_nodes_appearance(self):
+        self.mesh_actor.set_nodes_visibility(visible=self.visualization_filter.points)
+        if not self.visualization_filter.points:
+            return
+
+        self.mesh_actor.set_node_color(self.user_preferences.nodes_points_color)
         self.mesh_actor.set_nodes_size(self.user_preferences.nodes_size)
+
+        if self.selection_handler is not None:
+            self.mesh_actor.paint_nodes(
+                self.user_preferences.selection_nodes_points_color,
+                self.selection_handler.mesh_nodes,
+            )
+
+    def _update_edges_appearance(self):
+        self.mesh_actor.set_edges_visibility(visible=self.visualization_filter.lines)
+        if not self.visualization_filter.lines:
+            return
+
+        self.mesh_actor.set_edge_color(self.user_preferences.edges_color)
         self.mesh_actor.set_edge_thickness(self.user_preferences.edges_thickness)
 
-        self.mesh_actor.set_nodes_visibility(visible=self.visualization_filter.points)
-        self.mesh_actor.set_edges_visibility(visible=self.visualization_filter.lines)
+    def _update_elements_appearance(self):
         self.mesh_actor.set_surfaces_visibility(visible=self.visualization_filter.faces)
         self.mesh_actor.set_solids_visibility(visible=self.visualization_filter.faces)
+
+        if not self.visualization_filter.faces:
+            return
+
+        self.mesh_actor.set_surface_color(self.user_preferences.faces_color)
+        self.mesh_actor.set_volume_color(self.user_preferences.volumes_color)
 
         if self.selection_handler is not None:
             self.mesh_actor.paint_solid_elements(
@@ -84,10 +109,6 @@ class NewMeshRenderWidget(VibraRenderWidget):
                 self.user_preferences.selection_faces_color,
                 self.selection_handler.mesh_faces,
             )
-            self.mesh_actor.paint_nodes(
-                self.user_preferences.selection_nodes_points_color,
-                self.selection_handler.mesh_nodes,
-            )
             self.mesh_actor.paint_volumes(
                 self.user_preferences.selection_volumes_color,
                 self.selection_handler.geometry_volumes,
@@ -96,18 +117,12 @@ class NewMeshRenderWidget(VibraRenderWidget):
                 self.user_preferences.selection_faces_color,
                 self.selection_handler.geometry_surfaces,
             )
-            self.mesh_actor.paint_nodes(
-                self.user_preferences.selection_nodes_points_color,
-                self.selection_handler.geometry_points,
-            )
 
         self.mesh_actor.show_volumes()
         self.mesh_actor.show_surfaces()
         if (self.entity_visibility_handler is not None) and self.entity_visibility_handler.has_hidden_entity():
             self.mesh_actor.hide_volumes(self.entity_visibility_handler.get_hidden_volumes())
             self.mesh_actor.hide_surfaces(self.entity_visibility_handler.get_hidden_surfaces())
-
-        self.mesh_actor.update_caches()
 
     def click_end_callback(self, x1: int, y1: int):
         # TODO: move this method to the tools

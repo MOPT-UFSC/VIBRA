@@ -21,7 +21,7 @@ from vibra.utils.math_functions import rotation_matrices
 window_title = "Error"
 
 
-class GeometryColorMode(IntEnum):
+class ColorMode(IntEnum):
     EMPTY = auto()
     COLORED = auto()
     MATERIAL = auto()
@@ -38,7 +38,7 @@ class VisualizationFilter:
     ghost: bool = True
     nodal_normal_symbols: bool = False
     element_normal_symbols: bool = False
-    color_mode: GeometryColorMode = GeometryColorMode.COLORED
+    color_mode: ColorMode = ColorMode.COLORED
 
     def is_visible(self, workspace: Workspaces) -> bool:
         if workspace == Workspaces.RESULTS:

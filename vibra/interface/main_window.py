@@ -47,7 +47,7 @@ from vibra.interface.viewer_3d.render_widgets import GeometryRenderWidget, MeshR
 from vibra.interface.viewer_3d.render_widgets.new_mesh_render_widget import NewMeshRenderWidget
 from vibra.interface.viewer_3d.render_widgets.new_results_render_widget import NewResultsRenderWidget
 from vibra.interface.welcome_widget import WelcomeWidget
-from vibra.utils.interface_utils import GeometryColorMode, SectionPlane, VisualizationFilter, block_signals
+from vibra.utils.interface_utils import ColorMode, SectionPlane, VisualizationFilter, block_signals
 
 
 class MainWindow(MainWindow_UI):
@@ -394,11 +394,11 @@ class MainWindow(MainWindow_UI):
 
     def action_show_empty_callback(self, condition: bool):
         if condition:
-            self.geometry_render_widget.visualization_filter.color_mode = GeometryColorMode.EMPTY
-            self.mesh_render_widget.visualization_filter.color_mode = GeometryColorMode.EMPTY
+            self.geometry_render_widget.visualization_filter.color_mode = ColorMode.EMPTY
+            self.mesh_render_widget.visualization_filter.color_mode = ColorMode.EMPTY
         else:
-            self.geometry_render_widget.visualization_filter.color_mode = GeometryColorMode.COLORED
-            self.mesh_render_widget.visualization_filter.color_mode = GeometryColorMode.COLORED
+            self.geometry_render_widget.visualization_filter.color_mode = ColorMode.COLORED
+            self.mesh_render_widget.visualization_filter.color_mode = ColorMode.COLORED
         self.visualization_changed.emit()
 
     def get_renderer_widgets(self) -> list[CommonRenderWidget]:
