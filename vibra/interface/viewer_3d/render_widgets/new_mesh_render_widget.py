@@ -10,7 +10,7 @@ from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.interface.viewer_3d.actors.mesh_actor import MeshActor
 from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
 from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import VibraRenderWidget
-from vibra.utils.interface_utils import ColorMode, SectionPlane
+from vibra.utils.interface_utils import ColorMode, SectionPlane, VisualizationFilter
 from vibra.utils.time_utils import function_timer
 
 
@@ -18,6 +18,11 @@ class NewMeshRenderWidget(VibraRenderWidget):
     def __init__(self):
         super().__init__()
 
+        self.visualization_filter = VisualizationFilter(
+            lines=True,
+            faces=True,
+            color_mode=ColorMode.EMPTY,
+        )
         self.create_actors()
 
         self.left_clicked.connect(self.click_start_callback)

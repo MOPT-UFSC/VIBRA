@@ -392,13 +392,18 @@ class MainWindow(MainWindow_UI):
 
         app().config.update_config_file()
 
-    def action_show_empty_callback(self, condition: bool):
+    def action_geometry_colors_callback(self, condition: bool):
         if condition:
-            self.geometry_render_widget.visualization_filter.color_mode = ColorMode.EMPTY
-            self.mesh_render_widget.visualization_filter.color_mode = ColorMode.EMPTY
-        else:
             self.geometry_render_widget.visualization_filter.color_mode = ColorMode.COLORED
+        else:
+            self.geometry_render_widget.visualization_filter.color_mode = ColorMode.EMPTY
+        self.visualization_changed.emit()
+
+    def action_mesh_colors_callback(self, condition: bool):
+        if condition:
             self.mesh_render_widget.visualization_filter.color_mode = ColorMode.COLORED
+        else:
+            self.mesh_render_widget.visualization_filter.color_mode = ColorMode.EMPTY
         self.visualization_changed.emit()
 
     def get_renderer_widgets(self) -> list[CommonRenderWidget]:
