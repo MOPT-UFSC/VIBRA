@@ -6,6 +6,7 @@ from molde.render_widgets.common_render_widget import CommonRenderWidget
 from PIL import Image
 from vtkmodules.vtkRenderingCore import vtkCamera
 
+from vibra import LOGO_DIR
 from vibra.engine.model import Model
 from vibra.interface.general.entity_visibility_handler import EntityVisibilityHandler
 from vibra.interface.general.selection_handler import SelectionHandler
@@ -41,6 +42,7 @@ class VibraRenderWidget(CommonRenderWidget):
         self.renderer.GetActiveCamera().ParallelProjectionOn()
 
     def update_plot(self):
+        self.update_logo()
         pass
 
     def update_visualization(self):
@@ -160,6 +162,21 @@ class VibraRenderWidget(CommonRenderWidget):
         if hasattr(self, "scale_bar_actor"):
             self.scale_bar_actor.GetLegendTitleProperty().SetColor(font_color.to_rgb_f())
             self.scale_bar_actor.GetLegendLabelProperty().SetColor(font_color.to_rgb_f())
+
+    def update_logo(self):
+        if hasattr(self, "vibra_logo"):
+            self.renderer.RemoveViewProp(self.vibra_logo)
+
+        path = LOGO_DIR / self.get_logo_for_current_theme()
+        self.vibra_logo = self.create_logo(path)
+        self.vibra_logo.SetPosition(0.895, 0.91)
+        self.vibra_logo.SetPosition2(0.10, 0.10)
+
+    def get_logo_for_current_theme(self) -> str:
+        if self.user_preferences.interface_theme == "light":
+            return "vibra_colored_light_background.png"
+
+        return "vibra_colored_dark_background.png"
 
     def showEvent(self, event):
         super().showEvent(event)

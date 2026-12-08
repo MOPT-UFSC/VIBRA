@@ -66,6 +66,8 @@ class NewGeometryRenderWidget(VibraRenderWidget):
 
     @function_timer
     def update_plot(self, reset_camera: bool = False):
+        super().update_plot()
+
         if self.isVisible() or reset_camera:
             self._must_update = False
         else:
