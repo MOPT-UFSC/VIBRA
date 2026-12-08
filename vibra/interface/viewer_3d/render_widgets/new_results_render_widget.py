@@ -6,6 +6,7 @@ import numpy as np
 from vibra.engine.model import Model
 from vibra.engine.postprocessing.acoustic_postprocessing import AcousticPostprocessing
 from vibra.engine.postprocessing.structural_postprocessing import StructuralPostprocessing
+from vibra.interface.general.entity_visibility_handler import EntityVisibilityHandler
 from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
 from vibra.interface.viewer_3d.actors.results_actor import ResultsActor
 from vibra.interface.viewer_3d.plot_setup import (
@@ -76,6 +77,10 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.section_plane = section_plane
         self.section_plane_actor.section_plane = section_plane
 
+    def set_entity_visibility_handler(self, entity_visibility_handler: EntityVisibilityHandler | None):
+        super().set_entity_visibility_handler(entity_visibility_handler)
+        self.results_actor.entity_visibility_handler = entity_visibility_handler
+
     def set_opacity(self, opacity: float):
         self.results_actor.set_opacity(opacity)
         self.render()
@@ -112,6 +117,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.set_edges_visibility(visible=self.visualization_filter.lines)
         self.results_actor.set_surfaces_visibility(visible=self.visualization_filter.faces)
         self.results_actor.set_solids_visibility(visible=self.visualization_filter.faces)
+        self.results_actor.set_ghost_visibility(visible=self.visualization_filter.ghost)
 
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
