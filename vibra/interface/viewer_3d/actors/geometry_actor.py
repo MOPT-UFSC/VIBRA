@@ -17,6 +17,7 @@ from vtkmodules.vtkRenderingCore import vtkActor, vtkAreaPicker, vtkHardwarePick
 from vibra import TEXTURE_DIR
 from vibra.engine.mesher.mesh import Mesh
 from vibra.engine.model import Model
+from vibra.interface.general.entity_visibility_handler import EntityVisibilityHandler
 from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.utils.interface_utils import SectionPlane
 from vibra.utils.math_functions import inside_plane
@@ -62,6 +63,7 @@ class GeometryActor(vtkPropAssembly):
 
         self.model = model
         self.section_plane: SectionPlane | None = None
+        self.entity_visibility_handler: EntityVisibilityHandler | None = None
         self.cached_info = GeometryCachedInfo()
 
         self._create_variables()
@@ -241,8 +243,9 @@ class GeometryActor(vtkPropAssembly):
         assert self.mesh.nodal_coordinates is not None
         assert self.mesh.faces_connectivity is not None
 
-        if not self._section_plane_modified():
-            return
+        # TO DO: we should optimize this verification
+        # if not self._section_plane_modified():
+        #     return
 
         mappers = [self.point_mapper, self.line_mapper, self.surface_mapper]
         for mapper in mappers:
@@ -279,7 +282,12 @@ class GeometryActor(vtkPropAssembly):
         welded = vtkPolyData()
         welded.SetPoints(self.points)
 
-        for surfaces in self.mesh.surfaces_from_volume.values():
+        hidden_volumes = self.entity_visibility_handler.get_hidden_volumes()
+        for volume, surfaces in self.mesh.surfaces_from_volume.items():
+
+            if volume in hidden_volumes:
+                continue
+             
             mask = np.isin(faces_in_middle[:, 1], surfaces).ravel()
             volume_faces = faces_in_middle[mask, 4:]
             welded.SetPolys(create_cells(volume_faces))
