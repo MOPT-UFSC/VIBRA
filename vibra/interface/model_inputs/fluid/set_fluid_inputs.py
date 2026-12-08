@@ -26,6 +26,11 @@ class AttributionType(IntEnum):
     SELECTED_BODIES = 1
 
 
+class CrossAssignment(IntEnum):
+    REMOVE_MATERIAL = 0
+    KEEP_MATERIAL = 1
+
+
 class SetFluidInputs(SetFluidInputs_UI):
     def __init__(self, *args, **kwargs):
         super().__init__()
@@ -304,12 +309,13 @@ class SetFluidInputs(SetFluidInputs_UI):
             return
 
         for volume_id in volume_ids:
-            # we cannot have two physical domains active on the same volume
-            self.properties._remove_volume_property("material", volume_id)
             self.properties._set_property("fluid", selected_fluid, volume=volume_id)
 
             for surface_id in self.mesh.surfaces_from_volume[volume_id]:
                 self.properties._set_property("fluid", selected_fluid, surface=surface_id)
+
+            if self.comboBox_cross_assignment.currentIndex() == CrossAssignment.REMOVE_MATERIAL:
+                self.properties._remove_volume_property("material", volume_id)
 
         self.actions_to_finalize(close_window)
 
@@ -472,12 +478,11 @@ class SetFluidInputs(SetFluidInputs_UI):
 
     def set_selected_items_and_get_selection_text(self) -> str:
         selected_cells = self.tableWidget_model_fluids.selectedItems()
-
         if not selected_cells:
-            return str()
+            return ""
         
         selected_items = defaultdict(list)
-        selection_text = str()
+        selection_text = ""
 
         num_of_columns = self.tableWidget_model_fluids.columnCount()
 

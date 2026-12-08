@@ -141,6 +141,10 @@ class GeometryActor(vtkPropAssembly):
         self.section_mapper.StaticOn()
         self.section_actor = vtkActor()
 
+        self.ghost_mapper = vtkPolyDataMapper()
+        self.ghost_mapper.StaticOn()
+        self.ghost_actor = vtkActor()
+
         self._point_ids = np.array([], dtype=int)
         self._line_ids = np.array([], dtype=int)
         self._node_surface_ids = np.array([], dtype=int)
@@ -196,6 +200,14 @@ class GeometryActor(vtkPropAssembly):
         self.section_actor.SetMapper(self.section_mapper)
         self.section_actor.GetProperty().SetLineWidth(5)
         self.AddPart(self.section_actor)
+
+        self.ghost_mapper.SetInputData(self.surface_data)
+        self.ghost_actor.SetMapper(self.ghost_mapper)
+        self.ghost_actor.GetProperty().SetOpacity(0.05)
+        self.ghost_actor.GetProperty().LightingOff()
+        self.ghost_actor.PickableOff()
+        self.ghost_mapper.ScalarVisibilityOff()
+        self.AddPart(self.ghost_actor)
 
     def build_mesh(self):
         assert self.mesh is not None
@@ -595,6 +607,9 @@ class GeometryActor(vtkPropAssembly):
 
     def set_surfaces_visibility(self, visible: bool):
         self.surface_actor.SetVisibility(visible)
+
+    def set_ghost_visibility(self, visible: bool):
+        self.ghost_actor.SetVisibility(visible and (self.entity_visibility_handler.are_parts_hidden() or self._is_cutting()))
 
     def hide_points(self, points: Sequence[int] | None = None):
         if points is None:

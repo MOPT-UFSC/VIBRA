@@ -95,6 +95,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self._update_points_appearance()
         self._update_lines_appearance()
         self._update_surfaces_appearance()
+        self._update_ghost_visibility()
 
         self.geometry_actor.update_caches()
 
@@ -149,6 +150,9 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             self.geometry_actor.show_surfaces(list(self.entity_visibility_handler.get_visible_surfaces()))
         else:
             self.geometry_actor.show_surfaces()
+
+    def _update_ghost_visibility(self):
+        self.geometry_actor.set_ghost_visibility(visible=self.visualization_filter.ghost)
 
     def _paint_surfaces_with_composition(self):
         if self.model is None:

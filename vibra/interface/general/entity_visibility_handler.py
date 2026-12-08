@@ -75,6 +75,9 @@ class EntityVisibilityHandler(QObject):
     def get_hidden_volumes(self) -> set[int]:
         return set(self._volumes_to_hide)
 
+    def are_parts_hidden(self) -> bool:
+        return bool(self._surfaces_to_hide or self._volumes_to_hide)
+
     def get_visible_volumes(self) -> set[int]:
         mesh = self.model.mesh
         if mesh is None:
