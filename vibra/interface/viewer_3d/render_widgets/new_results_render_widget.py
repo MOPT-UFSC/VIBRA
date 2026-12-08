@@ -110,9 +110,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
     @function_timer
     def update_visualization(self):
-        self.renderer.SetBackground(self.user_preferences.renderer_background_color_1.to_rgb_f())
-        self.renderer.SetBackground2(self.user_preferences.renderer_background_color_2.to_rgb_f())
-
         self.results_actor.set_nodes_visibility(visible=self.visualization_filter.points)
         self.results_actor.set_edges_visibility(visible=self.visualization_filter.lines)
         self.results_actor.set_surfaces_visibility(visible=self.visualization_filter.faces)
@@ -121,6 +118,8 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
+
+        self.update_theme()
 
         pp = self.postprocessed_data
         self.results_actor.show_results_mode()

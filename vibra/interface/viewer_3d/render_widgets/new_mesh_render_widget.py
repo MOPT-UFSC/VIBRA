@@ -73,13 +73,12 @@ class NewMeshRenderWidget(VibraRenderWidget):
 
     @function_timer
     def update_visualization(self):
-        self.renderer.SetBackground(self.user_preferences.renderer_background_color_1.to_rgb_f())
-        self.renderer.SetBackground2(self.user_preferences.renderer_background_color_2.to_rgb_f())
-
         self._update_nodes_appearance()
         self._update_edges_appearance()
         self._update_elements_appearance()
         self._update_ghost_visibility()
+
+        self.update_theme()
 
         self.mesh_actor.update_caches()
 
