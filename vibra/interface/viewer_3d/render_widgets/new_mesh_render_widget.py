@@ -6,6 +6,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 from vibra.engine.model import Model
+from vibra.interface.general.entity_visibility_handler import EntityVisibilityHandler
 from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.interface.viewer_3d.actors.mesh_actor import MeshActor
 from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
@@ -48,6 +49,10 @@ class NewMeshRenderWidget(VibraRenderWidget):
         self.mesh_actor.section_plane = section_plane
         self.section_plane_actor.section_plane = section_plane
 
+    def set_entity_visibility_handler(self, entity_visibility_handler: EntityVisibilityHandler | None):
+        super().set_entity_visibility_handler(entity_visibility_handler)
+        self.mesh_actor.entity_visibility_handler = entity_visibility_handler
+
     @function_timer
     def update_plot(self, reset_camera: bool = False):
         if self.isVisible() or reset_camera:
@@ -74,6 +79,7 @@ class NewMeshRenderWidget(VibraRenderWidget):
         self._update_nodes_appearance()
         self._update_edges_appearance()
         self._update_elements_appearance()
+        self._update_ghost_visibility()
 
         self.mesh_actor.update_caches()
 
@@ -135,6 +141,9 @@ class NewMeshRenderWidget(VibraRenderWidget):
         if (self.entity_visibility_handler is not None) and self.entity_visibility_handler.has_hidden_entity():
             self.mesh_actor.hide_volumes(self.entity_visibility_handler.get_hidden_volumes())
             self.mesh_actor.hide_surfaces(self.entity_visibility_handler.get_hidden_surfaces())
+
+    def _update_ghost_visibility(self):
+        self.mesh_actor.set_ghost_visibility(visible=self.visualization_filter.ghost)
 
     def _paint_surfaces_with_composition(self):
         if self.model is None:
