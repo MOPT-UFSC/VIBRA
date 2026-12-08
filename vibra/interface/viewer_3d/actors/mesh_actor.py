@@ -598,7 +598,7 @@ class MeshActor(vtkPropAssembly):
         else:
             section_plane_hash = hash(self.section_plane)
 
-        if section_plane_hash != self.cached_info.section_plane_hash:  # noqa: SIM103
+        if section_plane_hash != self.cached_info.section_plane_hash:
             return True
 
         return False
