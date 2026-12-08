@@ -66,6 +66,8 @@ class NewGeometryRenderWidget(VibraRenderWidget):
 
     @function_timer
     def update_plot(self, reset_camera: bool = False):
+        super().update_plot()
+
         if self.isVisible() or reset_camera:
             self._must_update = False
         else:
@@ -86,9 +88,6 @@ class NewGeometryRenderWidget(VibraRenderWidget):
 
     @function_timer
     def update_visualization(self):
-        self.renderer.SetBackground(self.user_preferences.renderer_background_color_1.to_rgb_f())
-        self.renderer.SetBackground2(self.user_preferences.renderer_background_color_2.to_rgb_f())
-
         self.acoustic_symbols_actor.SetVisibility(self.visualization_filter.symbols)
         self.structural_symbols_actor.SetVisibility(self.visualization_filter.symbols)
 
@@ -96,6 +95,8 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self._update_lines_appearance()
         self._update_surfaces_appearance()
         self._update_ghost_visibility()
+
+        self.update_theme()
 
         self.geometry_actor.update_caches()
 

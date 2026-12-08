@@ -255,6 +255,7 @@ class MainWindow(MainWindow_UI):
         set_icon_theme(theme)
 
         self.theme_changed.emit(theme)
+        self.update_plots()
 
     def update_mesh_information(self):
         self.status_bar.update_mesh_information()

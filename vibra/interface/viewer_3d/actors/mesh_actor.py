@@ -30,6 +30,7 @@ from vtkmodules.vtkRenderingCore import (
 
 from vibra.engine.mesher.mesh import Mesh
 from vibra.engine.model import Model
+from vibra.interface.general.entity_visibility_handler import EntityVisibilityHandler
 from vibra.utils.interface_utils import SectionPlane
 from vibra.utils.math_functions import inside_plane
 from vibra.utils.vtk_utils import create_cells, linearize_2d_cells, linearize_3d_cells, triangulate_2d_cells
@@ -70,6 +71,7 @@ class MeshActor(vtkPropAssembly):
 
         self.model = model
         self.section_plane: SectionPlane | None = None
+        self.entity_visibility_handler: EntityVisibilityHandler | None = None
         self.cached_info = MeshCachedInfo()
 
         self._create_variables()
@@ -153,6 +155,10 @@ class MeshActor(vtkPropAssembly):
         self.section_mapper = vtkPolyDataMapper()
         self.section_actor = vtkActor()
 
+        self.ghost_data = vtkPolyData()
+        self.ghost_mapper = vtkPolyDataMapper()
+        self.ghost_actor = vtkActor()
+
     def _configure_actors_parameters(self):
         self.node_colors.SetName("color")
         self.node_colors.SetNumberOfComponents(3)
@@ -209,6 +215,16 @@ class MeshActor(vtkPropAssembly):
         self.section_actor.SetMapper(self.section_mapper)
         self.AddPart(self.section_actor)
 
+        self.ghost_data.SetPoints(self.points)
+        self.ghost_mapper.SetInputData(self.ghost_data)
+        self.ghost_actor.SetMapper(self.ghost_mapper)
+        self.ghost_actor.GetProperty().SetOpacity(0.05)
+        self.ghost_actor.GetProperty().LightingOff()
+        self.ghost_actor.PickableOff()
+        self.ghost_mapper.ScalarVisibilityOff()
+        self.ghost_mapper.StaticOn()
+        self.AddPart(self.ghost_actor)
+
     def build_mesh_without_section_plane(self):
         assert self.mesh is not None
         assert self.mesh.nodal_coordinates is not None
@@ -235,6 +251,7 @@ class MeshActor(vtkPropAssembly):
         faces_triangulated = triangulate_2d_cells(self.mesh.faces_connectivity)
         face_cells = create_cells(faces_triangulated[:, 4:])
         self.surface_data.SetPolys(face_cells)
+        self.ghost_data.SetPolys(face_cells)
         self.surface_colors.SetNumberOfTuples(len(faces_triangulated))
         self.surface_mapper.Modified()
         self.surface_colors.Fill(255)
@@ -506,6 +523,9 @@ class MeshActor(vtkPropAssembly):
 
     def set_solids_visibility(self, visible: bool):
         self.volume_actor.SetVisibility(visible)
+
+    def set_ghost_visibility(self, visible: bool):
+        self.ghost_actor.SetVisibility(visible and (self._is_cutting() or self.entity_visibility_handler.are_parts_hidden()))
 
     def hide_nodes(self, nodes: Sequence[int] | None = None):
         if nodes is None:
