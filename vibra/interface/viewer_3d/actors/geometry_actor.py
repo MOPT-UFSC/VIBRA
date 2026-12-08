@@ -544,9 +544,11 @@ class GeometryActor(vtkPropAssembly):
         if self.mesh is None:
             return
 
-        points = list(points)
         if not points:
             return
+
+        if isinstance(points, set):
+            points = list(points)
 
         point_ids = self._point_ids
         point_colors = vtk_to_numpy(self.point_colors)
@@ -558,9 +560,11 @@ class GeometryActor(vtkPropAssembly):
         if self.mesh is None:
             return
 
-        lines = list(lines)
         if not lines:
             return
+
+        if isinstance(lines, set):
+            lines = list(lines)
 
         line_ids = self._line_ids
         line_colors = vtk_to_numpy(self.line_colors)
@@ -572,9 +576,11 @@ class GeometryActor(vtkPropAssembly):
         if self.mesh is None:
             return
 
-        surfaces = list(surfaces)
         if not surfaces:
             return
+
+        if isinstance(surfaces, set):
+            surfaces = list(surfaces)
 
         surface_ids = self._cell_surface_ids
         surface_colors = vtk_to_numpy(self.surface_colors)
@@ -651,9 +657,11 @@ class GeometryActor(vtkPropAssembly):
         if self.mesh is None:
             return
 
-        points = list(points)
         if not points:
             return
+
+        if isinstance(points, set):
+            points = list(points)
 
         point_ids = self._point_ids
         point_colors = vtk_to_numpy(self.point_colors)
@@ -666,9 +674,11 @@ class GeometryActor(vtkPropAssembly):
         if self.mesh is None:
             return
 
-        lines = list(lines)
         if not lines:
             return
+
+        if isinstance(lines, set):
+            lines = list(lines)
 
         line_ids = self._line_ids
         line_colors = vtk_to_numpy(self.line_colors)
@@ -681,9 +691,11 @@ class GeometryActor(vtkPropAssembly):
         if self.mesh is None:
             return
 
-        surfaces = list(surfaces)
         if not surfaces:
             return
+
+        if isinstance(surfaces, set):
+            surfaces = list(surfaces)
 
         surface_ids = self._cell_surface_ids
         surface_colors = vtk_to_numpy(self.surface_colors)
