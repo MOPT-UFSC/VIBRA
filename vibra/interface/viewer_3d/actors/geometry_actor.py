@@ -608,6 +608,9 @@ class GeometryActor(vtkPropAssembly):
     def set_surfaces_visibility(self, visible: bool):
         self.surface_actor.SetVisibility(visible)
 
+    def set_ghost_visibility(self, visible: bool):
+        self.ghost_actor.SetVisibility(visible and (self.entity_visibility_handler.are_parts_hidden() or self._is_cutting()))
+
     def hide_points(self, points: Sequence[int] | None = None):
         if points is None:
             vtk_to_numpy(self.point_colors)[:, 3] = 0
