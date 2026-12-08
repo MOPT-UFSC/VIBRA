@@ -100,6 +100,17 @@ class ResultsActor(MeshActor):
 
         self.volume_data.GetPointData().SetScalars(self.result_colors)
         self.volume_mapper.SetScalarModeToUsePointData()
+        self.volume_actor.GetShaderProperty().AddFragmentShaderReplacement(
+            "//VTK::Light::Impl",
+            True,
+            """
+            if (vertexColorVSOutput.a < 1) {
+                discard; 
+            }
+            //VTK::Light::Impl
+            """,
+            False,
+        )
 
     def build_mesh_without_section_plane(self):
         super().build_mesh_without_section_plane()
@@ -192,7 +203,11 @@ class ResultsActor(MeshActor):
 
         result_colors = vtk_to_numpy(self.result_colors)
         alpha = 255 if visible else 0
-        result_colors[nodes, 3] = alpha
+
+        try:
+            result_colors[nodes, 3] = alpha
+        except Exception:
+            ...
 
     def set_opacity(self, opacity: float):
         self.surface_actor.GetProperty().SetOpacity(opacity)

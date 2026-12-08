@@ -13,9 +13,11 @@ from vtkmodules.vtkCommonDataModel import (
     VTK_QUADRATIC_TETRA,
     VTK_TETRA,
     vtkCellArray,
+    vtkPlane,
     vtkPolyData,
     vtkUnstructuredGrid,
 )
+from vtkmodules.vtkFiltersCore import vtkCutter
 from vtkmodules.vtkRenderingCore import (
     vtkActor,
     vtkAreaPicker,
@@ -145,6 +147,12 @@ class MeshActor(vtkPropAssembly):
         self.volume_actor = vtkActor()
         self._solid_ids = np.array([], dtype=int)
 
+        self.section_cutter = vtkCutter()
+        self.section_colors = vtkUnsignedCharArray()
+        self.section_data = vtkPolyData()
+        self.section_mapper = vtkPolyDataMapper()
+        self.section_actor = vtkActor()
+
     def _configure_actors_parameters(self):
         self.node_colors.SetName("color")
         self.node_colors.SetNumberOfComponents(3)
@@ -193,6 +201,13 @@ class MeshActor(vtkPropAssembly):
         self.volume_actor.SetForceOpaque(True)
         self.volume_actor.SetMapper(self.volume_mapper)
         self.AddPart(self.volume_actor)
+
+        self.section_cutter.SetInputData(self.volume_data)
+        self.section_mapper.SetInputConnection(self.section_cutter.GetOutputPort())
+        self.section_mapper.InterpolateScalarsBeforeMappingOn()
+        self.section_actor.SetForceOpaque(True)
+        self.section_actor.SetMapper(self.section_mapper)
+        self.AddPart(self.section_actor)
 
     def build_mesh_without_section_plane(self):
         assert self.mesh is not None
@@ -276,13 +291,18 @@ class MeshActor(vtkPropAssembly):
         self.surface_colors.Fill(255)
         self._face_ids = faces_triangulated[:, 0].copy()
 
-        solid_cells = create_cells(solids_in_middle[:, 4:])
-        cell = self._get_3d_cell_type(solids_in_middle[:, 4:].shape[1])
+        cell, order = self._get_3d_cell_and_order(solids_in_middle[:, 4:].shape[1])
+        solid_cells = create_cells(solids_in_middle[:, order][:, 4:])
         self.volume_data.SetCells(cell, solid_cells)
         self.volume_colors.SetNumberOfTuples(len(solids_in_middle))
         self.volume_mapper.Modified()
         self.volume_colors.Fill(255)
         self._solid_ids = solids_in_middle[:, 0].copy()
+
+        plane = vtkPlane()
+        plane.SetOrigin(self.section_plane.origin)
+        plane.SetNormal(self.section_plane.get_normal())
+        self.section_cutter.SetCutFunction(plane)
 
     def update_caches(self):
         node_colors_hash = MeshCachedInfo.array_hash(self.node_colors)
@@ -618,15 +638,15 @@ class MeshActor(vtkPropAssembly):
 
         return False
 
-    def _get_3d_cell_type(self, n_points: int) -> int:
+    def _get_3d_cell_and_order(self, n_points: int) -> tuple[int, tuple]:
         match n_points:
             case 4:
-                return VTK_TETRA
+                return VTK_TETRA, tuple(range(4 + 4))
             case 8:
-                return VTK_HEXAHEDRON
+                return VTK_HEXAHEDRON, tuple(range(4 + 8))
             case 10:
-                return VTK_QUADRATIC_TETRA
+                return VTK_QUADRATIC_TETRA, (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 12)
             case 20:
-                return VTK_QUADRATIC_HEXAHEDRON
+                return VTK_QUADRATIC_HEXAHEDRON, (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 17, 13, 20, 22, 23, 21, 14, 16, 18, 19)
             case _:
                 raise NotImplementedError(f"Unsupported number of points for a 3D cell: {n_points}")
