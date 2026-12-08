@@ -243,8 +243,9 @@ class GeometryActor(vtkPropAssembly):
         assert self.mesh.nodal_coordinates is not None
         assert self.mesh.faces_connectivity is not None
 
-        if not self._section_plane_modified():
-            return
+        # TO DO: we should optimize this verification
+        # if not self._section_plane_modified():
+        #     return
 
         mappers = [self.point_mapper, self.line_mapper, self.surface_mapper]
         for mapper in mappers:
