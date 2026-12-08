@@ -8,16 +8,29 @@ from molde import Color
 from vtkmodules.util.numpy_support import numpy_to_vtk, vtk_to_numpy
 from vtkmodules.vtkCommonCore import vtkDataArray, vtkPoints, vtkUnsignedCharArray
 from vtkmodules.vtkCommonDataModel import (
+    VTK_HEXAHEDRON,
+    VTK_QUADRATIC_HEXAHEDRON,
+    VTK_QUADRATIC_TETRA,
+    VTK_TETRA,
     vtkCellArray,
     vtkPolyData,
+    vtkUnstructuredGrid,
 )
-from vtkmodules.vtkRenderingCore import vtkActor, vtkAreaPicker, vtkHardwarePicker, vtkPolyDataMapper, vtkPropAssembly, vtkRenderer
+from vtkmodules.vtkRenderingCore import (
+    vtkActor,
+    vtkAreaPicker,
+    vtkDataSetMapper,
+    vtkHardwarePicker,
+    vtkPolyDataMapper,
+    vtkPropAssembly,
+    vtkRenderer,
+)
 
 from vibra.engine.mesher.mesh import Mesh
 from vibra.engine.model import Model
 from vibra.utils.interface_utils import SectionPlane
 from vibra.utils.math_functions import inside_plane
-from vibra.utils.vtk_utils import create_cells, linearize_2d_cells, linearize_3d_cells, triangulate_2d_cells, triangulate_3d_cells
+from vibra.utils.vtk_utils import create_cells, linearize_2d_cells, linearize_3d_cells, triangulate_2d_cells
 
 
 @dataclass
@@ -90,7 +103,8 @@ class MeshActor(vtkPropAssembly):
         self.surface_colors.SetNumberOfTuples(0)
         self.surface_colors.Modified()
 
-        self.volume_data.SetPolys(vtkCellArray())
+        self.volume_data.SetPoints(self.points)
+        self.volume_data.SetCells(vtkUnsignedCharArray(), vtkCellArray())
         self.volume_colors.SetNumberOfTuples(0)
         self.volume_colors.Modified()
 
@@ -126,8 +140,8 @@ class MeshActor(vtkPropAssembly):
         self._face_ids = np.array([], dtype=int)
 
         self.volume_colors = vtkUnsignedCharArray()
-        self.volume_data = vtkPolyData()
-        self.volume_mapper = vtkPolyDataMapper()
+        self.volume_data = vtkUnstructuredGrid()
+        self.volume_mapper = vtkDataSetMapper()
         self.volume_actor = vtkActor()
         self._solid_ids = np.array([], dtype=int)
 
@@ -211,7 +225,8 @@ class MeshActor(vtkPropAssembly):
         self.surface_colors.Fill(255)
         self._face_ids = faces_triangulated[:, 0].copy()
 
-        self.volume_data.SetPolys(vtkCellArray())
+        self.volume_data.SetPoints(self.points)
+        self.volume_data.SetCells(vtkUnsignedCharArray(), vtkCellArray())
         self.volume_colors.SetNumberOfTuples(0)
         self.volume_colors.Modified()
         self._solid_ids = np.array([], dtype=int)
@@ -261,13 +276,13 @@ class MeshActor(vtkPropAssembly):
         self.surface_colors.Fill(255)
         self._face_ids = faces_triangulated[:, 0].copy()
 
-        solids_triangulated = triangulate_3d_cells(solids_in_middle)
-        solid_cells = create_cells(solids_triangulated[:, 4:])
-        self.volume_data.SetPolys(solid_cells)
-        self.volume_colors.SetNumberOfTuples(len(solids_triangulated))
+        solid_cells = create_cells(solids_in_middle[:, 4:])
+        cell = self._get_3d_cell_type(solids_in_middle[:, 4:].shape[1])
+        self.volume_data.SetCells(cell, solid_cells)
+        self.volume_colors.SetNumberOfTuples(len(solids_in_middle))
         self.volume_mapper.Modified()
         self.volume_colors.Fill(255)
-        self._solid_ids = solids_triangulated[:, 0].copy()
+        self._solid_ids = solids_in_middle[:, 0].copy()
 
     def update_caches(self):
         node_colors_hash = MeshCachedInfo.array_hash(self.node_colors)
@@ -602,3 +617,16 @@ class MeshActor(vtkPropAssembly):
             return True
 
         return False
+
+    def _get_3d_cell_type(self, n_points: int) -> int:
+        match n_points:
+            case 4:
+                return VTK_TETRA
+            case 8:
+                return VTK_HEXAHEDRON
+            case 10:
+                return VTK_QUADRATIC_TETRA
+            case 20:
+                return VTK_QUADRATIC_HEXAHEDRON
+            case _:
+                raise NotImplementedError(f"Unsupported number of points for a 3D cell: {n_points}")
