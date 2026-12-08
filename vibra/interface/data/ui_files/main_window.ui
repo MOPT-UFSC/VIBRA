@@ -133,7 +133,7 @@
      <x>0</x>
      <y>0</y>
      <width>1056</width>
-     <height>23</height>
+     <height>24</height>
     </rect>
    </property>
    <widget class="QMenu" name="menu_project">
@@ -169,7 +169,8 @@
     <addaction name="action_line_view"/>
     <addaction name="action_face_view"/>
     <addaction name="separator"/>
-    <addaction name="action_show_empty"/>
+    <addaction name="action_geometry_colors"/>
+    <addaction name="action_mesh_colors"/>
    </widget>
    <widget class="QMenu" name="menu_help">
     <property name="title">
@@ -256,7 +257,7 @@
    <property name="text">
     <string>Open Project</string>
    </property>
-      <property name="toolTip">
+   <property name="toolTip">
     <string>Open an existing project file (.vibra)</string>
    </property>
   </action>
@@ -322,9 +323,9 @@
    <property name="text">
     <string>Exit</string>
    </property>
-    <property name="toolTip">
+   <property name="toolTip">
     <string>Exit application</string>
-    </property>
+   </property>
   </action>
   <action name="action_show_menu_items">
    <property name="icon">
@@ -430,9 +431,9 @@
    <property name="text">
     <string>Face View</string>
    </property>
-    <property name="toolTip">
+   <property name="toolTip">
     <string>Toggle faces visualization</string>
-    </property>
+   </property>
   </action>
   <action name="section_plane_show_action">
    <property name="icon">
@@ -590,12 +591,15 @@
     <string>Open user preferences dialog</string>
    </property>
   </action>
-  <action name="action_show_empty">
+  <action name="action_geometry_colors">
    <property name="checkable">
     <bool>true</bool>
    </property>
+   <property name="checked">
+    <bool>true</bool>
+   </property>
    <property name="text">
-    <string>Show Empty</string>
+    <string>Geometry Colors</string>
    </property>
   </action>
   <action name="action_import_geometry">
@@ -830,6 +834,14 @@
   <action name="action_show_fluid_structure_interface_normals">
    <property name="text">
     <string>Show FSI normals</string>
+   </property>
+  </action>
+  <action name="action_mesh_colors">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Mesh Colors</string>
    </property>
   </action>
  </widget>

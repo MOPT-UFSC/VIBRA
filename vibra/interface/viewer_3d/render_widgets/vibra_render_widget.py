@@ -1,12 +1,16 @@
 from datetime import datetime
 
+from molde.colors.color import Color
 from molde.interactor_styles.box_selection_style import BoxSelectionInteractorStyle
 from molde.render_widgets.common_render_widget import CommonRenderWidget
+from PIL import Image
+from vtkmodules.vtkRenderingCore import vtkCamera
 
 from vibra.engine.model import Model
 from vibra.interface.general.entity_visibility_handler import EntityVisibilityHandler
 from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.interface.user_preferences import UserPreferences
+from vibra.utils.image_functions import removes_image_background
 from vibra.utils.interface_utils import SectionPlane, VisualizationFilter
 
 
@@ -34,9 +38,28 @@ class VibraRenderWidget(CommonRenderWidget):
         self._is_double_click = False
         self._must_update = False
 
+        self.renderer.GetActiveCamera().ParallelProjectionOn()
+
+    def update_plot(self):
+        pass
+
+    def update_visualization(self):
+        pass
+
     def render(self):
         # render is a better name for this action
         # I will update it later inside Molde
+        self.update()
+
+    def get_camera(self) -> vtkCamera:
+        camera = vtkCamera()
+        camera.DeepCopy(self.renderer.GetActiveCamera())
+        return camera
+
+    def set_camera(self, camera: vtkCamera):
+        self.renderer.SetActiveCamera(camera)
+        self.renderer.ResetCameraClippingRange()
+        self.renderer.GetActiveCamera().Modified()
         self.update()
 
     def set_model(self, model: Model | None):
@@ -84,6 +107,35 @@ class VibraRenderWidget(CommonRenderWidget):
         moved_x = abs(x0 - x1) > self.user_preferences.click_dist_tolerance
         moved_y = abs(y0 - y1) > self.user_preferences.click_dist_tolerance
         return moved_x or moved_y
+
+    def get_thumbnail_without_background(self) -> Image.Image:
+        thumbnail = self.get_thumbnail()
+
+        camera = self.get_camera()
+
+        self.render_interactor.GetRenderWindow().OffScreenRenderingOn()
+        self.set_front_view()
+
+        show_scale_bar = False
+        if hasattr(self, "scale_bar_actor"):
+            show_scale_bar = self.scale_bar_actor.GetVisibility()
+            self.scale_bar_actor.VisibilityOff()
+
+        color = Color(247, 0, 255).to_rgb_f()
+        self.renderer.SetBackground(color)
+        self.renderer.SetBackground2(color)
+
+        thumbnail = self.get_thumbnail()
+        thumbnail = removes_image_background(thumbnail)
+
+        if show_scale_bar and hasattr(self, "scale_bar_actor"):
+            self.scale_bar_actor.VisibilityOn()
+
+        self.set_camera(camera)
+        self.render_interactor.GetRenderWindow().OffScreenRenderingOff()
+        self.update_visualization()
+
+        return thumbnail
 
     def showEvent(self, event):
         super().showEvent(event)

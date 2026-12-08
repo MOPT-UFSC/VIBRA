@@ -12,7 +12,7 @@ from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlan
 from vibra.interface.viewer_3d.actors.symbols_actor_acoustic import SymbolsActorAcoustic
 from vibra.interface.viewer_3d.actors.symbols_actor_structural import SymbolsActorStructural
 from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import VibraRenderWidget
-from vibra.utils.interface_utils import GeometryColorMode, SectionPlane
+from vibra.utils.interface_utils import ColorMode, SectionPlane
 from vibra.utils.time_utils import function_timer
 
 
@@ -124,7 +124,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         if not self.visualization_filter.faces:
             return
 
-        if self.visualization_filter.color_mode == GeometryColorMode.EMPTY:
+        if self.visualization_filter.color_mode == ColorMode.EMPTY:
             self.geometry_actor.set_surface_color(self.user_preferences.faces_color)
         else:
             self._paint_surfaces_with_composition()

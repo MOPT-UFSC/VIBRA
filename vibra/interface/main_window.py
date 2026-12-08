@@ -5,7 +5,6 @@ from pathlib import Path
 from shutil import rmtree
 
 import gmsh
-import numpy as np
 from molde import stylesheets
 from molde.render_widgets import CommonRenderWidget
 from PIL import ImageQt
@@ -47,7 +46,7 @@ from vibra.interface.viewer_3d.render_widgets import GeometryRenderWidget, MeshR
 from vibra.interface.viewer_3d.render_widgets.new_mesh_render_widget import NewMeshRenderWidget
 from vibra.interface.viewer_3d.render_widgets.new_results_render_widget import NewResultsRenderWidget
 from vibra.interface.welcome_widget import WelcomeWidget
-from vibra.utils.interface_utils import GeometryColorMode, SectionPlane, VisualizationFilter, block_signals
+from vibra.utils.interface_utils import ColorMode, VisualizationFilter, block_signals
 
 
 class MainWindow(MainWindow_UI):
@@ -392,13 +391,18 @@ class MainWindow(MainWindow_UI):
 
         app().config.update_config_file()
 
-    def action_show_empty_callback(self, condition: bool):
+    def action_geometry_colors_callback(self, condition: bool):
         if condition:
-            self.geometry_render_widget.visualization_filter.color_mode = GeometryColorMode.EMPTY
-            self.mesh_render_widget.visualization_filter.color_mode = GeometryColorMode.EMPTY
+            self.geometry_render_widget.visualization_filter.color_mode = ColorMode.COLORED
         else:
-            self.geometry_render_widget.visualization_filter.color_mode = GeometryColorMode.COLORED
-            self.mesh_render_widget.visualization_filter.color_mode = GeometryColorMode.COLORED
+            self.geometry_render_widget.visualization_filter.color_mode = ColorMode.EMPTY
+        self.visualization_changed.emit()
+
+    def action_mesh_colors_callback(self, condition: bool):
+        if condition:
+            self.mesh_render_widget.visualization_filter.color_mode = ColorMode.COLORED
+        else:
+            self.mesh_render_widget.visualization_filter.color_mode = ColorMode.EMPTY
         self.visualization_changed.emit()
 
     def get_renderer_widgets(self) -> list[CommonRenderWidget]:
@@ -577,12 +581,12 @@ class MainWindow(MainWindow_UI):
 
         self.reload_visualization_filter()
 
-        nodal_normals = self.results_widget.visualization_filter.nodal_normal_symbols
-        element_normals = self.results_widget.visualization_filter.element_normal_symbols
+        nodal_normals = self.results_render_widget.visualization_filter.nodal_normal_symbols
+        element_normals = self.results_render_widget.visualization_filter.element_normal_symbols
         if nodal_normals or element_normals:
-            self.results_widget.visualization_filter.nodal_normal_symbols = False
-            self.results_widget.visualization_filter.element_normal_symbols = False
-            self.update_symbols()
+            self.results_render_widget.visualization_filter.nodal_normal_symbols = False
+            self.results_render_widget.visualization_filter.element_normal_symbols = False
+            self.update_plots()
 
     def action_mesh_workspace_callback(self):
         self.action_node_view.setToolTip("Nodes view")
@@ -868,6 +872,7 @@ class MainWindow(MainWindow_UI):
     def save_project_as(self, path: str):
         def save_data(path):
             project = app().project
+            project.model.thumbnail = self.geometry_render_widget.get_thumbnail_without_background()
 
             path = Path(path)
             app().config.add_recent_file(path)
@@ -1138,10 +1143,10 @@ class MainWindow(MainWindow_UI):
 
         if "Show" in current_name:
             new_name = current_name.replace("Show", "Hide")
-            self.results_widget.visualization_filter.element_normal_symbols = True
+            self.results_render_widget.visualization_filter.element_normal_symbols = True
         else:
             new_name = current_name.replace("Hide", "Show")
-            self.results_widget.visualization_filter.element_normal_symbols = False
+            self.results_render_widget.visualization_filter.element_normal_symbols = False
 
         self.action_show_fluid_structure_interface_normals.setText(new_name)
 
@@ -1149,7 +1154,7 @@ class MainWindow(MainWindow_UI):
             if not app().project.model.mesh.element_normals_data:
                 app().project.model.process_connectivities_at_fluid_structure_interfaces(plot_element_normals=True)
 
-            self.update_symbols()
+            self.update_plots()
 
         LoadingWindow(function_callback).run()
 

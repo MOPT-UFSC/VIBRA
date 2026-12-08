@@ -20,7 +20,7 @@ from vibra.engine.model import Model
 from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.utils.interface_utils import SectionPlane
 from vibra.utils.math_functions import inside_plane
-from vibra.utils.time_utils import context_timer, function_timer
+from vibra.utils.time_utils import function_timer
 from vibra.utils.vtk_utils import create_cells, linearize_1d_cells, read_texture, triangulate_2d_cells
 
 
@@ -725,7 +725,7 @@ class GeometryActor(vtkPropAssembly):
         else:
             section_plane_hash = hash(self.section_plane)
 
-        if section_plane_hash != self.cached_info.section_plane_hash:  # noqa: SIM103
+        if section_plane_hash != self.cached_info.section_plane_hash:
             return True
 
         return False
