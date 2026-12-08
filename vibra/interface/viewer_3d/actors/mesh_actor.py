@@ -524,6 +524,9 @@ class MeshActor(vtkPropAssembly):
     def set_solids_visibility(self, visible: bool):
         self.volume_actor.SetVisibility(visible)
 
+    def set_section_visibility(self, visible: bool):
+        self.section_actor.SetVisibility(visible)
+
     def set_ghost_visibility(self, visible: bool):
         self.ghost_actor.SetVisibility(visible and (self._is_cutting() or self.entity_visibility_handler.are_parts_hidden()))
 

@@ -152,6 +152,9 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         else:
             self.geometry_actor.show_surfaces()
 
+        if (self.section_plane is not None) and (self.section_plane.mode == SectionPlane.SectionMode.CUTTING) and (self.section_plane.only_section):
+            self.geometry_actor.set_surfaces_visibility(False)
+
     def _update_ghost_visibility(self):
         self.geometry_actor.set_ghost_visibility(visible=self.visualization_filter.ghost)
 

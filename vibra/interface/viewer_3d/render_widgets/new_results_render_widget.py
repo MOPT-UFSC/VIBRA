@@ -117,6 +117,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.set_surfaces_visibility(visible=self.visualization_filter.faces)
         self.results_actor.set_solids_visibility(visible=self.visualization_filter.faces)
         self.results_actor.set_ghost_visibility(visible=self.visualization_filter.ghost)
+        self.results_actor.set_section_visibility(False)
 
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
@@ -158,6 +159,11 @@ class NewResultsRenderWidget(VibraRenderWidget):
             )
             self.colorbar_actor.SetLookupTable(color_table)
             self.colorbar_actor.VisibilityOn()
+
+        if (self.section_plane is not None) and (self.section_plane.mode == SectionPlane.SectionMode.CUTTING) and (self.section_plane.only_section):
+            self.results_actor.set_surfaces_visibility(False)
+            self.results_actor.set_solids_visibility(False)
+            self.results_actor.set_section_visibility(True)
 
         self.results_actor.update_caches()
 

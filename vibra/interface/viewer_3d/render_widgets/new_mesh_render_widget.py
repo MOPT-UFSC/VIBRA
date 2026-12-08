@@ -143,6 +143,11 @@ class NewMeshRenderWidget(VibraRenderWidget):
             self.mesh_actor.hide_volumes(self.entity_visibility_handler.get_hidden_volumes())
             self.mesh_actor.hide_surfaces(self.entity_visibility_handler.get_hidden_surfaces())
 
+        if (self.section_plane is not None) and (self.section_plane.mode == SectionPlane.SectionMode.CUTTING) and (self.section_plane.only_section):
+            self.mesh_actor.set_surfaces_visibility(False)
+            self.mesh_actor.set_solids_visibility(False)
+            self.mesh_actor.set_section_visibility(True)
+
     def _update_ghost_visibility(self):
         self.mesh_actor.set_ghost_visibility(visible=self.visualization_filter.ghost)
 

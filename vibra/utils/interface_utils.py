@@ -114,6 +114,7 @@ class SectionPlane:
     orientation: tuple[float, float, float]
     invert_value: bool = False
     mode: SectionMode = SectionMode.CUTTING
+    only_section: bool = False
 
     def get_normal(self) -> tuple[float, float, float]:
         orientation = np.array(self.orientation) * np.pi / 180
