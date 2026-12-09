@@ -623,4 +623,3 @@ class NewResultsRenderWidget(VibraRenderWidget):
                 )
 
         self.set_info_text(text)
-        self.update()
