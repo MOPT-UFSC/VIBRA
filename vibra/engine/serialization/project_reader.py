@@ -10,7 +10,7 @@ import h5py
 import numpy as np
 from PIL.Image import Image
 
-from vibra.engine.analysis_info import AnalysisID, AnalysisSetup, HarmonicAnalysisSetup, ModalAnalysisSetup
+from vibra.engine.analysis_info import AnalysisID, AnalysisSetup, HarmonicAnalysisSetup, ModalAnalysisSetup, StaticAnalysisSetup
 from vibra.engine.assemblers import AcousticAssembler, StructuralAssembler
 from vibra.engine.mesher.element_setup import ElementSetup
 from vibra.engine.mesher.mesh import Mesh
@@ -19,8 +19,8 @@ from vibra.engine.model import Model
 from vibra.engine.properties import Fluid, FluidLibrary, Material, MaterialLibrary
 from vibra.engine.properties.model_properties import ModelProperties
 from vibra.engine.serialization.file_helpers import read_image, read_json
-from vibra.engine.solution import HarmonicSolution, ModalSolution, Solution
-from vibra.engine.solvers import HarmonicSolver, ModalSolver
+from vibra.engine.solution import HarmonicSolution, ModalSolution, StaticSolution, Solution
+from vibra.engine.solvers import HarmonicSolver, ModalSolver, StaticSolver
 
 from .project_paths import ProjectPaths
 
@@ -68,7 +68,6 @@ class ProjectReader:
         model.geometry_path = self.read_geometry_path()
 
         analysis_setup = self.read_analysis_setup()
-
         if analysis_setup is not None:
             model.set_analysis_setup(analysis_setup)
 
@@ -81,7 +80,8 @@ class ProjectReader:
         model.properties = self.read_model_properties()
         model.solution = self.read_solution(model)
 
-        model.domains_processor.update_domains_mappings()
+        if isinstance(model.mesh, Mesh):
+            model.domains_processor.update_domains_mappings()
 
         return model
 
@@ -119,8 +119,10 @@ class ProjectReader:
         elif analysis_id.is_modal():
             return ModalAnalysisSetup(**analysis_setup_dict)
 
-        else:
-            return None
+        elif analysis_id.is_static():
+            return StaticAnalysisSetup(**analysis_setup_dict)
+
+        return None
 
     def read_mesh_setup(self) -> Optional[MeshSetup]:
         logger.info("Reading MeshSetup.")
@@ -420,6 +422,13 @@ class ProjectReader:
 
         return tables
 
+    def read_array_from_disc(self, filename: str) -> np.ndarray:
+        """
+        Use this method to read temporary array data from disc.
+        """
+        path = self.project_paths.temporary_folder_path / filename
+        return np.load(path, mmap_mode="r")
+
     def read_thumbnail(self) -> Optional[Image]:
         if not self.project_paths.thumbnail_filepath.exists():
             return None
@@ -433,6 +442,8 @@ class ProjectReader:
             return self.read_harmonic_solution(model)
         elif model.analysis_id.is_modal():
             return self.read_modal_solution(model)
+        elif model.analysis_id.is_static():
+            return self.read_static_solution(model)
         else:
             return None
 
@@ -553,6 +564,29 @@ class ProjectReader:
                     complex_natural_frequencies=file.get("complex_natural_frequencies"),
                 )
 
+    def read_static_solution(self, model: Model) -> Optional[HarmonicSolution]:
+        if not self.project_paths.static_solution_filepath.exists():
+            return None
+
+        with h5py.File(self.project_paths.static_solution_filepath, "r") as file:
+            file: h5py.File
+
+            logger.info("Reading static solution [25/100]")
+
+            displacement_dof = file.get("displacement_dof")
+            if displacement_dof is not None:
+                displacement_dof = np.array(displacement_dof)
+            
+            logger.info("Reading static solution [60/100]")
+            structural_solution = file.get("structural_solution")
+
+            logger.info("Reading static solution [95/100]")
+            return StaticSolution(
+                analysis_id=model.analysis_id,
+                structural_solution=structural_solution,
+                displacement_dof=displacement_dof,
+            )
+
     def read_assembler_and_solver(self, model: Model) -> tuple[AcousticAssembler | StructuralAssembler | None, HarmonicSolver | ModalSolver | None]:
 
         # TODO: create Solution classes, so we don't need to create pointless Assemblers and Solvers here
@@ -570,6 +604,9 @@ class ProjectReader:
             solver.solution = model.solution
         elif model.analysis_id.is_modal():
             solver = ModalSolver(assembler)
+            solver.solution = model.solution
+        elif model.analysis_id.is_static():
+            solver = StaticSolver(assembler)
             solver.solution = model.solution
         else:
             return None, None

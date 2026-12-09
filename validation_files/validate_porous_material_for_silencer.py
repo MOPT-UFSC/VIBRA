@@ -40,7 +40,7 @@ def load_external_mesh_and_solve():
     t0 = time()
     external_mesh = ExternalMeshData()
     external_mesh.read_file(mesh_path)
-    external_mesh.set_named_selections(list(named_selecion_to_tag.keys()))
+    external_mesh.set_named_selections(named_selecion_to_tag)
     external_mesh.decode_mesh_data_from_file()
 
     dt = time() - t0
@@ -139,7 +139,7 @@ def load_external_mesh_and_solve():
 
     # Define and process the assemble
     assembler = AcousticAssembler(model)
-    assembler.assemble_global_matrices_and_excitations(print_log=True)
+    assembler.process_global_matrices_data_and_excitations(print_log=True)
 
     # Define the analysis type and load setup
     harmonic_solver = HarmonicSolver(assembler)

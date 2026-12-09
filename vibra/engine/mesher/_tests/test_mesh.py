@@ -194,6 +194,8 @@ def _mean_edge_length_per_volume(mesh: Mesh) -> dict[int, float]:
 
 def _compare_mesh(mesh: Mesh, mesh_path: Path | str):
     mesh_path = Path(mesh_path)
+    mesh.map_face_elements_to_solid_elements()
+
     mappings = dict(
         face_to_solid_element=mesh.face_to_solid_element.items(),
         # line_from_element=mesh.line_from_element.items(),
