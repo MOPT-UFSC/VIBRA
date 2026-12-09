@@ -44,12 +44,6 @@ class PostprocessedData:
     max_color: float = 0
 
 
-@dataclass(kw_only=True, frozen=True)
-class FrameIndex:
-    index: int
-    total: int
-
-
 class NewResultsRenderWidget(VibraRenderWidget):
     def __init__(self):
         super().__init__()
