@@ -135,6 +135,7 @@ class GeometryActor(vtkPropAssembly):
         self.surface_mapper = vtkPolyDataMapper()
         self.surface_actor = vtkActor()
 
+        self.section_colors = vtkUnsignedCharArray()
         self.section_data = vtkPolyData()
         self.section_mapper = vtkPolyDataMapper()
         self.section_actor = vtkActor()
@@ -339,7 +340,7 @@ class GeometryActor(vtkPropAssembly):
         add_tangents.Update()
 
         data = add_tangents.GetOutput()
-        fill_array(data, "color", (255, 0, 255))
+        self.section_colors = fill_array(data, "color", (255, 0, 255))
 
         self._section_volume_ids = np.concatenate(volume_ids)
         self.section_data.ShallowCopy(data)
@@ -639,8 +640,20 @@ class GeometryActor(vtkPropAssembly):
         surfaces = set()
         for volume in volumes:
             surfaces.update(self.mesh.surfaces_from_volume.get(volume, []))
-
         self.paint_surfaces(color, surfaces)
+
+        if not self._is_cutting():
+            return
+
+        if isinstance(volumes, set):
+            volumes = list(volumes)
+
+        section_ids = self._section_volume_ids
+        section_colors = vtk_to_numpy(self.section_colors)
+        
+        mask = np.isin(section_ids, volumes)
+        section_colors[mask, :3] = color.to_rgb()
+        self.section_colors.Modified()
 
     def paint_surfaces_batched(self, color_to_surfaces: dict[Color, list[int]]):
         if self.mesh is None:
