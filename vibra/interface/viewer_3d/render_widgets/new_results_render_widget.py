@@ -276,7 +276,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         assert isinstance(self.plot_setup, PressureFieldPlotSetupFrequency)
         assert self.model is not None
 
-        postprocessor = AcousticPostprocessing(self.model)
+        postprocessor = app().project.get_acoustic_postprocessing()
         analysis_id = self.model.analysis_id
         phase = self.plot_setup.phase if (phase is None) else (phase)
         data = postprocessor.compute_acoustic_pressures_for_3d_plot_frequency(
@@ -307,7 +307,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         assert isinstance(self.plot_setup, PressureFieldPlotSetupTime)
         assert self.model is not None
 
-        postprocessor = AcousticPostprocessing(self.model)
+        postprocessor = app().project.get_acoustic_postprocessing()
 
         time_index = self.plot_setup.time_index if (time_index is None) else time_index
         data = postprocessor.compute_acoustic_pressures_for_3d_plot_time(
@@ -339,7 +339,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         assert isinstance(self.plot_setup, AllowablePulsationForScrewCompressorsPlotSetup)
         assert self.model is not None
 
-        postprocessor = AcousticPostprocessing(self.model)
+        postprocessor = app().project.get_acoustic_postprocessing()
 
         data = postprocessor.compute_allowable_pulsation_field_for_screw_compressor(
             n_div=self.plot_setup.n_div,
@@ -371,7 +371,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         assert isinstance(self.plot_setup, DisplacementFieldPlotSetupFrequency)
         assert self.model is not None
 
-        postprocessor = StructuralPostprocessing(self.model)
+        postprocessor = app().project.get_structural_postprocessing()
         analysis_id = self.model.analysis_id
 
         phase = self.plot_setup.phase if (phase is None) else phase
@@ -411,7 +411,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         assert isinstance(self.plot_setup, DisplacementFieldPlotSetupTime)
         assert self.model is not None
 
-        postprocessor = StructuralPostprocessing(self.model)
+        postprocessor = app().project.get_structural_postprocessing()
 
         time_index = self.plot_setup.time_index if (time_index is None) else time_index
         data = postprocessor.compute_displacements_for_3d_plot_time(
@@ -451,7 +451,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         assert isinstance(self.plot_setup, StressFieldPlotSetupFrequency)
         assert self.model is not None
 
-        postprocessor = StructuralPostprocessing(self.model)
+        postprocessor = app().project.get_structural_postprocessing()
         analysis_id = self.model.analysis_id
 
         phase = self.plot_setup.phase if (phase is None) else phase
@@ -513,7 +513,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         assert isinstance(self.plot_setup, StressFieldPlotSetupTime)
         assert self.model is not None
 
-        postprocessor = StructuralPostprocessing(self.model)
+        postprocessor = app().project.get_structural_postprocessing()
 
         time_index = self.plot_setup.time_index if (time_index is None) else time_index
         displacement_data = postprocessor.compute_displacements_for_3d_plot_time(
