@@ -3,9 +3,13 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from vibra import app
+from vibra.engine import AnalysisID
 from vibra.engine.model import Model
 from vibra.engine.postprocessing.acoustic_postprocessing import AcousticPostprocessing
-from vibra.engine.postprocessing.structural_postprocessing import StructuralPostprocessing
+from vibra.engine.postprocessing.structural_postprocessing import (
+    StructuralPostprocessing,
+)
 from vibra.interface.general.entity_visibility_handler import EntityVisibilityHandler
 from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
 from vibra.interface.viewer_3d.actors.results_actor import ResultsActor
@@ -21,9 +25,15 @@ from vibra.interface.viewer_3d.plot_setup import (
     StressFieldPlotSetupTime,
     StressType,
 )
-from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import VibraRenderWidget
+from vibra.interface.viewer_3d.render_widgets.model_info_text import (
+    allowable_pulsation_for_screw_compressor_info_text,
+    analysis_info_text,
+)
+from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import (
+    VibraRenderWidget,
+)
 from vibra.utils.interface_utils import SectionPlane
-from vibra.utils.time_utils import context_timer, function_timer
+from vibra.utils.time_utils import function_timer
 
 logger = logging.getLogger(__name__)
 
@@ -123,6 +133,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
 
         self.update_theme()
+        self._update_info_text()
 
         pp = self.postprocessed_data
         self.results_actor.show_results_mode()
@@ -563,3 +574,25 @@ class NewResultsRenderWidget(VibraRenderWidget):
             min_color=min_value,
             max_color=max_value,
         )
+
+    def _update_info_text(self):
+        if not app().project.is_there_a_valid_solution():
+            return
+
+        text = ""
+        analysis_id = app().project.model.analysis_id
+
+        if analysis_id == AnalysisID.NO_ANALYSIS:
+            return
+
+        match self.plot_setup:
+            case DisplacementFieldPlotSetupFrequency() | PressureFieldPlotSetupFrequency() | StressFieldPlotSetupFrequency():
+                text += analysis_info_text(self.plot_setup)
+            case AllowablePulsationForScrewCompressorsPlotSetup():
+                text += allowable_pulsation_for_screw_compressor_info_text(
+                    self.screw_compressor_allowable_pulsation_criterion,
+                    self.plot_setup.penalization_factor,
+                )
+
+        self.set_info_text(text)
+        self.update()

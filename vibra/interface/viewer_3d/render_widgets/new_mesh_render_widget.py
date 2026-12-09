@@ -10,7 +10,15 @@ from vibra.interface.general.entity_visibility_handler import EntityVisibilityHa
 from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.interface.viewer_3d.actors.mesh_actor import MeshActor
 from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
-from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import VibraRenderWidget
+from vibra.interface.viewer_3d.render_widgets.model_info_text import (
+    mesh_faces_info_text,
+    mesh_solids_info_text,
+    mesh_structural_boundary_conditions_info_text,
+    nodes_info_text,
+)
+from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import (
+    VibraRenderWidget,
+)
 from vibra.utils.interface_utils import ColorMode, SectionPlane, VisualizationFilter
 from vibra.utils.time_utils import function_timer
 
@@ -81,6 +89,7 @@ class NewMeshRenderWidget(VibraRenderWidget):
         self._update_ghost_visibility()
 
         self.update_theme()
+        self._update_info_text()
 
         self.mesh_actor.update_caches()
 
@@ -240,3 +249,13 @@ class NewMeshRenderWidget(VibraRenderWidget):
         for volume in volumes:
             if volume not in self.entity_visibility_handler._volumes_to_hide:
                 return volume
+
+    def _update_info_text(self):
+        text = ""
+        text += nodes_info_text()
+        text += mesh_faces_info_text()
+        text += mesh_solids_info_text()
+        text += mesh_structural_boundary_conditions_info_text()
+
+        self.set_info_text(text)
+        self.update()
