@@ -175,19 +175,13 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         color_to_surfaces = defaultdict(list)
         texture_to_surfaces = defaultdict(list)
 
-        for surface in mesh.all_surface_ids():
-            volumes = mesh.volumes_from_surface.get(surface, ())
-            volume = self._first_visible_volume(volumes)
+        for volume in self.entity_visibility_handler.get_visible_volumes():
+            fluid = properties._get_property("fluid", volume=volume)
+            material = properties._get_property("material", volume=volume)
+            porous = properties._get_property("porous_material_model", volume=volume)
+            surfaces: list = mesh.surfaces_from_volume.get(volume)
 
-            fluid = properties._get_property("fluid", surface=surface, volume=volume)
-            material = properties._get_property("material", surface=surface, volume=volume)
-            porous = properties._get_property("porous_material_model", surface=surface, volume=volume)
-
-            if surface in surfaces_with_perforated_plates:
-                color = color_names.WHITE
-                texture = GeometryTextures.HOLES_TEXTURE
-
-            elif porous is not None:
+            if porous is not None:
                 color = color_names.YELLOW_6
                 texture = GeometryTextures.SPONGE_TEXTURE
 
@@ -203,14 +197,14 @@ class NewGeometryRenderWidget(VibraRenderWidget):
                 color = color_names.WHITE
                 texture = GeometryTextures.CHESS_TEXTURE
 
-            color_to_surfaces[color].append(surface)
-            texture_to_surfaces[texture].append(surface)
+            color_to_surfaces[color].extend(surfaces)
+            texture_to_surfaces[texture].extend(surfaces)
 
-        for color, surfaces in color_to_surfaces.items():
-            self.geometry_actor.paint_surfaces(color, surfaces)
+        # color_to_surfaces[color_names.WHITE].extend(surfaces_with_perforated_plates)
+        texture_to_surfaces[GeometryTextures.HOLES_TEXTURE].extend(surfaces_with_perforated_plates)
 
-        for texture, surfaces in texture_to_surfaces.items():
-            self.geometry_actor.set_surfaces_texture(texture, surfaces)
+        self.geometry_actor.paint_surfaces_batched(color_to_surfaces)
+        self.geometry_actor.set_surface_texture_batched(texture_to_surfaces)
 
         self._last_updates_counter = properties.updates_counter
         self._cached_surface_colors = self.geometry_actor.get_surface_colors()

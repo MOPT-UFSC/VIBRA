@@ -7,6 +7,7 @@ import numpy as np
 import xxhash
 from molde import Color
 from scipy.linalg import svd
+from vtkmodules.numpy_interface.algorithms import where
 from vtkmodules.util.numpy_support import numpy_to_vtk, vtk_to_numpy
 from vtkmodules.vtkCommonCore import vtkDataArray, vtkFloatArray, vtkPoints, vtkUnsignedCharArray
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPlane, vtkPolyData
@@ -296,10 +297,9 @@ class GeometryActor(vtkPropAssembly):
 
         hidden_volumes = self.entity_visibility_handler.get_hidden_volumes()
         for volume, surfaces in self.mesh.surfaces_from_volume.items():
-
             if volume in hidden_volumes:
                 continue
-             
+
             mask = np.isin(faces_in_middle[:, 1], surfaces).ravel()
             volume_faces = faces_in_middle[mask, 4:]
             welded.SetPolys(create_cells(volume_faces))
@@ -524,6 +524,25 @@ class GeometryActor(vtkPropAssembly):
 
         self.set_surfaces_texture(texture, surfaces)
 
+    def set_surface_texture_batched(self, texture_to_surfaces: dict[GeometryTextures, list[int]]):
+        if not texture_to_surfaces:
+            return
+
+        uv = vtk_to_numpy(self.surface_data.GetPointData().GetTCoords())
+        u = uv[:, 0]
+        node_surface_ids = self._node_surface_ids
+
+        size = node_surface_ids.max() + 1
+        lut = np.zeros(size, dtype=np.float64)
+        lut_valid = np.zeros(size, dtype=bool)
+
+        for texture, surfaces in texture_to_surfaces.items():
+            lut[surfaces] = GeometryTextures(texture).bias()
+            lut_valid[surfaces] = True
+
+        mask = lut_valid[node_surface_ids]
+        u[mask] = u[mask] % GeometryTextures.span() + lut[node_surface_ids[mask]]
+
     def set_point_color(self, color: Color):
         vtk_to_numpy(self.point_colors)[:, :3] = color.to_rgb()
 
@@ -597,6 +616,26 @@ class GeometryActor(vtkPropAssembly):
             surfaces.update(self.mesh.surfaces_from_volume.get(volume, []))
 
         self.paint_surfaces(color, surfaces)
+
+    def paint_surfaces_batched(self, color_to_surfaces: dict[Color, list[int]]):
+        if self.mesh is None:
+            return
+
+        if not color_to_surfaces:
+            return
+
+        surface_ids = self._cell_surface_ids
+        surface_colors = vtk_to_numpy(self.surface_colors)
+
+        size = surface_ids.max() + 1
+        lut = np.ones((size, 3), dtype=np.uint8)
+        lut_valid = np.zeros(size, dtype=bool)
+
+        for color, surfaces in color_to_surfaces.items():
+            lut[surfaces] = color.to_rgb()
+            lut_valid[surfaces] = True
+
+        np.take(lut, surface_ids, axis=0, out=surface_colors[:, :3])
 
     def get_surface_colors(self) -> tuple[np.ndarray, np.ndarray]:
         surface_colors = vtk_to_numpy(self.surface_colors).copy()
