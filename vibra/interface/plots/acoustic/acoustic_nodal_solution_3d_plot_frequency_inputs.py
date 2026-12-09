@@ -118,6 +118,7 @@ class AcousticNodalSolution3dPlotFrequencyInputs(AcousticNodalSolution3dPlotFreq
         )
 
         self.animation_widget.reset_sliders()
+        self.animation_widget.stop_animation()
         rrw = app().main_window.results_render_widget
         LoadingWindow(rrw.set_plot_setup, delayed=False).run(plot_setup)
         LoadingWindow(rrw.update_plot, delayed=False).run()
