@@ -42,6 +42,7 @@ class PostprocessedData:
     domain_nodes: np.ndarray | None = None
     min_color: float = 0
     max_color: float = 0
+    symetric: bool = False
 
 
 class NewResultsRenderWidget(VibraRenderWidget):
@@ -227,10 +228,15 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
             if frame in self.frames_data:
                 continue
+
             data = self._get_postprocessed_data(frame, total_frames)
             self.frames_data[frame] = data
 
-    def _get_postprocessed_data(self, frame: int | None = None, total_frames: int | None = None):
+            if data.symetric:
+                mirrored_frame = total_frames - frame - 1
+                self.frames_data[mirrored_frame] = data
+
+    def _get_postprocessed_data(self, frame: int | None = None, total_frames: int | None = None) -> PostprocessedData:
         phase = None
         if (frame is not None) and (total_frames is not None):
             phase = frame / total_frames * 2 * np.pi
@@ -283,7 +289,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         if data is None:
             return None
 
-        color_scalars, min_value, max_value, _ = data
+        color_scalars, min_value, max_value, is_complex = data
         acoustic_nodes = self.model.domains_processor.nodes_of_domain.get("acoustic")
 
         _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
@@ -294,6 +300,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             domain_nodes=acoustic_nodes,
             min_color=min_value,
             max_color=max_value,
+            symetric=not is_complex,
         )
 
     def _postprocess_pressure_field_time_domain(self, time_index: int | None = None):
@@ -386,7 +393,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         if data is None:
             return None
 
-        displacements, color_scalars, min_value, max_value, _ = data
+        displacements, color_scalars, min_value, max_value, is_complex = data
         structural_nodes = self.model.domains_processor.nodes_of_domain.get("structural")
 
         deformed_coords = self.model.mesh.nodal_coordinates[:, 1:].copy()
@@ -404,6 +411,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             domain_nodes=structural_nodes,
             min_color=min_value,
             max_color=max_value,
+            symetric=not is_complex,
         )
 
     def _postprocess_displacement_field_time_domain(self, time_index: int | None = None):
@@ -492,7 +500,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         if stress_data is None:
             return None
 
-        color_scalars, min_value, max_value, _ = stress_data
+        color_scalars, min_value, max_value, is_complex = stress_data
         structural_nodes = self.model.domains_processor.nodes_of_domain.get("structural")
 
         deformed_coords = self.model.mesh.nodal_coordinates[:, 1:].copy()
@@ -510,6 +518,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             domain_nodes=structural_nodes,
             min_color=min_value,
             max_color=max_value,
+            symetric=not is_complex,
         )
 
     def _postprocess_stress_field_time_domain(self, time_index: int | None = None):
