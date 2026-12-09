@@ -129,7 +129,7 @@ class AllowablePulsations3DPlotForScrewCompressorInputs(AllowablePulsations3dPlo
 
     def penalize_allowable_pulsation_callback(self):
         curent_render_widget = app().main_window.get_current_render_widget()
-        results_render_widget = app().main_window.results_widget
+        results_render_widget = app().main_window.results_render_widget
 
         if curent_render_widget == results_render_widget:
             self.plot_data_callback()

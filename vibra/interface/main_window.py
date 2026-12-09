@@ -106,9 +106,7 @@ class MainWindow(MainWindow_UI):
         self.create_status_bar()
 
         self.clear_render_widgets_stack()
-        # self.render_widgets_stack.addWidget(self.geometry_widget)
-        # self.render_widgets_stack.addWidget(self.mesh_widget)
-        # self.render_widgets_stack.addWidget(self.results_widget)
+
         self.render_widgets_stack.addWidget(self.welcome_widget)
         self.render_widgets_stack.addWidget(self.geometry_render_widget)
         self.render_widgets_stack.addWidget(self.mesh_render_widget)
@@ -283,8 +281,6 @@ class MainWindow(MainWindow_UI):
             type=Qt.ConnectionType.QueuedConnection,
         )
 
-        self.geometry_widget = GeometryRenderWidget()
-        self.mesh_widget = MeshRenderWidget()
         self.results_widget = ResultsRenderWidget()
 
         self.geometry_render_widget = NewGeometryRenderWidget()
@@ -459,7 +455,7 @@ class MainWindow(MainWindow_UI):
         self.stacked_setup.setCurrentWidget(self.results_viewer_widget)
         self.results_viewer_widget.hide_bottom_widget()
         self.results_viewer_widget.results_viewer_items.clear_last_item()
-        self.render_widgets_stack.setCurrentWidget(self.geometry_widget)
+        self.render_widgets_stack.setCurrentWidget(self.geometry_render_widget)
 
         self.action_results_workspace.setEnabled(True)
         self.action_results_workspace.setChecked(True)
@@ -472,7 +468,7 @@ class MainWindow(MainWindow_UI):
         self.view_toolbar.enable_selection_tool()
 
     def show_mesh_render_widget(self):
-        self.render_widgets_stack.setCurrentWidget(self.mesh_widget)
+        self.render_widgets_stack.setCurrentWidget(self.mesh_render_widget)
         self.view_toolbar.enable_selection_tool()
 
     def show_results_render_widget(self):
@@ -655,9 +651,6 @@ class MainWindow(MainWindow_UI):
         self.render_widgets_stack.setCurrentWidget(self.welcome_widget)
 
         self.selection.clear_selection()
-        self.geometry_widget.remove_all_actors()
-        self.mesh_widget.remove_all_actors()
-        self.results_widget.remove_all_actors()
 
         app().project.reset_variables()
         app().project.clear_working_directory()

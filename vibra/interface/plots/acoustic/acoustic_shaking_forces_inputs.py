@@ -173,7 +173,7 @@ class AcousticShakingForcesInputs(AcousticShakingForcesInputs_UI):
         self.join_model_data()
 
         show_normals = (self.comboBox_element_normals.currentText() == "Show")
-        app().main_window.results_widget.visualization_filter.element_normal_symbols = show_normals
+        app().main_window.results_render_widget.visualization_filter.element_normal_symbols = show_normals
         if show_normals:
             app().main_window.update_plots()
 

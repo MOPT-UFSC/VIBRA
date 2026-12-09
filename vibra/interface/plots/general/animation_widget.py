@@ -1,4 +1,3 @@
-from vibra.utils.interface_utils import block_signals
 import numpy as np
 from molde.render_widgets.animated_render_widget import AnimatedRenderWidget
 from PySide6.QtCore import QSize, Qt, QTimer
@@ -24,6 +23,7 @@ from vibra.interface.viewer_3d.plot_setup import (
     StressFieldPlotSetupFrequency,
     StressFieldPlotSetupTime,
 )
+from vibra.utils.interface_utils import block_signals
 
 
 class AnimationWidget(AnimationWidget_UI):
@@ -202,8 +202,8 @@ class AnimationWidget(AnimationWidget_UI):
 
     def frames_value_changed(self):
         self.update_phase_slider_steps()
-        app().main_window.results_widget.stop_animation()
-        app().main_window.results_widget.clear_cache()
+        self.stop_animation()
+        app().main_window.results_render_widget.clear_cache()
 
     def phase_slider_moved_callback(self):
         self.update_degree_label()
@@ -261,7 +261,6 @@ class AnimationWidget(AnimationWidget_UI):
         rrw = app().main_window.results_render_widget
         LoadingWindow(rrw.set_plot_setup, delayed=False).run(plot_setup)
         LoadingWindow(rrw.update_plot, delayed=False).run()
-        # app().main_window.results_widget.update_color_and_deformation(clear_cache=clear_cache)
 
     def reset_sliders(self, plot_setup: None | PlotSetup = None):
         # block the slider signal to avoid multiple render updates
@@ -286,6 +285,7 @@ class AnimationWidget(AnimationWidget_UI):
             return
 
         if (self.current_render_widget is not None) and self.current_render_widget.playing_animation:
+            self.animating = False
             self.current_render_widget.stop_animation()
 
     def process_animation(self, button_pressed: bool):
@@ -303,6 +303,7 @@ class AnimationWidget(AnimationWidget_UI):
             self.update_animate_button_icons()
 
         self._current_frame = 0
+        self.animating = True
         self.animation_timer.start()
 
     def stop_animation(self):
@@ -310,6 +311,7 @@ class AnimationWidget(AnimationWidget_UI):
             self.pushButton_animate.setChecked(False)
             self.update_animate_button_icons()
 
+        self.animating = False
         self.animation_timer.stop()
 
     def animation_timer_callback(self):
@@ -383,4 +385,4 @@ class AnimationWidget(AnimationWidget_UI):
     def animation_loop_callback(self):
         is_clicked = self.pushButton_animation_loop.isChecked()
         self.spinBox_cycles.setDisabled(is_clicked)
-        app().main_window.results_widget.stop_animation()
+        self.stop_animation()
