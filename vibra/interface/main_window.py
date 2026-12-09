@@ -497,6 +497,10 @@ class MainWindow(MainWindow_UI):
         self.mesh_render_widget.set_model(model)
         self.results_render_widget.set_model(model)
 
+        self.geometry_render_widget.set_project(app().project)
+        self.mesh_render_widget.set_project(app().project)
+        self.results_render_widget.set_project(app().project)
+
         self.geometry_render_widget.set_selection_handler(self.selection)
         self.mesh_render_widget.set_selection_handler(self.selection)
         self.results_render_widget.set_selection_handler(self.selection)

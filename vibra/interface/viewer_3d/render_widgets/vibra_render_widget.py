@@ -8,6 +8,7 @@ from vtkmodules.vtkRenderingCore import vtkCamera
 
 from vibra import LOGO_DIR
 from vibra.engine.model import Model
+from vibra.engine.project import Project
 from vibra.interface.general.entity_visibility_handler import EntityVisibilityHandler
 from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.interface.user_preferences import UserPreferences
@@ -17,6 +18,7 @@ from vibra.utils.interface_utils import SectionPlane, VisualizationFilter
 
 class VibraRenderWidget(CommonRenderWidget):
     model: Model | None
+    project: Project | None
     section_plane: SectionPlane | None
     user_preferences: UserPreferences
     visualization_filter: VisualizationFilter
@@ -43,7 +45,6 @@ class VibraRenderWidget(CommonRenderWidget):
 
     def update_plot(self):
         self.update_logo()
-        pass
 
     def update_visualization(self):
         pass
@@ -66,6 +67,9 @@ class VibraRenderWidget(CommonRenderWidget):
 
     def set_model(self, model: Model | None):
         self.model = model
+
+    def set_project(self, project: Project | None):
+        self.project = project
 
     def set_section_plane(self, section_plane: SectionPlane | None):
         self.section_plane = section_plane
