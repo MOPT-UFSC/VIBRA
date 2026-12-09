@@ -51,6 +51,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         self.postprocessed_data = PostprocessedData()
         self.frames_data: dict[int, PostprocessedData] = {}
+        self._interrupt_cache = False
         self.plot_setup: PlotSetup = NoPlotSetup()
         self.user_min_color = None
         self.user_max_color = None
@@ -222,8 +223,14 @@ class NewResultsRenderWidget(VibraRenderWidget):
     def clear_cache(self):
         self.frames_data.clear()
 
-    def cache_frames(self, total_frames: int):
+    def cache_frames(self, total_frames: int) -> bool:
         for frame in range(total_frames):
+            if self._interrupt_cache:
+                self.clear_cache()
+                self._interrupt_cache = False
+
+                return False
+
             logger.info(f"Caching frame [{frame + 1}/{total_frames}]")
 
             if frame in self.frames_data:
@@ -235,6 +242,11 @@ class NewResultsRenderWidget(VibraRenderWidget):
             if data.symetric:
                 mirrored_frame = total_frames - frame - 1
                 self.frames_data[mirrored_frame] = data
+
+        return True
+
+    def stop_animation_caching(self):
+        self._interrupt_cache = True
 
     def _get_postprocessed_data(self, frame: int | None = None, total_frames: int | None = None) -> PostprocessedData:
         phase = None
