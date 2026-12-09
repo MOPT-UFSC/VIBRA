@@ -192,12 +192,13 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             return
 
         properties = self.model.properties
-        if (self._last_updates_counter == properties.updates_counter) and (self._cached_surface_colors is not None):
-            self.geometry_actor.apply_surface_colors(self._cached_surface_colors)
-            return
+        # if (self._last_updates_counter == properties.updates_counter) and (self._cached_surface_colors is not None):
+        #     self.geometry_actor.apply_surface_colors(self._cached_surface_colors)
+        #     return
 
         surfaces_with_perforated_plates = self._surfaces_with_perforated_plate()
         color_to_surfaces = defaultdict(list)
+        color_to_volumes = defaultdict(list)
         texture_to_surfaces = defaultdict(list)
 
         for volume in self.entity_visibility_handler.get_visible_volumes():
@@ -222,13 +223,17 @@ class NewGeometryRenderWidget(VibraRenderWidget):
                 color = color_names.WHITE
                 texture = GeometryTextures.CHESS_TEXTURE
 
+            color_to_volumes[color].append(volume)
             color_to_surfaces[color].extend(surfaces)
             texture_to_surfaces[texture].extend(surfaces)
 
         # color_to_surfaces[color_names.WHITE].extend(surfaces_with_perforated_plates)
         texture_to_surfaces[GeometryTextures.HOLES_TEXTURE].extend(surfaces_with_perforated_plates)
 
-        self.geometry_actor.paint_surfaces_batched(color_to_surfaces)
+        for color, volumes in color_to_volumes.items():
+            self.geometry_actor.paint_volumes(color, volumes)
+
+        # self.geometry_actor.paint_surfaces_batched(color_to_surfaces)
         self.geometry_actor.set_surface_texture_batched(texture_to_surfaces)
 
         self._last_updates_counter = properties.updates_counter
