@@ -13,6 +13,7 @@ from vtkmodules.vtkCommonCore import vtkDataArray, vtkFloatArray, vtkPoints, vtk
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPlane, vtkPolyData
 from vtkmodules.vtkFiltersCore import vtkAppendPolyData, vtkCutter, vtkPolyDataNormals, vtkPolyDataTangents
 from vtkmodules.vtkFiltersGeneral import vtkContourTriangulator
+from vtkmodules.vtkFiltersTexture import vtkTextureMapToPlane
 from vtkmodules.vtkRenderingCore import vtkActor, vtkAreaPicker, vtkHardwarePicker, vtkPolyDataMapper, vtkPropAssembly, vtkRenderer
 
 from vibra import TEXTURE_DIR
@@ -23,7 +24,7 @@ from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.utils.interface_utils import SectionPlane
 from vibra.utils.math_functions import inside_plane
 from vibra.utils.time_utils import function_timer
-from vibra.utils.vtk_utils import create_cells, linearize_1d_cells, read_texture, triangulate_2d_cells
+from vibra.utils.vtk_utils import create_cells, fill_array, linearize_1d_cells, read_texture, triangulate_2d_cells
 
 
 class GeometryTextures(IntEnum):
@@ -121,35 +122,31 @@ class GeometryActor(vtkPropAssembly):
         self.point_colors = vtkUnsignedCharArray()
         self.point_data = vtkPolyData()
         self.point_mapper = vtkPolyDataMapper()
-        self.point_mapper.StaticOn()
         self.point_mapper.SetResolveCoincidentTopologyToShiftZBuffer()
         self.point_actor = vtkActor()
 
         self.line_colors = vtkUnsignedCharArray()
         self.line_data = vtkPolyData()
         self.line_mapper = vtkPolyDataMapper()
-        self.line_mapper.StaticOn()
         self.line_actor = vtkActor()
 
         self.surface_colors = vtkUnsignedCharArray()
         self.surface_data = vtkPolyData()
         self.surface_mapper = vtkPolyDataMapper()
-        self.surface_mapper.StaticOn()
         self.surface_actor = vtkActor()
 
         self.section_data = vtkPolyData()
         self.section_mapper = vtkPolyDataMapper()
-        self.section_mapper.StaticOn()
         self.section_actor = vtkActor()
 
         self.ghost_mapper = vtkPolyDataMapper()
-        self.ghost_mapper.StaticOn()
         self.ghost_actor = vtkActor()
 
         self._point_ids = np.array([], dtype=int)
         self._line_ids = np.array([], dtype=int)
         self._node_surface_ids = np.array([], dtype=int)
         self._cell_surface_ids = np.array([], dtype=int)
+        self._section_volume_ids = np.array([], dtype=int)
 
         self.diffuse_texture = read_texture(TEXTURE_DIR / "diffuse.png")
         self.normal_texture = read_texture(TEXTURE_DIR / "normals.png")
@@ -162,6 +159,7 @@ class GeometryActor(vtkPropAssembly):
         self.point_colors.SetNumberOfComponents(4)
         self.point_data.SetPoints(self.points)
         self.point_data.GetCellData().SetScalars(self.point_colors)
+        self.point_mapper.StaticOn()
         self.point_mapper.SetInputData(self.point_data)
         self.point_actor.SetMapper(self.point_mapper)
         self.point_actor.GetProperty().SetPointSize(15)
@@ -173,6 +171,7 @@ class GeometryActor(vtkPropAssembly):
         self.line_colors.SetNumberOfComponents(4)
         self.line_data.SetPoints(self.points)
         self.line_data.GetCellData().SetScalars(self.line_colors)
+        self.line_mapper.StaticOn()
         self.line_mapper.SetInputData(self.line_data)
         self.line_mapper.SetResolveCoincidentTopologyToShiftZBuffer()
         self.line_actor.SetMapper(self.line_mapper)
@@ -187,6 +186,7 @@ class GeometryActor(vtkPropAssembly):
         self.surface_data.SetPoints(self.points)
         self.surface_data.GetCellData().SetScalars(self.surface_colors)
         self.surface_data.GetPointData().SetTCoords(self.texture_coords)
+        self.surface_mapper.StaticOn()
         self.surface_mapper.SetInputData(self.surface_data)
         self.surface_actor.SetMapper(self.surface_mapper)
         self.surface_actor.SetTexture(self.diffuse_texture)
@@ -197,11 +197,15 @@ class GeometryActor(vtkPropAssembly):
         self.surface_actor.SetForceOpaque(True)
         self.AddPart(self.surface_actor)
 
+        self.section_mapper.StaticOn()
         self.section_mapper.SetInputData(self.section_data)
+        self.section_mapper.ScalarVisibilityOn()
+        self.section_mapper.SetScalarModeToUseCellData()
         self.section_actor.SetMapper(self.section_mapper)
         self.section_actor.GetProperty().SetLineWidth(5)
         self.AddPart(self.section_actor)
 
+        self.ghost_mapper.StaticOn()
         self.ghost_mapper.SetInputData(self.surface_data)
         self.ghost_actor.SetMapper(self.ghost_mapper)
         self.ghost_actor.GetProperty().SetOpacity(0.05)
@@ -295,10 +299,12 @@ class GeometryActor(vtkPropAssembly):
         welded = vtkPolyData()
         welded.SetPoints(self.points)
 
-        hidden_volumes = self.entity_visibility_handler.get_hidden_volumes()
+        volume_ids: list[int] = []
+
+        # hidden_volumes = self.entity_visibility_handler.get_hidden_volumes()
         for volume, surfaces in self.mesh.surfaces_from_volume.items():
-            if volume in hidden_volumes:
-                continue
+            # if volume in hidden_volumes:
+            #     continue
 
             mask = np.isin(faces_in_middle[:, 1], surfaces).ravel()
             volume_faces = faces_in_middle[mask, 4:]
@@ -314,11 +320,30 @@ class GeometryActor(vtkPropAssembly):
             triangulator.Update()
 
             data: vtkPolyData = triangulator.GetOutput()
+            volume_ids.append(np.full(data.GetNumberOfCells(), volume))
             merged.AddInputData(data)
 
         merged.Update()
 
-        self.section_data.ShallowCopy(merged.GetOutput())
+        add_tcoords = vtkTextureMapToPlane()
+        add_tcoords.SetInputData(merged.GetOutput())
+        add_tcoords.Update()
+
+        add_normals = vtkPolyDataNormals()
+        add_normals.SplittingOff()
+        add_normals.SetInputData(add_tcoords.GetOutput())
+        add_normals.Update()
+
+        add_tangents = vtkPolyDataTangents()
+        add_tangents.SetInputData(add_normals.GetOutput())
+        add_tangents.Update()
+
+        data = add_tangents.GetOutput()
+        fill_array(data, "color", (255, 0, 255))
+
+        self._section_volume_ids = np.concatenate(volume_ids)
+        self.section_data.ShallowCopy(data)
+        self.section_data.GetCellData().SetActiveScalars("color")
         self.section_data.Modified()
 
     def update_caches(self):
