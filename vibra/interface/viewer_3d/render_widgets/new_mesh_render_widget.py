@@ -160,34 +160,23 @@ class NewMeshRenderWidget(VibraRenderWidget):
             return
 
         properties = self.model.properties
-        color_to_surfaces = defaultdict(list)
         color_to_volumes = defaultdict(list)
 
-        for surface in mesh.all_surface_ids():
-            volumes = mesh.volumes_from_surface.get(surface, ())
-            volume = self._first_visible_volume(volumes)
-
-            fluid = properties._get_property("fluid", surface=surface, volume=volume)
-            material = properties._get_property("material", surface=surface, volume=volume)
-            porous = properties._get_property("porous_material_model", surface=surface, volume=volume)
+        for volume in self.entity_visibility_handler.get_visible_volumes():
+            fluid = properties._get_property("fluid", volume=volume)
+            material = properties._get_property("material", volume=volume)
+            porous = properties._get_property("porous_material_model", volume=volume)
 
             if porous is not None:
                 color = color_names.YELLOW_6
-
             elif material is not None:
                 color = Color(*material.color)
-
             elif fluid is not None:
                 color = Color(*fluid.color)
-
             else:
                 color = color_names.WHITE
 
-            color_to_surfaces[color].append(surface)
             color_to_volumes[color].append(volume)
-
-        for color, surfaces in color_to_surfaces.items():
-            self.mesh_actor.paint_surfaces(color, surfaces)
 
         for color, volumes in color_to_volumes.items():
             self.mesh_actor.paint_volumes(color, volumes)
