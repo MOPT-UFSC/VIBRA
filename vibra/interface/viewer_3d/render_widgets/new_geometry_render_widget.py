@@ -5,14 +5,38 @@ from molde.colors import Color, color_names
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
+from vibra import app
 from vibra.engine.model import Model
 from vibra.interface.general.entity_visibility_handler import EntityVisibilityHandler
 from vibra.interface.general.selection_handler import SelectionHandler
-from vibra.interface.viewer_3d.actors.geometry_actor import GeometryActor, GeometryTextures
+from vibra.interface.viewer_3d.actors.geometry_actor import (
+    GeometryActor,
+    GeometryTextures,
+)
 from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
 from vibra.interface.viewer_3d.actors.symbols_actor_acoustic import SymbolsActorAcoustic
-from vibra.interface.viewer_3d.actors.symbols_actor_structural import SymbolsActorStructural
-from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import VibraRenderWidget
+from vibra.interface.viewer_3d.actors.symbols_actor_structural import (
+    SymbolsActorStructural,
+)
+from vibra.interface.viewer_3d.render_widgets.model_info_text import (
+    acoustic_boundary_conditions_info_text,
+    faces_info_text,
+    fluid_info_text,
+    lines_info_text,
+    mass_source_info_text,
+    material_info_text,
+    perforated_plate_info_text,
+    points_info_text,
+    porous_material_info_text,
+    proportional_damping_info_text,
+    structural_additional_info_text,
+    structural_boundary_conditions_info_text,
+    viscous_thermal_info_text,
+    volumes_info_text,
+)
+from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import (
+    VibraRenderWidget,
+)
 from vibra.utils.interface_utils import ColorMode, SectionPlane
 from vibra.utils.time_utils import function_timer
 
@@ -97,6 +121,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self._update_ghost_visibility()
 
         self.update_theme()
+        self._update_info_text()
 
         self.geometry_actor.update_caches()
 
@@ -270,3 +295,44 @@ class NewGeometryRenderWidget(VibraRenderWidget):
                 surfaces_with_perforated_plates.add(complementary_surface)
 
         return surfaces_with_perforated_plates
+
+    def _update_info_text(self):
+        _, physical_domain = self.get_analysis_type_and_physical_domain()
+
+        text = ""
+        text += points_info_text()
+        text += lines_info_text()
+        text += faces_info_text()
+        text += volumes_info_text()
+
+        if physical_domain in ["structural", "coupled"]:
+            text += material_info_text()
+            text += structural_boundary_conditions_info_text()
+            text += structural_additional_info_text()
+
+        if physical_domain in ["acoustic", "coupled"]:
+            text += fluid_info_text()
+            text += proportional_damping_info_text()
+            text += porous_material_info_text()
+            text += viscous_thermal_info_text()
+            text += perforated_plate_info_text()
+            text += acoustic_boundary_conditions_info_text()
+            text += mass_source_info_text()
+
+        self.set_info_text(text)
+        self.update()
+        
+
+    def get_analysis_type_and_physical_domain(self):
+        try:
+            analysis_toolbar = app().main_window.analysis_toolbar
+            analysis_type = analysis_toolbar.combo_box_analysis_type.currentText()
+            physical_domain = analysis_toolbar.combo_box_physical_domain.currentText()
+        except Exception:
+            analysis_type = app().project.get_analysis_type()
+            physical_domain = app().project.get_physical_domain()
+
+        analysis_type = analysis_type.lower()
+        physical_domain = physical_domain.lower()
+
+        return analysis_type, physical_domain
