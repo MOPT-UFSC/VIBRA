@@ -210,7 +210,7 @@ class GeometryActor(vtkPropAssembly):
         self.ghost_mapper.SetRelativeCoincidentTopologyPolygonOffsetParameters(1.1, 0)
         self.ghost_mapper.SetInputData(self.surface_data)
         self.ghost_actor.SetMapper(self.ghost_mapper)
-        self.ghost_actor.GetProperty().SetOpacity(0.05)
+        self.ghost_actor.GetProperty().SetOpacity(0.03)
         self.ghost_actor.GetProperty().LightingOff()
         self.ghost_actor.PickableOff()
         self.ghost_mapper.ScalarVisibilityOff()
