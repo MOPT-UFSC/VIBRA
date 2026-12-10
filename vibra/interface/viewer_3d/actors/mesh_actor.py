@@ -129,7 +129,6 @@ class MeshActor(vtkPropAssembly):
         self.node_colors = vtkUnsignedCharArray()
         self.node_data = vtkPolyData()
         self.node_mapper = vtkPolyDataMapper()
-        self.node_mapper.SetResolveCoincidentTopologyToShiftZBuffer()
         self.node_actor = vtkActor()
         self._node_ids = np.array([], dtype=int)
 

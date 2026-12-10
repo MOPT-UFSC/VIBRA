@@ -122,7 +122,6 @@ class GeometryActor(vtkPropAssembly):
         self.point_colors = vtkUnsignedCharArray()
         self.point_data = vtkPolyData()
         self.point_mapper = vtkPolyDataMapper()
-        self.point_mapper.SetResolveCoincidentTopologyToShiftZBuffer()
         self.point_actor = vtkActor()
 
         self.line_colors = vtkUnsignedCharArray()
@@ -174,7 +173,6 @@ class GeometryActor(vtkPropAssembly):
         self.line_data.GetCellData().SetScalars(self.line_colors)
         self.line_mapper.StaticOn()
         self.line_mapper.SetInputData(self.line_data)
-        self.line_mapper.SetResolveCoincidentTopologyToShiftZBuffer()
         self.line_actor.SetMapper(self.line_mapper)
         self.line_actor.GetProperty().SetRepresentationToWireframe()
         self.line_actor.GetProperty().RenderLinesAsTubesOn()
