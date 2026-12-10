@@ -1,4 +1,3 @@
-from vibra.utils.interface_utils import block_signals
 import numpy as np
 from molde.render_widgets.animated_render_widget import AnimatedRenderWidget
 from PySide6.QtCore import QSize, Qt, QTimer
@@ -6,7 +5,6 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QLabel, QPushButton, QSpinBox
 
 from vibra import app
-from vibra.engine.analysis_info import PhysicalDomain
 from vibra.extensions import SUPPORTED_ANIMATION_EXTENSIONS, SUPPORTED_VIDEO_EXTENSIONS
 from vibra.interface import error_title
 from vibra.interface.formatters.icons import Icon
@@ -24,6 +22,7 @@ from vibra.interface.viewer_3d.plot_setup import (
     StressFieldPlotSetupFrequency,
     StressFieldPlotSetupTime,
 )
+from vibra.utils.interface_utils import block_signals
 
 
 class AnimationWidget(AnimationWidget_UI):
@@ -296,7 +295,14 @@ class AnimationWidget(AnimationWidget_UI):
             self.stop_animation()
 
     def start_animation(self):
-        LoadingWindow(app().main_window.results_render_widget.cache_frames).run(self.frames)
+        finished = LoadingWindow(
+            app().main_window.results_render_widget.cache_frames,
+            app().main_window.results_render_widget.stop_animation_caching
+        ).run(self.frames)
+
+        if not finished:
+            self.stop_animation()
+            return
 
         with block_signals(self.pushButton_animate):
             self.pushButton_animate.setChecked(True)

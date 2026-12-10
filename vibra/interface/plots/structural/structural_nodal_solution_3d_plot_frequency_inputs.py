@@ -141,6 +141,7 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
         )
 
         rrw = app().main_window.results_render_widget
+        self.animation_widget.stop_animation()
         LoadingWindow(rrw.set_plot_setup, delayed=False).run(plot_setup)
         LoadingWindow(rrw.update_plot, delayed=False).run()
 

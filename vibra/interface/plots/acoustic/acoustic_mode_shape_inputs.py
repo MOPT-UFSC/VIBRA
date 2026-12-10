@@ -127,6 +127,7 @@ class AcousticModeShapeInputs(AcousticModeShapeInputs_UI):
         )
 
         rrw = app().main_window.results_render_widget
+        self.animation_widget.stop_animation()
         LoadingWindow(rrw.set_plot_setup).run(plot_setup)
         LoadingWindow(rrw.update_plot).run()
 
