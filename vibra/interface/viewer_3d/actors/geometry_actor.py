@@ -383,6 +383,11 @@ class GeometryActor(vtkPropAssembly):
         selection = SelectionHandler(self.model)
 
         match self.hardware_picker.GetActor():
+            case self.section_actor:
+                ids = self._section_volume_ids
+                if 0 <= cell_id < len(ids):
+                    selection.set_geometry_selection(volumes={ids[cell_id]})
+
             case self.surface_actor:
                 ids = self._cell_surface_ids
                 if 0 <= cell_id < len(ids):

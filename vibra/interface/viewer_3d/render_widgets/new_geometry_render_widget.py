@@ -260,7 +260,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         select_volume = any([self._is_double_click, shift_pressed, self.selection_handler.volume_selection_mode])
         if select_volume:
             selection.geometry_surfaces.clear()
-        else:
+        elif selection.geometry_surfaces:
             selection.geometry_volumes.clear()
 
         self.selection_handler.update_from(
