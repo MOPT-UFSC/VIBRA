@@ -538,11 +538,13 @@ class MainWindow(MainWindow_UI):
         # self.mesh_render_widget.update_visualization()
 
     def update_symbols(self):
-        self.model_setup_widget.model_setup_items.update_items_appearance()
-        for i in range(self.render_widgets_stack.count()):
-            widget = self.render_widgets_stack.widget(i)
-            if hasattr(widget, "update_symbols"):
-                widget.update_symbols()
+        self.update_plots()
+        
+        # self.model_setup_widget.model_setup_items.update_items_appearance()
+        # for i in range(self.render_widgets_stack.count()):
+        #     widget = self.render_widgets_stack.widget(i)
+        #     if hasattr(widget, "update_symbols"):
+        #         widget.update_symbols()
 
     def update_info_text(self):
         for i in range(self.render_widgets_stack.count()):
