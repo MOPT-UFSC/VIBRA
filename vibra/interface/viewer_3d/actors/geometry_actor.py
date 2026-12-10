@@ -205,6 +205,8 @@ class GeometryActor(vtkPropAssembly):
         self.AddPart(self.section_actor)
 
         self.ghost_mapper.StaticOn()
+        self.ghost_mapper.SetResolveCoincidentTopologyToPolygonOffset()
+        self.ghost_mapper.SetRelativeCoincidentTopologyPolygonOffsetParameters(1.1, 0)
         self.ghost_mapper.SetInputData(self.surface_data)
         self.ghost_actor.SetMapper(self.ghost_mapper)
         self.ghost_actor.GetProperty().SetOpacity(0.05)
