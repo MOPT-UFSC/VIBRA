@@ -512,7 +512,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         if stress_data is None:
             return None
 
-        color_scalars, min_value, max_value, is_complex = stress_data
+        color_scalars, min_value, max_value, _ = stress_data
         structural_nodes = self.model.domains_processor.nodes_of_domain.get("structural")
 
         deformed_coords = self.model.mesh.nodal_coordinates[:, 1:].copy()
@@ -530,7 +530,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             domain_nodes=structural_nodes,
             min_color=min_value,
             max_color=max_value,
-            symetric=not is_complex,
+            symetric=False,
         )
 
     def _postprocess_stress_field_time_domain(self, time_index: int | None = None):
