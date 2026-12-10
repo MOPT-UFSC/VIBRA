@@ -591,8 +591,6 @@ class MainWindow(MainWindow_UI):
         nodal_normals = self.results_render_widget.visualization_filter.nodal_normal_symbols
         element_normals = self.results_render_widget.visualization_filter.element_normal_symbols
         if nodal_normals or element_normals:
-            self.results_render_widget.visualization_filter.nodal_normal_symbols = False
-            self.results_render_widget.visualization_filter.element_normal_symbols = False
             self.update_plots()
 
     def action_mesh_workspace_callback(self):
@@ -636,6 +634,11 @@ class MainWindow(MainWindow_UI):
         self.analysis_toolbar.update_analysis_combo_boxes()
 
         self.reload_visualization_filter()
+
+        nodal_normals = self.results_render_widget.visualization_filter.nodal_normal_symbols
+        element_normals = self.results_render_widget.visualization_filter.element_normal_symbols
+        if nodal_normals or element_normals:
+            self.update_plots()
 
     def action_new_project_callback(self):
         self.new_project_dialog()

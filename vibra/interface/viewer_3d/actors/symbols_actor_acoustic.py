@@ -66,8 +66,9 @@ class SymbolsActorAcoustic(SymbolsActor):
         self._last_updates_counter = self.model.properties.updates_counter
         self.clear_symbols()
 
-        self._build_nodal_normals()
-        self._build_element_normals()
+        if app().main_window.action_results_workspace.isChecked():
+            self._build_nodal_normals()
+            self._build_element_normals()
 
         point_properties = self.model.properties.point_properties
         for property_name, point_id in point_properties:
