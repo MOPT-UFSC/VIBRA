@@ -35,7 +35,7 @@ class StructuralStress3dPlotStaticInputs(StructuralStress3dPlotStaticInputs_UI):
         app().main_window.view_toolbar.disable_selection_tool()
 
         if self.is_stress_data_computed:
-            render_widget = app().main_window.results_widget
+            render_widget = app().main_window.results_render_widget
             app().main_window.render_widgets_stack.setCurrentWidget(render_widget)
 
     @property
@@ -163,10 +163,10 @@ class StructuralStress3dPlotStaticInputs(StructuralStress3dPlotStaticInputs_UI):
         )
 
         self.animation_widget.reset_sliders()
-        LoadingWindow(app().main_window.results_widget.update_plot).run(
-            reset_camera=False,
-            plot_setup=plot_setup,
-        )
+        rrw = app().main_window.results_render_widget
+        self.animation_widget.stop_animation()
+        LoadingWindow(rrw.set_plot_setup).run(plot_setup)
+        LoadingWindow(rrw.update_plot).run()
 
         self.showEvent()
 

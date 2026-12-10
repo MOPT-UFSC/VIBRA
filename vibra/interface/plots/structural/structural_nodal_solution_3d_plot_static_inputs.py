@@ -26,7 +26,7 @@ class StructuralNodalSolution3dPlotStaticInputs(StructuralNodalSolution3dPlotSta
     def showEvent(self, event):
         super().showEvent(event)
 
-        render_widget = app().main_window.results_widget
+        render_widget = app().main_window.results_render_widget
         app().main_window.render_widgets_stack.setCurrentWidget(render_widget)
         app().main_window.render_widget_changed.emit()
         app().main_window.view_toolbar.disable_selection_tool()
@@ -117,10 +117,10 @@ class StructuralNodalSolution3dPlotStaticInputs(StructuralNodalSolution3dPlotSta
             unit_factor=self.get_unit_factor()
         )
 
-        LoadingWindow(app().main_window.results_widget.update_plot, delayed=False).run(
-            reset_camera=False,
-            plot_setup=plot_setup,
-        )
+        rrw = app().main_window.results_render_widget
+        self.animation_widget.stop_animation()
+        LoadingWindow(rrw.set_plot_setup).run(plot_setup)
+        LoadingWindow(rrw.update_plot).run()
 
     def configure_results_display_widget(self):
         self.results_display_widget.configure_widget()
