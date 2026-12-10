@@ -302,10 +302,10 @@ class GeometryActor(vtkPropAssembly):
 
         volume_ids: list[int] = []
 
-        # hidden_volumes = self.entity_visibility_handler.get_hidden_volumes()
+        hidden_volumes = self.entity_visibility_handler.get_hidden_volumes()
         for volume, surfaces in self.mesh.surfaces_from_volume.items():
-            # if volume in hidden_volumes:
-            #     continue
+            if volume in hidden_volumes:
+                continue
 
             mask = np.isin(faces_in_middle[:, 1], surfaces).ravel()
             volume_faces = faces_in_middle[mask, 4:]
