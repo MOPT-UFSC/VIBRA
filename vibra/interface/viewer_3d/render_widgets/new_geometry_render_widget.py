@@ -172,10 +172,11 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             )
 
         if (self.entity_visibility_handler is not None) and self.entity_visibility_handler.has_hidden_entity():
-            self.geometry_actor.hide_surfaces()
-            self.geometry_actor.show_surfaces(list(self.entity_visibility_handler.get_visible_surfaces()))
+            self.geometry_actor.hide_volumes()
+            self.geometry_actor.show_volumes(list(self.entity_visibility_handler.get_visible_volumes()))
+            self.geometry_actor.hide_surfaces(list(self.entity_visibility_handler.get_hidden_surfaces()))
         else:
-            self.geometry_actor.show_surfaces()
+            self.geometry_actor.show_volumes()
 
         if (self.section_plane is not None) and (self.section_plane.mode == SectionPlane.SectionMode.CUTTING) and (self.section_plane.only_section):
             self.geometry_actor.set_surfaces_visibility(False)

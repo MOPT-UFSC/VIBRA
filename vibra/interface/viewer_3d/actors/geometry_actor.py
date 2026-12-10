@@ -7,7 +7,6 @@ import numpy as np
 import xxhash
 from molde import Color
 from scipy.linalg import svd
-from vtkmodules.numpy_interface.algorithms import where
 from vtkmodules.util.numpy_support import numpy_to_vtk, vtk_to_numpy
 from vtkmodules.vtkCommonCore import vtkDataArray, vtkFloatArray, vtkPoints, vtkUnsignedCharArray
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPlane, vtkPolyData
@@ -196,6 +195,8 @@ class GeometryActor(vtkPropAssembly):
         self.surface_actor.SetForceOpaque(True)
         self.AddPart(self.surface_actor)
 
+        self.section_colors.SetName("color")
+        self.section_colors.SetNumberOfComponents(4)
         self.section_mapper.StaticOn()
         self.section_mapper.SetInputData(self.section_data)
         self.section_mapper.ScalarVisibilityOn()
@@ -261,9 +262,8 @@ class GeometryActor(vtkPropAssembly):
         assert self.mesh.nodal_coordinates is not None
         assert self.mesh.faces_connectivity is not None
 
-        # TO DO: we should optimize this verification
-        # if not self._section_plane_modified():
-        #     return
+        if not self._section_plane_modified():
+            return
 
         mappers = [self.point_mapper, self.line_mapper, self.surface_mapper]
         for mapper in mappers:
@@ -302,11 +302,7 @@ class GeometryActor(vtkPropAssembly):
 
         volume_ids: list[int] = []
 
-        hidden_volumes = self.entity_visibility_handler.get_hidden_volumes()
         for volume, surfaces in self.mesh.surfaces_from_volume.items():
-            if volume in hidden_volumes:
-                continue
-
             mask = np.isin(faces_in_middle[:, 1], surfaces).ravel()
             volume_faces = faces_in_middle[mask, 4:]
             welded.SetPolys(create_cells(volume_faces))
@@ -340,7 +336,7 @@ class GeometryActor(vtkPropAssembly):
         add_tangents.Update()
 
         data = add_tangents.GetOutput()
-        self.section_colors = fill_array(data, "color", (255, 0, 255))
+        self.section_colors = fill_array(data, "color", (255, 0, 255, 255))
 
         self._section_volume_ids = np.concatenate(volume_ids)
         self.section_data.ShallowCopy(data)
@@ -650,7 +646,7 @@ class GeometryActor(vtkPropAssembly):
 
         section_ids = self._section_volume_ids
         section_colors = vtk_to_numpy(self.section_colors)
-        
+
         mask = np.isin(section_ids, volumes)
         section_colors[mask, :3] = color.to_rgb()
         self.section_colors.Modified()
@@ -730,6 +726,20 @@ class GeometryActor(vtkPropAssembly):
         else:
             self._set_surface_cells_visibility(surfaces, visible=True)
 
+    def hide_volumes(self, volumes: Sequence[int] | None = None):
+        if volumes is None:
+            vtk_to_numpy(self.surface_colors)[:, 3] = 0
+            vtk_to_numpy(self.section_colors)[:, 3] = 0
+        else:
+            self._set_volume_cells_visibility(volumes, visible=False)
+
+    def show_volumes(self, volumes: Sequence[int] | None = None):
+        if volumes is None:
+            vtk_to_numpy(self.surface_colors)[:, 3] = 255
+            vtk_to_numpy(self.section_colors)[:, 3] = 255
+        else:
+            self._set_volume_cells_visibility(volumes, visible=True)
+
     def _set_point_cells_visibility(self, points: Sequence[int], *, visible: bool):
         if self.mesh is None:
             return
@@ -780,6 +790,31 @@ class GeometryActor(vtkPropAssembly):
         alpha = 255 if visible else 0
         mask = np.isin(surface_ids, surfaces)
         surface_colors[mask, 3] = alpha
+
+    def _set_volume_cells_visibility(self, volumes: Sequence[int], *, visible: bool):
+        if self.mesh is None:
+            return
+
+        if not volumes:
+            return
+
+        surfaces = set()
+        for volume in volumes:
+            surfaces.update(self.mesh.surfaces_from_volume.get(volume, []))
+        self._set_surface_cells_visibility(surfaces, visible=visible)
+
+        if not self._is_cutting():
+            return
+
+        if isinstance(volumes, set):
+            volumes = list(volumes)
+
+        volume_ids = self._section_volume_ids
+        section_colors = vtk_to_numpy(self.section_colors)
+
+        alpha = 255 if visible else 0
+        mask = np.isin(volume_ids, volumes)
+        section_colors[mask, 3] = alpha
 
     def _generate_tcoords(
         self,
