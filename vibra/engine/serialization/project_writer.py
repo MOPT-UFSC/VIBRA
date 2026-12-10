@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import gc
 import logging
 import shutil
 import zipfile
 from dataclasses import asdict
 from pathlib import Path
+from time import perf_counter
 from typing import Optional
 
 import h5py
@@ -21,7 +23,7 @@ from vibra.engine.properties.material import Material
 from vibra.engine.properties.model_properties import ModelProperties
 from vibra.engine.serialization.file_helpers import read_json, update_json, write_image, write_json
 from vibra.engine.serialization.lazy_hdf5_matrix import LazyHDF5MatrixWriter
-from vibra.engine.solution import HarmonicSolution, ModalSolution
+from vibra.engine.solution import HarmonicSolution, ModalSolution, StaticSolution
 from vibra.engine.solution.lazy_harmonic_solution import LazyHarmonicSolution
 
 from .project_hasher import HashEnum, ProjectHasher
@@ -34,6 +36,8 @@ class ProjectWriter:
     def __init__(self, project_paths: ProjectPaths):
         self.project_paths = project_paths
         self.use_hash = True
+        self.ignore_mesh_data = False
+        self.ignore_results_data = False
 
     def write_file(self, vibra_path: Path | str):
         logger.info('Writing working directory "%s" into file "%s".', self.project_paths.working_directory, vibra_path)
@@ -45,6 +49,19 @@ class ProjectWriter:
             for path in working_dir.rglob("*"):
                 if not path.is_file():
                     continue
+
+                if path.is_relative_to(self.project_paths.temporary_folder_path):
+                    continue
+
+                if self.ignore_mesh_data:
+                    if path.is_relative_to(self.project_paths.mesh_data_filepath):
+                        continue
+                    if path.is_relative_to(self.project_paths.mesh_quality_data_filepath):
+                        continue
+
+                if self.ignore_results_data: 
+                    if any([path.is_relative_to(res_path) for res_path in self.project_paths.results_paths]):
+                        continue
 
                 arcname = path.relative_to(working_dir)
                 file.write(path, arcname)
@@ -283,16 +300,38 @@ class ProjectWriter:
 
         self._write_hash(HashEnum.TABLES, current_hash)
 
+    def write_array_in_disc(self, filename, data: np.ndarray):
+        if not self.project_paths.temporary_folder_path.exists():
+            self.project_paths.temporary_folder_path.mkdir(parents=True, exist_ok=True)
+
+        path = self.project_paths.temporary_folder_path / filename
+        t0 = perf_counter()
+        # np.memmap(filename, dtype=data.dtype, mode="w+", shape=data.shape)
+        array = np.lib.format.open_memmap(path, mode="w+", dtype=data.dtype, shape=data.shape)
+        array[:] = data
+
+        array.flush()
+        if hasattr(array, "_mmap") and array._mmap is not None:
+            array._mmap.close()
+
+        del array
+        gc.collect()
+
+        dt = perf_counter() - t0
+        print(f"Elapsed time to write array data in disc: {dt} s")
+
     def write_thumbnail(self, thumbnail: Image):
         logger.info("Writing thumbnail")
         write_image(self.project_paths.thumbnail_filepath, thumbnail)
 
-    def write_solution(self, solution: ModalSolution | HarmonicSolution):
+    def write_solution(self, solution: ModalSolution | HarmonicSolution | StaticSolution):
         match solution:
             case ModalSolution():
                 self.write_modal_solution(solution)
             case HarmonicSolution():
                 self.write_harmonic_solution(solution)
+            case StaticSolution():
+                self.write_static_solution(solution)
             case _:
                 raise ValueError(f'Invalid solution type "{solution}"')
 
@@ -342,6 +381,18 @@ class ProjectWriter:
             if isinstance(solution.complex_natural_frequencies, np.ndarray):
                 file["complex_natural_frequencies"] = solution.complex_natural_frequencies
 
+    def write_static_solution(self, solution: StaticSolution):
+        logger.info("Writing static solution")
+
+        with h5py.File(self.project_paths.static_solution_filepath, "w") as file:
+            file: h5py.File
+
+            if solution.structural_solution is not None:
+                file.create_dataset("structural_solution", data=solution.structural_solution)
+
+            if solution.displacement_dof is not None:
+                file["displacement_dof"] = solution.displacement_dof
+
     def get_solution_writer(self, num_rows, columns, dtype, is_resume):
         return LazyHDF5MatrixWriter(
             self.project_paths.harmonic_solution_filepath,
@@ -353,12 +404,14 @@ class ProjectWriter:
 
     def delete_results_data(self):
         logger.info("Deleting solution data.")
-
-        self.project_paths.results_data_filepath.unlink(missing_ok=True)
         self.project_paths.harmonic_solution_filepath.unlink(missing_ok=True)
         self.project_paths.modal_solution_filepath.unlink(missing_ok=True)
+        self.project_paths.results_data_filepath.unlink(missing_ok=True)
+        self.project_paths.static_solution_filepath.unlink(missing_ok=True)
+
         self._remove_hash(HashEnum.HARMONIC_SOLUTION)
         self._remove_hash(HashEnum.MODAL_SOLUTION)
+        self._remove_hash(HashEnum.STATIC_SOLUTION)
 
     def delete_mesh_data(self):
         logger.info("Deleting mesh data")

@@ -17,6 +17,7 @@ from vibra.engine.analysis_info import (
     FrequencySpacing,
     HarmonicAnalysisSetup,
     ModalAnalysisSetup,
+    StaticAnalysisSetup,
 )
 from vibra.engine.dissipation_models.porous_materials_models import PorousMaterialModels
 from vibra.engine.dissipation_models.viscous_thermal_loss_models import ViscousThermalLossModels
@@ -82,46 +83,12 @@ class Model:
     def __init__(self, disable_resume_callback: Optional[Callable] = None):
 
         self.disable_resume_callback = disable_resume_callback
+
         self.reset_variables()
+        self.set_reduced_memory_mode_off()
 
         self.domains_processor = ModelDomainsProcessor(self)
         self.model_selection_tools = ModelSelectionTools(self)
-
-    def reset_variables(self):
-        self.name: str = "Model"
-        self.thumbnail: Optional[Image] = None
-
-        self.length_unit: LengthUnits = "millimeter"
-        self.mesh_setup: Optional[MeshSetup] = None
-        self.analysis_setup: Optional[AnalysisSetup] = None
-
-        self.solution: Optional[Solution] = None
-
-        # TODO: review these variables
-        self.mesh: Optional[Mesh] = None
-        self.stop_processing = False
-        self.geometry_path: Optional[Path | str] = None
-        self.initial_element_size = None
-        self.geometry_qf = 1.0
-
-        self.coupling_type = CouplingType.WEAK
-
-        self.current_frequencies = []
-
-        self.decouple_info = {}
-        self.nodes_mapping = {}
-
-        self.acoustic_element_1d = None
-        self.acoustic_element_2d = None
-        self.acoustic_element_3d = None
-
-        self.structural_element_1d = None
-        self.structural_element_2d = None
-        self.structural_element_3d = None
-
-        self.properties = ModelProperties(self.disable_resume_callback)
-
-        self.reset_dissipation_model_properties()
 
     @property
     def volumes_of_domain(self):
@@ -170,6 +137,16 @@ class Model:
         return None
 
     @property
+    def number_solution_steps(self):
+        frequencies = self.frequencies
+        if isinstance(frequencies, np.ndarray):
+            return frequencies.size
+
+        if isinstance(self.analysis_setup, StaticAnalysisSetup):
+            return 1
+
+
+    @property
     def solution_steps_mask(self):
         if isinstance(self.analysis_setup, HarmonicAnalysisSetup):
             return self.analysis_setup.solution_steps_mask
@@ -184,7 +161,7 @@ class Model:
         if isinstance(self.analysis_setup, HarmonicAnalysisSetup):
             return self.analysis_setup.global_damping
 
-        return (None, None, None)
+        return (0., 0., 0.)
 
     @property
     def outdated_solution(self):
@@ -202,6 +179,47 @@ class Model:
             return not np.all(self.solution.status)
         except Exception:
             return False
+
+    def reset_variables(self):
+        self.name: str = "Model"
+        self.thumbnail: Optional[Image] = None
+
+        self.length_unit: LengthUnits = "millimeter"
+        self.mesh_setup: Optional[MeshSetup] = None
+        self.analysis_setup: Optional[AnalysisSetup] = None
+
+        self.solution: Optional[Solution] = None
+
+        # TODO: review these variables
+        self.mesh: Optional[Mesh] = None
+        self.stop_processing = False
+        self.geometry_path: Optional[Path | str] = None
+        self.initial_element_size = None
+        self.geometry_qf = 1.0
+
+        self.coupling_type = CouplingType.WEAK
+
+        self.current_frequencies = []
+
+        self.decouple_info = {}
+        self.nodes_mapping = {}
+
+        self.acoustic_element_1d = None
+        self.acoustic_element_2d = None
+        self.acoustic_element_3d = None
+
+        self.structural_element_1d = None
+        self.structural_element_2d = None
+        self.structural_element_3d = None
+
+        self.properties = ModelProperties(self.disable_resume_callback)
+
+        self.reset_dissipation_model_properties()
+
+    def set_reduced_memory_mode_off(self):
+        self.array_reader: None
+        self.array_writer: None
+        self.reduced_memory_mode = False
 
     def get_mapped_nodes(self, node_ids: list[int] | np.ndarray, domain: str) -> np.ndarray:
         """
@@ -255,7 +273,7 @@ class Model:
             dof_per_node = self.structural_element_3d.dof_per_node
 
         _nodes = self.get_mapped_nodes(nodes, domain)
-        global_dof_indices = dof_per_node * _nodes.reshape(-1, 1) + np.arange(dof_per_node, dtype=int)
+        global_dof_indices = dof_per_node * _nodes.reshape(-1, 1) + np.arange(dof_per_node, dtype=np.int32)
 
         return global_dof_indices
 
@@ -603,7 +621,7 @@ class Model:
 
     def is_there_a_valid_analysis_setup(self, current_analysis_id: int | None = None):
 
-        if not isinstance(self.analysis_setup, HarmonicAnalysisSetup | ModalAnalysisSetup):
+        if not isinstance(self.analysis_setup, HarmonicAnalysisSetup | ModalAnalysisSetup | StaticAnalysisSetup):
             return False
 
         if self.analysis_id == AnalysisID.NO_ANALYSIS:
@@ -641,6 +659,12 @@ class Model:
 
         elif AnalysisID(self.analysis_id).is_modal():
             return check_modal_setup()
+
+        elif AnalysisID(self.analysis_id).is_static():
+            external_loads = self.analysis_setup.external_loads
+            self_weight_load = self.analysis_setup.self_weight_load
+            gravity_vector = self.analysis_setup.gravity_vector
+            return any([external_loads, self_weight_load and any(gravity_vector)])
 
     def change_analysis_frequency_setup(self, frequencies: list | np.ndarray | None):
         if frequencies is None:
@@ -739,7 +763,7 @@ class Model:
         _dof_per_node = self.acoustic_element_3d.dof_per_node
 
         global_dofs = _dof_per_node * _nodes + np.arange(_dof_per_node)
-        global_dofs = np.array(global_dofs.flatten(), dtype=int)
+        global_dofs = np.array(global_dofs.flatten(), dtype=np.int32)
 
         return [int(g_dof) for g_dof in global_dofs]
 
@@ -758,7 +782,7 @@ class Model:
 
             dof_per_node = element_3d.dof_per_node
 
-        local_dof = np.arange(dof_per_node, dtype=int)
+        local_dof = np.arange(dof_per_node, dtype=np.int32)
         global_dof = dof_per_node * nodes.reshape(-1, 1) + local_dof
 
         n_int = 0
@@ -1094,7 +1118,7 @@ class Model:
             s_vector = np.array(pw_data.get("ipw_vector"), dtype=float)
 
             if isinstance(values, complex | float):
-                P_inc = values * np.ones_like(frequencies, dtype=complex)
+                P_inc = values * np.ones_like(frequencies, dtype=np.complex128)
             else:
                 P_inc = values
 
@@ -1222,9 +1246,6 @@ class Model:
                 break
 
         return rho_eff, C_eff
-
-    def set_viscous_thermal_model_data(self, data, group=None, volume=None):
-        self.properties._set_property("viscous_thermal_model", data, group=group, volume=volume)
 
     def process_perforated_plate_impedance(self, solution: np.ndarray | None = None):
         """

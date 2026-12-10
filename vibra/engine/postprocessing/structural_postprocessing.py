@@ -11,7 +11,7 @@ from vibra.engine.analysis_info import FrequencySpacing
 from vibra.engine.model import Model
 from vibra.engine.postprocessing.structural.minimum_and_maximum_values_processor import MinimumAndMaximumValuesProcessor
 from vibra.engine.properties.material import Material
-from vibra.engine.solution import HarmonicSolution, LazyHarmonicSolution, ModalSolution
+from vibra.engine.solution import HarmonicSolution, LazyHarmonicSolution, ModalSolution, StaticSolution
 from vibra.interface.viewer_3d.plot_setup import DisplacementDataType, StressDataType, StressType
 from vibra.utils.signal_processing import process_multiple_iffts_from_one_sided_spectrum_signals
 
@@ -91,12 +91,13 @@ class StructuralPostprocessing:
 
         if time_domain:
             solution = self.nodal_solution_time
-            n_steps = solution.shape[1]
             data_type = float
+            n_steps = solution.shape[1]
+
         else:
             solution = None
-            n_steps = len(self.model.frequencies)
             data_type = complex
+            n_steps = self.model.number_solution_steps
 
         element_3d = self.structural_element_3d
 
@@ -217,12 +218,13 @@ class StructuralPostprocessing:
 
         if time_domain:
             solution = self.nodal_solution_time
-            n_steps = solution.shape[1]
             data_type = float
+            n_steps = solution.shape[1]
+
         else:
             solution = None
-            n_steps = len(self.model.frequencies)
             data_type = complex
+            n_steps = self.model.number_solution_steps
 
         element_3d = self.structural_element_3d
 
@@ -320,7 +322,7 @@ class StructuralPostprocessing:
             mask = (np.round(freqs_ifft % f_step, 8) == 0) & (freqs_ifft < f_max + f_step / 100)
 
             # initialize the temporary solution array
-            nodal_solution_ifft = np.zeros((len(nodal_solution), freqs_ifft.size), dtype=complex)
+            nodal_solution_ifft = np.zeros((len(nodal_solution), freqs_ifft.size), dtype=np.complex128)
 
             # fill the temporary solution array with the solution data
             nodal_solution_ifft[:, mask] = nodal_solution
@@ -496,7 +498,8 @@ class StructuralPostprocessing:
 
         return stress_vector
 
-    def compute_displacements_for_3d_plot_frequency(
+
+    def compute_displacements_for_3d_plot(
         self,
         column: int,
         phase_rad: float,
@@ -506,7 +509,7 @@ class StructuralPostprocessing:
         is_modal: bool = False,
         stress_plot: bool = False,
     ):
-        if not isinstance(self.solution, ModalSolution | HarmonicSolution):
+        if not isinstance(self.solution, ModalSolution | HarmonicSolution | StaticSolution):
             return
 
         if isinstance(self.solution, LazyHarmonicSolution) and not self.solution.is_valid():
@@ -732,7 +735,7 @@ class StructuralPostprocessing:
                 stress_vector = sigmas[:, 2]  # sigma_1
 
             elif stress_type == StressType.MAXIMUM_PRINCIPAL_STRESS_2:
-                stress_vector = sigmas[:, 1]  # sigma_2
+                stress_vector = sigmas[:, 1] # sigma_2
 
             else:
                 stress_vector = sigmas[:, 0]  # sigma_3

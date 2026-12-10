@@ -91,6 +91,7 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         self.renderer.SetUseDepthPeeling(True)
 
         self._animation_cache = AnimationCache()
+        self._interrupt_cache = False
 
         self.min_value = 0
         self.max_value = 0
@@ -369,7 +370,7 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         else:
             phase = self._interpolate_phase(animation_frame)
 
-        data = postprocessing.compute_displacements_for_3d_plot_frequency(
+        data = postprocessing.compute_displacements_for_3d_plot(
             self.plot_setup.index,
             phase,
             self.plot_setup.plot_type,
@@ -443,7 +444,7 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         else:
             phase = self._interpolate_phase(animation_frame)
 
-        displacements, max_disp = postprocessing.compute_displacements_for_3d_plot_frequency(
+        displacements, max_disp = postprocessing.compute_displacements_for_3d_plot(
             self.plot_setup.index,
             phase,
             self.plot_setup.plot_type,
@@ -690,7 +691,6 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         self.colorbar_actor.SetLookupTable(self.analysis_actor.color_table)
         self.update()
 
-
     def _plot_pressure_field_time_domain(
         self,
         animation_frame: int | None = None,
@@ -833,6 +833,11 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         for frame in range(self._animation_total_frames):
             logging.info(f"Caching animation frames [{frame}/{self._animation_total_frames}]")
 
+            if self._interrupt_cache:
+                self.stop_animation()
+                self.clear_cache()
+                break
+
             with self._animation_cache.lock:
                 if self.timestamp != timestamp:
                     break
@@ -841,6 +846,11 @@ class ResultsRenderWidget(AnimatedRenderWidget):
                     continue
 
                 self.cache_frame(frame)
+
+        self._interrupt_cache = False
+
+    def stop_animation_caching(self):
+        self._interrupt_cache = True
 
     @warn_delays
     def cache_frame(self, frame):
@@ -887,7 +897,7 @@ class ResultsRenderWidget(AnimatedRenderWidget):
             return
 
         if not self._animation_cache:
-            LoadingWindow(self.cache_animation_frames).run()
+            LoadingWindow(self.cache_animation_frames, _interrupt=self.stop_animation_caching).run()
 
         cached_color, cached_pos = self._animation_cache.get_frame(frame)
 

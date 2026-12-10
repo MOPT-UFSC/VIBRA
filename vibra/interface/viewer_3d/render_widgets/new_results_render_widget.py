@@ -393,7 +393,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         analysis_id = self.model.analysis_id
         phase = self.plot_setup.phase if (phase is None) else phase
-        data = postprocessor.compute_displacements_for_3d_plot_frequency(
+        data = postprocessor.compute_displacements_for_3d_plot(
             self.plot_setup.index,
             phase,
             self.plot_setup.plot_type,
@@ -478,7 +478,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         analysis_id = self.model.analysis_id
         phase = self.plot_setup.phase if (phase is None) else phase
-        displacement_data = postprocessor.compute_displacements_for_3d_plot_frequency(
+        displacement_data = postprocessor.compute_displacements_for_3d_plot(
             self.plot_setup.index,
             phase,
             self.plot_setup.plot_type,
@@ -608,7 +608,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         if self.model is not None:
             return AcousticPostprocessing(self.model)
 
-    def _get_structural_postprocessing(self):
+    def _get_structural_postprocessing(self) -> StructuralPostprocessing | None:
         if self.project is not None:
             return self.project.get_structural_postprocessing()
 

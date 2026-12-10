@@ -218,6 +218,32 @@ def material_info_text():
     return text
 
 
+def material_dampings_info_text():
+    volumes = list(app().main_window.selection.geometry_volumes)
+    text = ""
+
+    if len(volumes) != 1:
+        return text
+
+    pd_data = app().project.model.properties._get_property(
+        "material_dampings", volume=volumes[0]
+    )
+    if not isinstance(pd_data, dict):
+        return text
+
+    tree = TreeInfo("Material dampings")
+
+    # tree.add_item("alpha", pd_data.get("alpha", 0.))
+    # tree.add_item("beta", pd_data.get("beta", 0.))
+    # tree.add_item("eta", pd_data.get("eta", 0.))
+
+    tree.add_item("α", pd_data.get("alpha", 0.))
+    tree.add_item("β", pd_data.get("beta", 0.))
+    tree.add_item("η", pd_data.get("eta", 0.))
+
+    return str(tree)
+
+
 def fluid_info_text():
     volumes = list(app().main_window.selection.geometry_volumes)
     surfaces = list(app().main_window.selection.geometry_surfaces)
@@ -549,7 +575,7 @@ def get_specific_and_anechoic_impedance_text(surface: int, si_data: dict):
         if isinstance(fluid, Fluid):
             density = fluid.fluid_density
             speed_of_sound = fluid.speed_of_sound
-            values = np.array([density * speed_of_sound], dtype=complex)
+            values = np.array([density * speed_of_sound], dtype=np.complex128)
             text = acoustic_format(
                 "Specific impedance",
                 values[0],
@@ -991,11 +1017,12 @@ def analysis_info_text(plot_setup: PlotSetup):
         return ""
 
     display_name = {
-        AnalysisID.ACOUSTIC_MODAL: "Acoustic Modal Analysis",
-        AnalysisID.STRUCTURAL_MODAL: "Structural Modal Analysis",
-        AnalysisID.ACOUSTIC_HARMONIC: "Acoustic Harmonic Analysis",
-        AnalysisID.STRUCTURAL_HARMONIC: "Structural Harmonic Analysis",
-        AnalysisID.COUPLED_HARMONIC: "Coupled Harmonic Analysis",
+        AnalysisID.ACOUSTIC_MODAL : "Acoustic Modal Analysis",
+        AnalysisID.STRUCTURAL_MODAL : "Structural Modal Analysis",
+        AnalysisID.ACOUSTIC_HARMONIC : "Acoustic Harmonic Analysis",
+        AnalysisID.STRUCTURAL_HARMONIC : "Structural Harmonic Analysis",
+        AnalysisID.COUPLED_HARMONIC : "Coupled Harmonic Analysis",
+        AnalysisID.STRUCTURAL_STATIC : "Structural Static Analysis",
     }
 
     frequency_index = plot_setup.index
@@ -1003,7 +1030,6 @@ def analysis_info_text(plot_setup: PlotSetup):
     tree = TreeInfo(display_name.get(analysis_id))
 
     if AnalysisID(analysis_id).is_modal():
-        ## modal analysis info texts
 
         solution = project.model.solution
         if solution is None:
@@ -1041,8 +1067,7 @@ def analysis_info_text(plot_setup: PlotSetup):
             frequency = frequencies[frequency_index]
             tree.add_item("Natural Frequency", f"{frequency: .4f}", "Hz")
 
-    else:
-        ## harmonic analysis info texts
+    elif AnalysisID(analysis_id).is_harmonic():
 
         frequencies = project.model.solution.frequencies
         if frequencies is None:
@@ -1060,6 +1085,14 @@ def analysis_info_text(plot_setup: PlotSetup):
         if isinstance(plot_setup, StressFieldPlotSetupFrequency):
             stress_type = StressType(plot_setup.stress_type).get_stress_label()
             tree.add_item("Stress type", stress_type)
+
+    elif AnalysisID(analysis_id).is_static():
+        gravity_vector = analysis_setup.gravity_vector
+        tree.add_item("External loads", "enabled" if analysis_setup.external_loads else "disabled")
+        tree.add_item("Self-weight", "enabled" if analysis_setup.self_weight_load else "disabled")
+
+        if gravity_vector:
+            tree.add_item("Gravity vector", f"({gravity_vector[0]}, {gravity_vector[1]}, {gravity_vector[2]})", "m/s²")
 
     return str(tree)
 
