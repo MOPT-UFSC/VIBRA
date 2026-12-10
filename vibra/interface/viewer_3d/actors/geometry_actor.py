@@ -83,7 +83,7 @@ class GeometryActor(vtkPropAssembly):
             return
 
         self.build_mesh()
-        self.update_section_plane()
+        self.build_section_plane()
 
         self.update_caches()
 
@@ -257,7 +257,7 @@ class GeometryActor(vtkPropAssembly):
         self._add_nodal_texture_info(nodal_coordinates, faces_connectivity)
 
     @function_timer
-    def update_section_plane(self):
+    def build_section_plane(self):
         assert self.mesh is not None
         assert self.mesh.nodal_coordinates is not None
         assert self.mesh.faces_connectivity is not None
