@@ -169,7 +169,7 @@ class VibraRenderWidget(CommonRenderWidget):
 
         if hasattr(self, "colorbar_actor"):
             self.colorbar_actor.GetLabelTextProperty().SetColor(font_color.to_rgb_f())
-            self.colorbar_actor.GetLabelTextProperty().SetColor(font_color.to_rgb_f())
+            self.colorbar_actor.GetTitleTextProperty().SetColor(font_color.to_rgb_f())
 
     def update_logo(self):
         if hasattr(self, "vibra_logo"):

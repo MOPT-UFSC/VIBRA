@@ -127,6 +127,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         self.update_theme()
         self._update_info_text()
+        self._update_colorbar_unit()
 
         pp = self.postprocessed_data
         self.results_actor.show_results_mode()
@@ -638,3 +639,11 @@ class NewResultsRenderWidget(VibraRenderWidget):
                 )
 
         self.set_info_text(text)
+
+    def _update_colorbar_unit(self):
+        if not hasattr(self, "colorbar_actor"):
+            return
+
+        self.colorbar_actor.SetTitle(f"Unit: [{self.plot_setup.unit}]")
+        self.update()
+        
