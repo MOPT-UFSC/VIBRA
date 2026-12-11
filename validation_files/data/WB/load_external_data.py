@@ -22,9 +22,9 @@ class LoadExternalData:
         path = self.folder_path / "analysis_frequencies.dat"
         return np.loadtxt(path).reshape(-1, 1)
 
-    def load_displacements(self, entire_solution: bool = False):
+    def load_displacements(self, entire_solution: bool = False, static_analysis: bool = False):
 
-        output_data = dict()
+        output_data = {}
 
         if entire_solution:
             paths = [
@@ -39,7 +39,10 @@ class LoadExternalData:
                 self.folder_path / "displacements_output_face.dat"
                 ]
 
-        frequencies = self.get_frequencies()
+        if static_analysis:
+            frequencies = [0]
+        else:
+            frequencies = self.get_frequencies()
 
         for i, path in enumerate(paths):
 
@@ -52,15 +55,24 @@ class LoadExternalData:
 
             node_ids = data[:, 0].astype(int)
             array_Ux[:, 0] = node_ids
-            array_Ux[:, 1:] = (data[:, 1::6] + 1j * data[:, 2::6])
+            if static_analysis:
+                array_Ux[:, 1] = data[:, 1]
+            else:
+                array_Ux[:, 1:] = (data[:, 1::6] + 1j * data[:, 2::6])
             dict_Ux = dict(zip(node_ids, array_Ux[:, 1:]))
 
             array_Uy[:, 0] = node_ids
-            array_Uy[:, 1:] = (data[:, 3::6] + 1j * data[:, 4::6])
+            if static_analysis:
+                array_Uy[:, 1] = data[:, 2]
+            else:
+                array_Uy[:, 1:] = (data[:, 3::6] + 1j * data[:, 4::6])
             dict_Uy = dict(zip(node_ids, array_Uy[:, 1:]))
 
             array_Uz[:, 0] = node_ids
-            array_Uz[:, 1:] = (data[:, 5::6] + 1j * data[:, 6::6])
+            if static_analysis:
+                array_Uz[:, 1] = data[:, 3]
+            else:
+                array_Uz[:, 1:] = (data[:, 5::6] + 1j * data[:, 6::6])
             dict_Uz = dict(zip(node_ids, array_Uz[:, 1:]))
 
             output_data["ux", labels[i]] = [frequencies, array_Ux, dict_Ux]
@@ -70,9 +82,9 @@ class LoadExternalData:
         return output_data
 
 
-    def load_stresses(self, entire_solution: bool = False):
+    def load_stresses(self, entire_solution: bool = False, static_analysis: bool = False):
 
-        output_data = dict()
+        output_data = {}
 
         if entire_solution:
             paths = [
@@ -87,7 +99,10 @@ class LoadExternalData:
                 self.folder_path / "stresses_output_face.dat"
                 ]
 
-        frequencies = self.get_frequencies()
+        if static_analysis:
+            frequencies = [0]
+        else:
+            frequencies = self.get_frequencies()
 
         for i, path in enumerate(paths):
 
@@ -100,15 +115,24 @@ class LoadExternalData:
 
             node_ids = data[:, 0].astype(int)
             array_Sx[:, 0] = node_ids
-            array_Sx[:, 1:] = (data[:, 1::6] + 1j * data[:, 2::6])
+            if static_analysis:
+                array_Sx[:, 1] = data[:, 1]
+            else:
+                array_Sx[:, 1:] = (data[:, 1::6] + 1j * data[:, 2::6])
             dict_Sx = dict(zip(node_ids, array_Sx[:, 1:]))
 
             array_Sy[:, 0] = node_ids
-            array_Sy[:, 1:] = (data[:, 3::6] + 1j * data[:, 4::6])
+            if static_analysis:
+                array_Sy[:, 1] = data[:, 2]
+            else:
+                array_Sy[:, 1:] = (data[:, 3::6] + 1j * data[:, 4::6])
             dict_Sy = dict(zip(node_ids, array_Sy[:, 1:]))
 
             array_Sz[:, 0] = node_ids
-            array_Sz[:, 1:] = (data[:, 5::6] + 1j * data[:, 6::6])
+            if static_analysis:
+                array_Sz[:, 1] = data[:, 3]
+            else:
+                array_Sz[:, 1:] = (data[:, 5::6] + 1j * data[:, 6::6])
             dict_Sz = dict(zip(node_ids, array_Sz[:, 1:]))
 
             output_data["sigma_x", labels[i]] = [frequencies, array_Sx, dict_Sx]
@@ -120,7 +144,7 @@ class LoadExternalData:
 
     def load_nodal_pressures(self):
 
-        output_data = dict()
+        output_data = {}
 
         paths = [
                 self.folder_path / "nodal_pressure_input_face.dat",
@@ -147,7 +171,7 @@ class LoadExternalData:
 
     def load_particle_velocities(self):
 
-        output_data = dict()
+        output_data = {}
 
         paths = [
                 self.folder_path / "particle_velocity_input_face.dat",
@@ -189,7 +213,7 @@ class LoadExternalData:
 
     def load_nodal_area(self):
 
-        output_data = dict()
+        output_data = {}
 
         paths = [
                 self.folder_path / "nodal_area_input_face.dat",
