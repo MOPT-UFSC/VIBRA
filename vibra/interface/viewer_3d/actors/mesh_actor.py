@@ -129,7 +129,6 @@ class MeshActor(vtkPropAssembly):
         self.node_colors = vtkUnsignedCharArray()
         self.node_data = vtkPolyData()
         self.node_mapper = vtkPolyDataMapper()
-        self.node_mapper.SetResolveCoincidentTopologyToShiftZBuffer()
         self.node_actor = vtkActor()
         self._node_ids = np.array([], dtype=int)
 
@@ -216,9 +215,12 @@ class MeshActor(vtkPropAssembly):
         self.AddPart(self.section_actor)
 
         self.ghost_data.SetPoints(self.points)
+        self.ghost_mapper.StaticOn()
+        self.ghost_mapper.SetResolveCoincidentTopologyToPolygonOffset()
+        self.ghost_mapper.SetRelativeCoincidentTopologyPolygonOffsetParameters(1.1, 0)
         self.ghost_mapper.SetInputData(self.ghost_data)
         self.ghost_actor.SetMapper(self.ghost_mapper)
-        self.ghost_actor.GetProperty().SetOpacity(0.05)
+        self.ghost_actor.GetProperty().SetOpacity(0.03)
         self.ghost_actor.GetProperty().LightingOff()
         self.ghost_actor.PickableOff()
         self.ghost_mapper.ScalarVisibilityOff()

@@ -7,12 +7,12 @@ import numpy as np
 import xxhash
 from molde import Color
 from scipy.linalg import svd
-from vtkmodules.numpy_interface.algorithms import where
 from vtkmodules.util.numpy_support import numpy_to_vtk, vtk_to_numpy
 from vtkmodules.vtkCommonCore import vtkDataArray, vtkFloatArray, vtkPoints, vtkUnsignedCharArray
 from vtkmodules.vtkCommonDataModel import vtkCellArray, vtkPlane, vtkPolyData
 from vtkmodules.vtkFiltersCore import vtkAppendPolyData, vtkCutter, vtkPolyDataNormals, vtkPolyDataTangents
 from vtkmodules.vtkFiltersGeneral import vtkContourTriangulator
+from vtkmodules.vtkFiltersTexture import vtkTextureMapToPlane
 from vtkmodules.vtkRenderingCore import vtkActor, vtkAreaPicker, vtkHardwarePicker, vtkPolyDataMapper, vtkPropAssembly, vtkRenderer
 
 from vibra import TEXTURE_DIR
@@ -23,7 +23,7 @@ from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.utils.interface_utils import SectionPlane
 from vibra.utils.math_functions import inside_plane
 from vibra.utils.time_utils import function_timer
-from vibra.utils.vtk_utils import create_cells, linearize_1d_cells, read_texture, triangulate_2d_cells
+from vibra.utils.vtk_utils import create_cells, fill_array, linearize_1d_cells, read_texture, triangulate_2d_cells
 
 
 class GeometryTextures(IntEnum):
@@ -83,7 +83,7 @@ class GeometryActor(vtkPropAssembly):
             return
 
         self.build_mesh()
-        self.update_section_plane()
+        self.build_section_plane()
 
         self.update_caches()
 
@@ -121,35 +121,31 @@ class GeometryActor(vtkPropAssembly):
         self.point_colors = vtkUnsignedCharArray()
         self.point_data = vtkPolyData()
         self.point_mapper = vtkPolyDataMapper()
-        self.point_mapper.StaticOn()
-        self.point_mapper.SetResolveCoincidentTopologyToShiftZBuffer()
         self.point_actor = vtkActor()
 
         self.line_colors = vtkUnsignedCharArray()
         self.line_data = vtkPolyData()
         self.line_mapper = vtkPolyDataMapper()
-        self.line_mapper.StaticOn()
         self.line_actor = vtkActor()
 
         self.surface_colors = vtkUnsignedCharArray()
         self.surface_data = vtkPolyData()
         self.surface_mapper = vtkPolyDataMapper()
-        self.surface_mapper.StaticOn()
         self.surface_actor = vtkActor()
 
+        self.section_colors = vtkUnsignedCharArray()
         self.section_data = vtkPolyData()
         self.section_mapper = vtkPolyDataMapper()
-        self.section_mapper.StaticOn()
         self.section_actor = vtkActor()
 
         self.ghost_mapper = vtkPolyDataMapper()
-        self.ghost_mapper.StaticOn()
         self.ghost_actor = vtkActor()
 
         self._point_ids = np.array([], dtype=int)
         self._line_ids = np.array([], dtype=int)
         self._node_surface_ids = np.array([], dtype=int)
         self._cell_surface_ids = np.array([], dtype=int)
+        self._section_volume_ids = np.array([], dtype=int)
 
         self.diffuse_texture = read_texture(TEXTURE_DIR / "diffuse.png")
         self.normal_texture = read_texture(TEXTURE_DIR / "normals.png")
@@ -162,6 +158,7 @@ class GeometryActor(vtkPropAssembly):
         self.point_colors.SetNumberOfComponents(4)
         self.point_data.SetPoints(self.points)
         self.point_data.GetCellData().SetScalars(self.point_colors)
+        self.point_mapper.StaticOn()
         self.point_mapper.SetInputData(self.point_data)
         self.point_actor.SetMapper(self.point_mapper)
         self.point_actor.GetProperty().SetPointSize(15)
@@ -173,8 +170,8 @@ class GeometryActor(vtkPropAssembly):
         self.line_colors.SetNumberOfComponents(4)
         self.line_data.SetPoints(self.points)
         self.line_data.GetCellData().SetScalars(self.line_colors)
+        self.line_mapper.StaticOn()
         self.line_mapper.SetInputData(self.line_data)
-        self.line_mapper.SetResolveCoincidentTopologyToShiftZBuffer()
         self.line_actor.SetMapper(self.line_mapper)
         self.line_actor.GetProperty().SetRepresentationToWireframe()
         self.line_actor.GetProperty().RenderLinesAsTubesOn()
@@ -187,6 +184,7 @@ class GeometryActor(vtkPropAssembly):
         self.surface_data.SetPoints(self.points)
         self.surface_data.GetCellData().SetScalars(self.surface_colors)
         self.surface_data.GetPointData().SetTCoords(self.texture_coords)
+        self.surface_mapper.StaticOn()
         self.surface_mapper.SetInputData(self.surface_data)
         self.surface_actor.SetMapper(self.surface_mapper)
         self.surface_actor.SetTexture(self.diffuse_texture)
@@ -197,14 +195,47 @@ class GeometryActor(vtkPropAssembly):
         self.surface_actor.SetForceOpaque(True)
         self.AddPart(self.surface_actor)
 
+        self.section_colors.SetName("color")
+        self.section_colors.SetNumberOfComponents(4)
+        self.section_mapper.StaticOn()
         self.section_mapper.SetInputData(self.section_data)
+        self.section_mapper.ScalarVisibilityOn()
+        self.section_mapper.SetScalarModeToUseCellData()
+        self.section_actor.GetShaderProperty().AddFragmentShaderReplacement(
+            "//VTK::Light::Impl",
+            True,
+            """
+            if (opacity < 1) { 
+                discard;
+            }
+            
+            //VTK::Light::Impl
+
+            float spacing = 12.0;
+            float thickness = 2.0;
+        
+            float pattern = mod(
+                gl_FragCoord.x + gl_FragCoord.y,
+                spacing
+            );
+        
+            if (pattern < thickness)
+            {
+                gl_FragData[0] = vec4(0.0, 0.0, 0.0, 1.0);
+            }
+            """,
+            False,
+        )
         self.section_actor.SetMapper(self.section_mapper)
-        self.section_actor.GetProperty().SetLineWidth(5)
+        self.section_actor.GetProperty().LightingOff()
         self.AddPart(self.section_actor)
 
+        self.ghost_mapper.StaticOn()
+        self.ghost_mapper.SetResolveCoincidentTopologyToPolygonOffset()
+        self.ghost_mapper.SetRelativeCoincidentTopologyPolygonOffsetParameters(1.1, 0)
         self.ghost_mapper.SetInputData(self.surface_data)
         self.ghost_actor.SetMapper(self.ghost_mapper)
-        self.ghost_actor.GetProperty().SetOpacity(0.05)
+        self.ghost_actor.GetProperty().SetOpacity(0.03)
         self.ghost_actor.GetProperty().LightingOff()
         self.ghost_actor.PickableOff()
         self.ghost_mapper.ScalarVisibilityOff()
@@ -251,14 +282,13 @@ class GeometryActor(vtkPropAssembly):
         self._add_nodal_texture_info(nodal_coordinates, faces_connectivity)
 
     @function_timer
-    def update_section_plane(self):
+    def build_section_plane(self):
         assert self.mesh is not None
         assert self.mesh.nodal_coordinates is not None
         assert self.mesh.faces_connectivity is not None
 
-        # TO DO: we should optimize this verification
-        # if not self._section_plane_modified():
-        #     return
+        if not self._section_plane_modified():
+            return
 
         mappers = [self.point_mapper, self.line_mapper, self.surface_mapper]
         for mapper in mappers:
@@ -295,11 +325,9 @@ class GeometryActor(vtkPropAssembly):
         welded = vtkPolyData()
         welded.SetPoints(self.points)
 
-        hidden_volumes = self.entity_visibility_handler.get_hidden_volumes()
-        for volume, surfaces in self.mesh.surfaces_from_volume.items():
-            if volume in hidden_volumes:
-                continue
+        volume_ids: list[int] = []
 
+        for volume, surfaces in self.mesh.surfaces_from_volume.items():
             mask = np.isin(faces_in_middle[:, 1], surfaces).ravel()
             volume_faces = faces_in_middle[mask, 4:]
             welded.SetPolys(create_cells(volume_faces))
@@ -314,11 +342,30 @@ class GeometryActor(vtkPropAssembly):
             triangulator.Update()
 
             data: vtkPolyData = triangulator.GetOutput()
+            volume_ids.append(np.full(data.GetNumberOfCells(), volume))
             merged.AddInputData(data)
 
         merged.Update()
 
-        self.section_data.ShallowCopy(merged.GetOutput())
+        add_tcoords = vtkTextureMapToPlane()
+        add_tcoords.SetInputData(merged.GetOutput())
+        add_tcoords.Update()
+
+        add_normals = vtkPolyDataNormals()
+        add_normals.SplittingOff()
+        add_normals.SetInputData(add_tcoords.GetOutput())
+        add_normals.Update()
+
+        add_tangents = vtkPolyDataTangents()
+        add_tangents.SetInputData(add_normals.GetOutput())
+        add_tangents.Update()
+
+        data = add_tangents.GetOutput()
+        self.section_colors = fill_array(data, "color", (255, 0, 255, 255))
+
+        self._section_volume_ids = np.concatenate(volume_ids)
+        self.section_data.ShallowCopy(data)
+        self.section_data.GetCellData().SetActiveScalars("color")
         self.section_data.Modified()
 
     def update_caches(self):
@@ -361,6 +408,11 @@ class GeometryActor(vtkPropAssembly):
         selection = SelectionHandler(self.model)
 
         match self.hardware_picker.GetActor():
+            case self.section_actor:
+                ids = self._section_volume_ids
+                if 0 <= cell_id < len(ids):
+                    selection.set_geometry_selection(volumes={ids[cell_id]})
+
             case self.surface_actor:
                 ids = self._cell_surface_ids
                 if 0 <= cell_id < len(ids):
@@ -614,8 +666,20 @@ class GeometryActor(vtkPropAssembly):
         surfaces = set()
         for volume in volumes:
             surfaces.update(self.mesh.surfaces_from_volume.get(volume, []))
-
         self.paint_surfaces(color, surfaces)
+
+        if not self._is_cutting():
+            return
+
+        if isinstance(volumes, set):
+            volumes = list(volumes)
+
+        section_ids = self._section_volume_ids
+        section_colors = vtk_to_numpy(self.section_colors)
+
+        mask = np.isin(section_ids, volumes)
+        section_colors[mask, :3] = color.to_rgb()
+        self.section_colors.Modified()
 
     def paint_surfaces_batched(self, color_to_surfaces: dict[Color, list[int]]):
         if self.mesh is None:
@@ -692,6 +756,20 @@ class GeometryActor(vtkPropAssembly):
         else:
             self._set_surface_cells_visibility(surfaces, visible=True)
 
+    def hide_volumes(self, volumes: Sequence[int] | None = None):
+        if volumes is None:
+            vtk_to_numpy(self.surface_colors)[:, 3] = 0
+            vtk_to_numpy(self.section_colors)[:, 3] = 0
+        else:
+            self._set_volume_cells_visibility(volumes, visible=False)
+
+    def show_volumes(self, volumes: Sequence[int] | None = None):
+        if volumes is None:
+            vtk_to_numpy(self.surface_colors)[:, 3] = 255
+            vtk_to_numpy(self.section_colors)[:, 3] = 255
+        else:
+            self._set_volume_cells_visibility(volumes, visible=True)
+
     def _set_point_cells_visibility(self, points: Sequence[int], *, visible: bool):
         if self.mesh is None:
             return
@@ -742,6 +820,31 @@ class GeometryActor(vtkPropAssembly):
         alpha = 255 if visible else 0
         mask = np.isin(surface_ids, surfaces)
         surface_colors[mask, 3] = alpha
+
+    def _set_volume_cells_visibility(self, volumes: Sequence[int], *, visible: bool):
+        if self.mesh is None:
+            return
+
+        if not volumes:
+            return
+
+        surfaces = set()
+        for volume in volumes:
+            surfaces.update(self.mesh.surfaces_from_volume.get(volume, []))
+        self._set_surface_cells_visibility(surfaces, visible=visible)
+
+        if not self._is_cutting():
+            return
+
+        if isinstance(volumes, set):
+            volumes = list(volumes)
+
+        volume_ids = self._section_volume_ids
+        section_colors = vtk_to_numpy(self.section_colors)
+
+        alpha = 255 if visible else 0
+        mask = np.isin(volume_ids, volumes)
+        section_colors[mask, 3] = alpha
 
     def _generate_tcoords(
         self,

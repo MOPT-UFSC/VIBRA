@@ -51,6 +51,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         self.postprocessed_data = PostprocessedData()
         self.frames_data: dict[int, PostprocessedData] = {}
+        self._interrupt_cache = False
         self.plot_setup: PlotSetup = NoPlotSetup()
         self.user_min_color = None
         self.user_max_color = None
@@ -124,8 +125,9 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
 
-        self.update_theme()
+        self._update_theme()
         self._update_info_text()
+        self._update_colorbar_unit()
 
         pp = self.postprocessed_data
         self.results_actor.show_results_mode()
@@ -225,8 +227,14 @@ class NewResultsRenderWidget(VibraRenderWidget):
     def clear_cache(self):
         self.frames_data.clear()
 
-    def cache_frames(self, total_frames: int):
+    def cache_frames(self, total_frames: int) -> bool:
         for frame in range(total_frames):
+            if self._interrupt_cache:
+                self.clear_cache()
+                self._interrupt_cache = False
+
+                return False
+
             logger.info(f"Caching frame [{frame + 1}/{total_frames}]")
 
             if frame in self.frames_data:
@@ -238,6 +246,11 @@ class NewResultsRenderWidget(VibraRenderWidget):
             if data.symetric:
                 mirrored_frame = total_frames - frame - 1
                 self.frames_data[mirrored_frame] = data
+
+        return True
+
+    def stop_animation_caching(self):
+        self._interrupt_cache = True
 
     def _get_postprocessed_data(self, frame: int | None = None, total_frames: int | None = None) -> PostprocessedData:
         phase = None
@@ -384,7 +397,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         analysis_id = self.model.analysis_id
         phase = self.plot_setup.phase if (phase is None) else phase
-        data = postprocessor.compute_displacements_for_3d_plot_frequency(
+        data = postprocessor.compute_displacements_for_3d_plot(
             self.plot_setup.index,
             phase,
             self.plot_setup.plot_type,
@@ -469,7 +482,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         analysis_id = self.model.analysis_id
         phase = self.plot_setup.phase if (phase is None) else phase
-        displacement_data = postprocessor.compute_displacements_for_3d_plot_frequency(
+        displacement_data = postprocessor.compute_displacements_for_3d_plot(
             self.plot_setup.index,
             phase,
             self.plot_setup.plot_type,
@@ -503,7 +516,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         if stress_data is None:
             return None
 
-        color_scalars, min_value, max_value, is_complex = stress_data
+        color_scalars, min_value, max_value, _ = stress_data
         structural_nodes = self.model.domains_processor.nodes_of_domain.get("structural")
 
         deformed_coords = self.model.mesh.nodal_coordinates[:, 1:].copy()
@@ -521,7 +534,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             domain_nodes=structural_nodes,
             min_color=min_value,
             max_color=max_value,
-            symetric=not is_complex,
+            symetric=False,
         )
 
     def _postprocess_stress_field_time_domain(self, time_index: int | None = None):
@@ -599,7 +612,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         if self.model is not None:
             return AcousticPostprocessing(self.model)
 
-    def _get_structural_postprocessing(self):
+    def _get_structural_postprocessing(self) -> StructuralPostprocessing | None:
         if self.project is not None:
             return self.project.get_structural_postprocessing()
 
@@ -629,3 +642,8 @@ class NewResultsRenderWidget(VibraRenderWidget):
                 )
 
         self.set_info_text(text)
+
+    def _update_colorbar_unit(self):
+        if not hasattr(self, "colorbar_actor"):
+            return
+        self.colorbar_actor.SetTitle(f"Unit: [{self.plot_setup.unit}]")

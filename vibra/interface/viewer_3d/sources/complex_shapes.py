@@ -186,7 +186,7 @@ def create_distributed_stiffness_source():
         polydata,
         position=(0, 0, 0),
         rotation=(0, 0, 0),
-        scale=(3, 3, 3),
+        scale=(2, 2, 2),
     )
 
 

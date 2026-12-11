@@ -177,7 +177,7 @@ class AllowablePulsationForScrewCompressorsPlotSetup:
 
 
 # Do not forget to add the type here
-PlotSetup = Union[
+PlotSetup = Union[  # noqa: UP007
     NoPlotSetup,
     DisplacementFieldPlotSetupFrequency,
     DisplacementFieldPlotSetupTime,
@@ -188,13 +188,13 @@ PlotSetup = Union[
     AllowablePulsationForScrewCompressorsPlotSetup,
 ]
 
-AcousticPlotSetups = Union[
+AcousticPlotSetups = Union[  # noqa: UP007
     PressureFieldPlotSetupFrequency,
     PressureFieldPlotSetupTime,
     AllowablePulsationForScrewCompressorsPlotSetup,
 ]
 
-StructuralPlotSetups = Union[
+StructuralPlotSetups = Union[  # noqa: UP007
     DisplacementFieldPlotSetupFrequency,
     DisplacementFieldPlotSetupTime,
     StressFieldPlotSetupFrequency,

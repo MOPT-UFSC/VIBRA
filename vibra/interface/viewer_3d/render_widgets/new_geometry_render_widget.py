@@ -2,6 +2,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 
 from molde.colors import Color, color_names
+from molde.interactor_styles import BoxSelectionInteractorStyle
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
@@ -44,6 +45,7 @@ from vibra.utils.time_utils import function_timer
 class NewGeometryRenderWidget(VibraRenderWidget):
     def __init__(self):
         super().__init__()
+        self.set_interactor_style(BoxSelectionInteractorStyle())
 
         self._last_updates_counter = 0
         self._cached_colors = None
@@ -120,7 +122,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self._update_surfaces_appearance()
         self._update_ghost_visibility()
 
-        self.update_theme()
+        self._update_theme()
         self._update_info_text()
 
         self.geometry_actor.update_caches()
@@ -172,10 +174,11 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             )
 
         if (self.entity_visibility_handler is not None) and self.entity_visibility_handler.has_hidden_entity():
-            self.geometry_actor.hide_surfaces()
-            self.geometry_actor.show_surfaces(list(self.entity_visibility_handler.get_visible_surfaces()))
+            self.geometry_actor.hide_volumes()
+            self.geometry_actor.show_volumes(list(self.entity_visibility_handler.get_visible_volumes()))
+            self.geometry_actor.hide_surfaces(list(self.entity_visibility_handler.get_hidden_surfaces()))
         else:
-            self.geometry_actor.show_surfaces()
+            self.geometry_actor.show_volumes()
 
         if (self.section_plane is not None) and (self.section_plane.mode == SectionPlane.SectionMode.CUTTING) and (self.section_plane.only_section):
             self.geometry_actor.set_surfaces_visibility(False)
@@ -192,12 +195,13 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             return
 
         properties = self.model.properties
-        if (self._last_updates_counter == properties.updates_counter) and (self._cached_surface_colors is not None):
-            self.geometry_actor.apply_surface_colors(self._cached_surface_colors)
-            return
+        # if (self._last_updates_counter == properties.updates_counter) and (self._cached_surface_colors is not None):
+        #     self.geometry_actor.apply_surface_colors(self._cached_surface_colors)
+        #     return
 
         surfaces_with_perforated_plates = self._surfaces_with_perforated_plate()
         color_to_surfaces = defaultdict(list)
+        color_to_volumes = defaultdict(list)
         texture_to_surfaces = defaultdict(list)
 
         for volume in self.entity_visibility_handler.get_visible_volumes():
@@ -222,13 +226,17 @@ class NewGeometryRenderWidget(VibraRenderWidget):
                 color = color_names.WHITE
                 texture = GeometryTextures.CHESS_TEXTURE
 
+            color_to_volumes[color].append(volume)
             color_to_surfaces[color].extend(surfaces)
             texture_to_surfaces[texture].extend(surfaces)
 
         # color_to_surfaces[color_names.WHITE].extend(surfaces_with_perforated_plates)
         texture_to_surfaces[GeometryTextures.HOLES_TEXTURE].extend(surfaces_with_perforated_plates)
 
-        self.geometry_actor.paint_surfaces_batched(color_to_surfaces)
+        for color, volumes in color_to_volumes.items():
+            self.geometry_actor.paint_volumes(color, volumes)
+
+        # self.geometry_actor.paint_surfaces_batched(color_to_surfaces)
         self.geometry_actor.set_surface_texture_batched(texture_to_surfaces)
 
         self._last_updates_counter = properties.updates_counter
@@ -254,7 +262,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         select_volume = any([self._is_double_click, shift_pressed, self.selection_handler.volume_selection_mode])
         if select_volume:
             selection.geometry_surfaces.clear()
-        else:
+        elif selection.geometry_surfaces:
             selection.geometry_volumes.clear()
 
         self.selection_handler.update_from(
@@ -321,7 +329,6 @@ class NewGeometryRenderWidget(VibraRenderWidget):
 
         self.set_info_text(text)
         self.update()
-        
 
     def get_analysis_type_and_physical_domain(self):
         try:

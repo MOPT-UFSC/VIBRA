@@ -63,17 +63,12 @@ class SymbolsActorAcoustic(SymbolsActor):
             self.clear_symbols()
             return
 
-        if (
-            self._last_updates_counter == self.model.properties.updates_counter
-            and not app().main_window.results_render_widget.visualization_filter.nodal_normal_symbols
-            and not app().main_window.results_render_widget.visualization_filter.element_normal_symbols
-        ):
-            return
         self._last_updates_counter = self.model.properties.updates_counter
         self.clear_symbols()
 
-        self._build_nodal_normals()
-        self._build_element_normals()
+        if app().main_window.action_results_workspace.isChecked():
+            self._build_nodal_normals()
+            self._build_element_normals()
 
         point_properties = self.model.properties.point_properties
         for property_name, point_id in point_properties:

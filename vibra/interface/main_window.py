@@ -534,11 +534,13 @@ class MainWindow(MainWindow_UI):
         # self.mesh_render_widget.update_visualization()
 
     def update_symbols(self):
-        self.model_setup_widget.model_setup_items.update_items_appearance()
-        for i in range(self.render_widgets_stack.count()):
-            widget = self.render_widgets_stack.widget(i)
-            if hasattr(widget, "update_symbols"):
-                widget.update_symbols()
+        self.update_plots()
+        
+        # self.model_setup_widget.model_setup_items.update_items_appearance()
+        # for i in range(self.render_widgets_stack.count()):
+        #     widget = self.render_widgets_stack.widget(i)
+        #     if hasattr(widget, "update_symbols"):
+        #         widget.update_symbols()
 
     def update_info_text(self):
         for i in range(self.render_widgets_stack.count()):
@@ -585,8 +587,6 @@ class MainWindow(MainWindow_UI):
         nodal_normals = self.results_render_widget.visualization_filter.nodal_normal_symbols
         element_normals = self.results_render_widget.visualization_filter.element_normal_symbols
         if nodal_normals or element_normals:
-            self.results_render_widget.visualization_filter.nodal_normal_symbols = False
-            self.results_render_widget.visualization_filter.element_normal_symbols = False
             self.update_plots()
 
     def action_mesh_workspace_callback(self):
@@ -630,6 +630,11 @@ class MainWindow(MainWindow_UI):
         self.analysis_toolbar.update_analysis_combo_boxes()
 
         self.reload_visualization_filter()
+
+        nodal_normals = self.results_render_widget.visualization_filter.nodal_normal_symbols
+        element_normals = self.results_render_widget.visualization_filter.element_normal_symbols
+        if nodal_normals or element_normals:
+            self.update_plots()
 
     def action_new_project_callback(self):
         self.new_project_dialog()
@@ -847,37 +852,46 @@ class MainWindow(MainWindow_UI):
             return True
 
     def save_project_as_dialog(self):
+
         obj = SaveProjectDataSelector()
         if not obj.complete:
             return False
 
-        file_path = FileDialogService.save_file(file_extensions=["vibra", "vibra.zip"], caption="Save As", last_folder="project_folder")
+        file_path = FileDialogService.save_file(
+            file_extensions=["vibra", "vibra.zip"],
+            caption="Save As",
+            last_folder="project_folder",
+        )
 
         if file_path is None:
             return False
 
-        if obj.ignore_results_data:
-            # TODO: check if app().new_project.reset_solution() makes more sense
-            app().project.project_writer.delete_results_data()
-
-        if obj.ignore_mesh_data:
-            app().project.project_writer.delete_mesh_data()
-
-        self.save_project_as(file_path)
+        self.save_project_as(
+            file_path,
+            ignore_results_data=obj.ignore_results_data,
+            ignore_mesh_data=obj.ignore_mesh_data,
+            )
 
         return True
 
-    def save_project_as(self, path: str):
+    def save_project_as(self, path: str, ignore_results_data: bool = False, ignore_mesh_data: bool = False):
+
         def save_data(path):
+            logging.info("Saving project data... [10/100]")
+            path = Path(path)
             project = app().project
             project.model.thumbnail = self.geometry_render_widget.get_thumbnail_without_background()
 
-            path = Path(path)
             app().config.add_recent_file(path)
             app().config.write_last_folder_path_in_file("project_folder", path)
             logging.info("Saving project data... [30/100]")
 
-            project.save_project(path, name=path.stem)
+            project.save_project(
+                path,
+                name=path.stem,
+                ignore_results_data=ignore_results_data,
+                ignore_mesh_data=ignore_mesh_data,
+                )
             logging.info("Saving project data... [75/100]")
 
             # Update interface
@@ -967,6 +981,9 @@ class MainWindow(MainWindow_UI):
                 config.add_recent_file(project_path)
                 config.write_last_folder_path_in_file("project_folder", project_path)
 
+            if project.mesh is None:
+                project.generate_visual_mesh()
+
             # Interface update
             self.update_recents_menu()
             self.setWindowTitle(project.model.name)
@@ -1025,7 +1042,13 @@ class MainWindow(MainWindow_UI):
         self.analysis_toolbar.update_resume_soluton_button_visibility()
 
     def action_save_as_callback(self):
+        self.action_save.blockSignals(True)
+        self.action_save_as.blockSignals(True)
+
         self.save_project_as_dialog()
+
+        self.action_save.blockSignals(False)
+        self.action_save_as.blockSignals(False)
 
     def action_export_mesh_callback(self):
         self.export_mesh()

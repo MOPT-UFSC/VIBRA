@@ -5,7 +5,6 @@ from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QLabel, QPushButton, QSpinBox
 
 from vibra import app
-from vibra.engine.analysis_info import PhysicalDomain
 from vibra.extensions import SUPPORTED_ANIMATION_EXTENSIONS, SUPPORTED_VIDEO_EXTENSIONS
 from vibra.interface import error_title
 from vibra.interface.formatters.icons import Icon
@@ -296,7 +295,16 @@ class AnimationWidget(AnimationWidget_UI):
             self.stop_animation()
 
     def start_animation(self):
-        LoadingWindow(app().main_window.results_render_widget.cache_frames).run(self.frames)
+        self.animation_timer.stop()
+
+        finished = LoadingWindow(
+            app().main_window.results_render_widget.cache_frames,
+            app().main_window.results_render_widget.stop_animation_caching,
+        ).run(self.frames)
+
+        if not finished:
+            self.stop_animation()
+            return
 
         with block_signals(self.pushButton_animate):
             self.pushButton_animate.setChecked(True)

@@ -4,12 +4,21 @@ import logging
 from pathlib import Path
 from time import perf_counter
 from typing import Optional
+from gc import collect
 
 import numpy as np
 from PIL.Image import Image
 
 from vibra import errors
-from vibra.engine.analysis_info import AnalysisID, AnalysisSetup, AnalysisType, HarmonicAnalysisSetup, ModalAnalysisSetup, PhysicalDomain
+from vibra.engine.analysis_info import (
+    AnalysisID,
+    AnalysisSetup,
+    AnalysisType,
+    HarmonicAnalysisSetup,
+    ModalAnalysisSetup,
+    StaticAnalysisSetup,
+    PhysicalDomain,
+)
 from vibra.engine.assemblers import AcousticAssembler, StructuralAssembler
 from vibra.engine.checkers.analysis_checker import AnalysisChecker
 from vibra.engine.mesher.mesh import Mesh
@@ -20,8 +29,8 @@ from vibra.engine.properties import FluidLibrary, MaterialLibrary
 from vibra.engine.serialization.project_paths import ProjectPaths
 from vibra.engine.serialization.project_reader import ProjectReader
 from vibra.engine.serialization.project_writer import ProjectWriter
-from vibra.engine.solution import HarmonicSolution, ModalSolution
-from vibra.engine.solvers import HarmonicSolver, ModalSolver
+from vibra.engine.solution import HarmonicSolution, ModalSolution, StaticSolution
+from vibra.engine.solvers import HarmonicSolver, ModalSolver, StaticSolver
 
 
 class Project:
@@ -40,9 +49,14 @@ class Project:
         # TODO: Store the Solution, not the solvers and assemblers.
         # Except if it is used to cache a few matrices somehow.
         self.assembler: Optional[AcousticAssembler | StructuralAssembler] = None
-        self.solver: Optional[HarmonicSolver | ModalSolver] = None
+        self.solver: Optional[ModalSolver | HarmonicSolver | StaticSolver] = None
         self.acoustic_postprocessing: Optional[AcousticPostprocessing] = None
         self.structural_postprocessing: Optional[StructuralPostprocessing] = None
+
+    def set_reduced_memory_mode_on(self):
+        self.model.reduced_memory_mode = True
+        self.model.array_reader = self.project_reader.read_array_from_disc
+        self.model.array_writer = self.project_writer.write_array_in_disc
 
     def reset_solution(self):
         self.assembler = None
@@ -150,6 +164,8 @@ class Project:
                 return self.solve_structural_modal_analysis(is_resume=is_resume, print_log=print_log)
             case AnalysisID.STRUCTURAL_HARMONIC:
                 return self.solve_structural_harmonic_analysis(is_resume=is_resume, print_log=print_log)
+            case AnalysisID.STRUCTURAL_STATIC:
+                return self.solve_structural_static_analysis(print_log=print_log)
             case AnalysisID.ACOUSTIC_MODAL:
                 return self.solve_acoustic_modal_analysis(is_resume=is_resume, print_log=print_log)
             case AnalysisID.ACOUSTIC_HARMONIC:
@@ -217,15 +233,25 @@ class Project:
         self,
         path: Path | str,
         name: str = "Project",
+        ignore_results_data: bool = False,
+        ignore_mesh_data: bool = False,
     ):
         """
         Packs the data from the working directory into a `.vibra` file.
         """
+        self.project_paths.remove_temporary_folder()
         self.save_path = Path(path)
         self.model.name = name
         self.write_to_working_dir()
+
+        self.project_writer.ignore_mesh_data = ignore_mesh_data
+        self.project_writer.ignore_results_data = ignore_results_data
+
         self.project_writer.write_file(path)
         self.needs_saving = False
+
+        if ignore_results_data or ignore_mesh_data:
+            self.write_to_working_dir()
 
     def import_mesh(self, path: Path | str) -> Mesh:
         """
@@ -354,7 +380,7 @@ class Project:
         self.solver = ModalSolver(self.assembler)
         self.structural_postprocessing = StructuralPostprocessing(self.model)
 
-        self.assembler.assemble_global_matrices(print_log=print_log)
+        self.assembler.process_global_matrices_data(print_log=print_log)
 
         t0 = perf_counter()
         self.model.solution = self.solver.solve(print_log=print_log)
@@ -385,7 +411,7 @@ class Project:
         self.solver = HarmonicSolver(self.assembler, self.project_paths)
         self.structural_postprocessing = StructuralPostprocessing(self.model)
 
-        self.assembler.assemble_global_matrices_and_excitations(print_log=print_log)
+        self.assembler.process_global_matrices_data_and_excitations(print_log=print_log)
 
         t0 = perf_counter()
 
@@ -403,6 +429,7 @@ class Project:
         else:
             raise ValueError(f"Unsupported analysis method: {analysis_method}")
 
+        self.solver.assembler.reset()
         self.project_writer.write_harmonic_solution(self.model.solution)
         self.mark_project_as_modified()
         dt = perf_counter() - t0
@@ -411,6 +438,44 @@ class Project:
             print(f"Elapsed time to solve structural harmonic analysis: {dt: .6f} [s]")
 
         logging.info(f"Elapsed time to solve structural harmonic analysis: {dt: .6f} [s]")
+
+        collect()
+
+        return self.model.solution
+
+    def solve_structural_static_analysis(
+            self,
+            is_resume: bool = False,
+            print_log: bool = False,
+            update_domain_mappings: bool = True,
+            ) -> StaticSolution:
+
+        self.update_project_setup_file()
+
+        checker = AnalysisChecker(self.model)
+        checker.check_analysis_requirements(update_domain_mappings=update_domain_mappings)
+
+        self.assembler = StructuralAssembler(self.model)
+        self.solver = StaticSolver(self.assembler, self.project_paths)
+        self.structural_postprocessing = StructuralPostprocessing(self.model)
+
+        self.assembler.process_global_matrices_data_and_excitations(print_log=print_log)
+
+        t0 = perf_counter()
+
+        self.model.solution = self.solver.solve_direct(print_log=print_log, is_resume=is_resume)
+
+        self.solver.assembler.reset()
+        self.project_writer.write_static_solution(self.model.solution)
+        self.mark_project_as_modified()
+        dt = perf_counter() - t0
+
+        if print_log:
+            print(f"Elapsed time to solve structural static analysis: {dt: .6f} [s]")
+
+        logging.info(f"Elapsed time to solve structural static analysis: {dt: .6f} [s]")
+
+        collect()
 
         return self.model.solution
 
@@ -425,7 +490,7 @@ class Project:
         self.solver = ModalSolver(self.assembler)
         self.acoustic_postprocessing = AcousticPostprocessing(self.model)
 
-        self.assembler.assemble_global_matrices(print_log=print_log)
+        self.assembler.process_global_matrices_data(print_log=print_log)
 
         t0 = perf_counter()
         self.model.solution = self.solver.solve(print_log=print_log)
@@ -440,7 +505,11 @@ class Project:
 
         return self.model.solution
 
-    def solve_acoustic_harmonic_analysis(self, is_resume: bool = False, print_log: bool = False) -> HarmonicSolution:
+    def solve_acoustic_harmonic_analysis(
+            self,
+            is_resume: bool = False,
+            print_log: bool = False,
+            ) -> HarmonicSolution:
 
         self.update_project_setup_file()
 
@@ -455,7 +524,7 @@ class Project:
         self.model.process_porous_material_properties()
         self.model.process_viscous_thermal_model_properties()
         self.model.process_perforated_plate_impedance()
-        self.assembler.assemble_global_matrices_and_excitations(print_log=print_log)
+        self.assembler.process_global_matrices_data_and_excitations(print_log=print_log)
 
         t0 = perf_counter()
 
@@ -469,6 +538,7 @@ class Project:
         else:
             raise ValueError(f"Unsupported analysis method: {analysis_method}")
 
+        self.solver.assembler.reset()
         self.project_writer.write_harmonic_solution(self.model.solution)
 
         self.mark_project_as_modified()
@@ -478,6 +548,8 @@ class Project:
             print(f"Elapsed time to solve acoustic harmonic analysis: {dt: .6f} [s]")
 
         logging.info(f"Elapsed time to solve acoustic harmonic analysis: {dt: .6f} [s]")
+
+        collect()
 
         return self.model.solution
 
@@ -533,6 +605,9 @@ class Project:
         if analysis_id.is_modal() and isinstance(self.model.analysis_setup, ModalAnalysisSetup):
             return True
 
+        if analysis_id.is_static() and isinstance(self.model.analysis_setup, StaticAnalysisSetup):
+            return True
+
         return False
 
     def is_analysis_setup_complete(self) -> bool:
@@ -564,10 +639,13 @@ class Project:
         if self.model.analysis_id.is_modal() and not isinstance(self.solver, ModalSolver):
             return False
 
+        if self.model.analysis_id.is_static() and not isinstance(self.solver, StaticSolver):
+            return False
+
         if self.solver is None:
             return False
 
-        return isinstance(self.model.solution, ModalSolution | HarmonicSolution)
+        return isinstance(self.model.solution, ModalSolution | HarmonicSolution | StaticSolution)
 
     def get_analysis_type(self) -> AnalysisType:
         """
@@ -606,11 +684,11 @@ class Project:
         self.needs_saving = True
 
     def mark_solution_as_outdated(self, reset: bool = False):
-        solution_exists = isinstance(self.model.solution, HarmonicSolution | ModalSolution)
+        solution_exists = isinstance(self.model.solution, HarmonicSolution | ModalSolution | StaticSolution)
         solution_outdated = not reset and solution_exists
 
         analysis_setup = self.model.analysis_setup
-        if isinstance(analysis_setup, HarmonicAnalysisSetup | ModalAnalysisSetup):
+        if isinstance(analysis_setup, HarmonicAnalysisSetup | ModalAnalysisSetup | StaticAnalysisSetup):
             analysis_setup.outdated_solution = solution_outdated
             self.model.set_analysis_setup(analysis_setup)
             self.update_project_setup_file()

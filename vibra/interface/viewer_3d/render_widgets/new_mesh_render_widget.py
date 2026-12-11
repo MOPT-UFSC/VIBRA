@@ -2,6 +2,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 
 from molde.colors import Color, color_names
+from molde.interactor_styles.box_selection_style import BoxSelectionInteractorStyle
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
@@ -26,6 +27,7 @@ from vibra.utils.time_utils import function_timer
 class NewMeshRenderWidget(VibraRenderWidget):
     def __init__(self):
         super().__init__()
+        self.set_interactor_style(BoxSelectionInteractorStyle())
 
         self.visualization_filter = VisualizationFilter(
             lines=True,
@@ -88,7 +90,7 @@ class NewMeshRenderWidget(VibraRenderWidget):
         self._update_elements_appearance()
         self._update_ghost_visibility()
 
-        self.update_theme()
+        self._update_theme()
         self._update_info_text()
 
         self.mesh_actor.update_caches()

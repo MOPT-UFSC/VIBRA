@@ -27,7 +27,6 @@ class VibraRenderWidget(CommonRenderWidget):
 
     def __init__(self):
         super().__init__()
-        self.set_interactor_style(BoxSelectionInteractorStyle())
 
         self.model = None
         self.section_plane = None
@@ -143,7 +142,7 @@ class VibraRenderWidget(CommonRenderWidget):
 
         return thumbnail
 
-    def update_theme(self):
+    def _update_theme(self):
         user_preferences = self.user_preferences
         bkg_1 = user_preferences.renderer_background_color_1
         bkg_2 = user_preferences.renderer_background_color_2
@@ -166,6 +165,10 @@ class VibraRenderWidget(CommonRenderWidget):
         if hasattr(self, "scale_bar_actor"):
             self.scale_bar_actor.GetLegendTitleProperty().SetColor(font_color.to_rgb_f())
             self.scale_bar_actor.GetLegendLabelProperty().SetColor(font_color.to_rgb_f())
+
+        if hasattr(self, "colorbar_actor"):
+            self.colorbar_actor.GetLabelTextProperty().SetColor(font_color.to_rgb_f())
+            self.colorbar_actor.GetTitleTextProperty().SetColor(font_color.to_rgb_f())
 
     def update_logo(self):
         if hasattr(self, "vibra_logo"):

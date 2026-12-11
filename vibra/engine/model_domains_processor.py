@@ -1,3 +1,4 @@
+
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -86,16 +87,12 @@ class ModelDomainsProcessor:
         structural_domains = self.volumes_of_domain.get("structural", [])
         self.volumes_of_domain["both"] = list(set(acoustic_domains) & set(structural_domains))
 
-        for domain, volume_ids in self.volumes_of_domain.items():
-
-            if domain == "both":
-                continue
-
+        for domain in ["acoustic", "structural"]:
             surfaces_of_domain = set()
             lines_of_domain = set()
             points_of_domain = set()
 
-            for vol_id in volume_ids:
+            for vol_id in self.volumes_of_domain.get(domain, []):
                 surface_ids = self.mesh.surfaces_from_volume.get(vol_id, [])
                 surfaces_of_domain |= set(surface_ids)
 
@@ -115,13 +112,14 @@ class ModelDomainsProcessor:
         """
         This method maps the fluid-structure interfaces.
         """
+
+        acoustic_volumes = self.volumes_of_domain.get("acoustic", [])
+        structural_volumes = self.volumes_of_domain.get("structural", [])
+
         self.fluid_structure_interfaces.clear()
         for surface_id, vol_ids in self.mesh.volumes_from_surface.items():
             if len(vol_ids) == 1:
                 continue
-
-            acoustic_volumes = self.volumes_of_domain.get("acoustic", [])
-            structural_volumes = self.volumes_of_domain.get("structural", [])
 
             vol_a, vol_b = vol_ids
             if vol_a in acoustic_volumes and vol_b in structural_volumes:
@@ -136,7 +134,7 @@ class ModelDomainsProcessor:
             elif vol_b in acoustic_volumes and vol_a in structural_volumes:
                 if vol_b in structural_volumes:
                     if self.auxiliar_logs:
-                        print(f"The volume (b) {vol_b} touching the surface {surface_id} has multiple domains")
+                        print(f"The volume (b) {vol_a} touching the surface {surface_id} has multiple domains")
                     continue
 
                 fluid_volume = vol_b
@@ -146,9 +144,9 @@ class ModelDomainsProcessor:
                 continue
 
             self.fluid_structure_interfaces[surface_id] = {
-                "fluid_volume": fluid_volume,
-                "structure_volume": structure_volume,
-            }
+                "fluid_volume" : fluid_volume,
+                "structure_volume" : structure_volume,
+                }
 
     def map_nodes_and_elements_by_domain(self):
         """
@@ -278,12 +276,12 @@ class ModelDomainsProcessor:
     def get_dofs_offset(self, domain: str) -> int:
         """
         This method returns, for a specific domain, the dofs shift.
-
+        
         Parameter
         ---------
         domain: str
             The domain label (acoustic or structural)
-
+        
         Return
         ------
         dofs_offset: int
@@ -326,12 +324,12 @@ class ModelDomainsProcessor:
 
         if self.auxiliar_logs:
             print()
-            print(f"Elapsed time to 'map_model_domains': {dt1: .6f} s")
-            print(f"Elapsed time to 'map_fluid_structure_interfaces': {dt2: .6f} s")
-            print(f"Elapsed time to 'map_nodes_and_elements_by_domain': {dt3: .6f} s")
-            print(f"Elapsed time to 'process_nodes_mappings_by_domain': {dt4: .6f} s")
-            print(f"Elapsed time to 'process_element_mappings_by_domain': {dt5: .6f} s")
-            print(f"Elapsed time 'process_dof_by_domain': {dt6: .6f} s")
+            print(f"Elapsed time to 'map_model_domains': {dt1 : .6f} s")
+            print(f"Elapsed time to 'map_fluid_structure_interfaces': {dt2 : .6f} s")
+            print(f"Elapsed time to 'map_nodes_and_elements_by_domain': {dt3 : .6f} s")
+            print(f"Elapsed time to 'process_nodes_mappings_by_domain': {dt4 : .6f} s")
+            print(f"Elapsed time to 'process_element_mappings_by_domain': {dt5 : .6f} s")
+            print(f"Elapsed time to 'process_dof_by_domain': {dt6 : .6f} s")
 
     @cache
     def get_entities_mapping(self, volume_ids: tuple[int]) -> dict:
@@ -346,7 +344,7 @@ class ModelDomainsProcessor:
         Return
         ------
         entities_mapping: dict
-            A dictionary mapping each entity type to its corresponding
+            A dictionary mapping each entity type to its corresponding 
             index list.
         """
         entities_mapping = {}
@@ -369,10 +367,10 @@ class ModelDomainsProcessor:
             entities_mapping[key] = np.unique(values)
 
         return entities_mapping
-
+        
     def is_there_a_property_assigned_to_a_domain(self, domain: str, volume_ids: list[int]):
         """
-        This method checks whether a valid property assigned to a domain
+        This method checks whether a valid property assigned to a domain 
         exists, returning `True` if it does and `False` otherwise.
 
         Parameter
