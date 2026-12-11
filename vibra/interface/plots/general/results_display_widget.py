@@ -80,7 +80,6 @@ class ResultsDisplayWidget(ResultsDisplayWidget_UI):
         opacity = 1 - transparency
         render_widget = app().main_window.results_render_widget
         render_widget.set_opacity(opacity)
-        app().main_window.results_widget.set_analysis_actors_transparency(transparency)
 
     def get_colormap(self) -> str:
         index = self.comboBox_colormaps.currentIndex()

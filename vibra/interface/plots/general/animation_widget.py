@@ -26,7 +26,9 @@ from vibra.utils.interface_utils import block_signals
 
 
 class AnimationWidget(AnimationWidget_UI):
+
     def __init__(self, frame_factor_visible: bool = True):
+
         super().__init__()
 
         self.set_frame_factor_visible(frame_factor_visible)
@@ -65,7 +67,6 @@ class AnimationWidget(AnimationWidget_UI):
         return self.comboBox_multiplification_factor.currentText() == "True scale"
 
     def _initialize(self):
-        self.animating = False
         self.frames_number = 1
         self.sampling_time = 1
         self.current_render_widget = None
@@ -201,8 +202,8 @@ class AnimationWidget(AnimationWidget_UI):
 
     def frames_value_changed(self):
         self.update_phase_slider_steps()
-        app().main_window.results_widget.stop_animation()
-        app().main_window.results_widget.clear_cache()
+        self.stop_animation()
+        app().main_window.results_render_widget.clear_cache()
 
     def phase_slider_moved_callback(self):
         self.update_degree_label()
@@ -260,7 +261,6 @@ class AnimationWidget(AnimationWidget_UI):
         rrw = app().main_window.results_render_widget
         LoadingWindow(rrw.set_plot_setup, delayed=False).run(plot_setup)
         LoadingWindow(rrw.update_plot, delayed=False).run()
-        # app().main_window.results_widget.update_color_and_deformation(clear_cache=clear_cache)
 
     def reset_sliders(self, plot_setup: None | PlotSetup = None):
         # block the slider signal to avoid multiple render updates
@@ -288,7 +288,6 @@ class AnimationWidget(AnimationWidget_UI):
             self.current_render_widget.stop_animation()
 
     def process_animation(self, button_pressed: bool):
-
         if button_pressed:
             self.start_animation()
         else:
@@ -321,6 +320,10 @@ class AnimationWidget(AnimationWidget_UI):
         self.animation_timer.stop()
 
     def animation_timer_callback(self):
+        if not self.isVisible():
+            self.stop_animation()
+            return
+
         frame = self._current_frame % self.frames
         cycle = self._current_frame // self.frames
 
@@ -391,4 +394,7 @@ class AnimationWidget(AnimationWidget_UI):
     def animation_loop_callback(self):
         is_clicked = self.pushButton_animation_loop.isChecked()
         self.spinBox_cycles.setDisabled(is_clicked)
-        app().main_window.results_widget.stop_animation()
+        self.stop_animation()
+
+    def clear_cache(self):
+        app().main_window.results_render_widget.clear_cache()

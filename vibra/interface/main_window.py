@@ -42,7 +42,7 @@ from vibra.interface.user_input.about_vibra import AboutVibraInput
 from vibra.interface.user_input.data_handler.file_dialog_service import FileDialogService
 from vibra.interface.user_input.input_ui import InputUi
 from vibra.interface.user_input.user_preferences_window import UserPreferencesInput
-from vibra.interface.viewer_3d.render_widgets import GeometryRenderWidget, MeshRenderWidget, NewGeometryRenderWidget, ResultsRenderWidget
+from vibra.interface.viewer_3d.render_widgets import NewGeometryRenderWidget
 from vibra.interface.viewer_3d.render_widgets.new_mesh_render_widget import NewMeshRenderWidget
 from vibra.interface.viewer_3d.render_widgets.new_results_render_widget import NewResultsRenderWidget
 from vibra.interface.welcome_widget import WelcomeWidget
@@ -106,9 +106,7 @@ class MainWindow(MainWindow_UI):
         self.create_status_bar()
 
         self.clear_render_widgets_stack()
-        # self.render_widgets_stack.addWidget(self.geometry_widget)
-        # self.render_widgets_stack.addWidget(self.mesh_widget)
-        # self.render_widgets_stack.addWidget(self.results_widget)
+
         self.render_widgets_stack.addWidget(self.welcome_widget)
         self.render_widgets_stack.addWidget(self.geometry_render_widget)
         self.render_widgets_stack.addWidget(self.mesh_render_widget)
@@ -282,10 +280,6 @@ class MainWindow(MainWindow_UI):
             self.section_plane_modified_callback,
             type=Qt.ConnectionType.QueuedConnection,
         )
-
-        self.geometry_widget = GeometryRenderWidget()
-        self.mesh_widget = MeshRenderWidget()
-        self.results_widget = ResultsRenderWidget()
 
         self.geometry_render_widget = NewGeometryRenderWidget()
         self.mesh_render_widget = NewMeshRenderWidget()
@@ -472,7 +466,7 @@ class MainWindow(MainWindow_UI):
         self.view_toolbar.enable_selection_tool()
 
     def show_mesh_render_widget(self):
-        self.render_widgets_stack.setCurrentWidget(self.mesh_widget)
+        self.render_widgets_stack.setCurrentWidget(self.mesh_render_widget)
         self.view_toolbar.enable_selection_tool()
 
     def show_results_render_widget(self):
@@ -660,9 +654,6 @@ class MainWindow(MainWindow_UI):
         self.render_widgets_stack.setCurrentWidget(self.welcome_widget)
 
         self.selection.clear_selection()
-        self.geometry_widget.remove_all_actors()
-        self.mesh_widget.remove_all_actors()
-        self.results_widget.remove_all_actors()
 
         app().project.reset_variables()
         app().project.clear_working_directory()
@@ -1198,13 +1189,7 @@ class MainWindow(MainWindow_UI):
     def get_current_workspace(self) -> Workspaces | None:
         render_widget = self.get_current_render_widget()
 
-        if isinstance(render_widget, GeometryRenderWidget):
-            return Workspaces.GEOMETRY
-        elif isinstance(render_widget, MeshRenderWidget):
-            return Workspaces.MESH
-        elif isinstance(render_widget, ResultsRenderWidget):
-            return Workspaces.RESULTS
-        elif isinstance(render_widget, NewGeometryRenderWidget):
+        if isinstance(render_widget, NewGeometryRenderWidget):
             return Workspaces.GEOMETRY
         elif isinstance(render_widget, NewMeshRenderWidget):
             return Workspaces.MESH

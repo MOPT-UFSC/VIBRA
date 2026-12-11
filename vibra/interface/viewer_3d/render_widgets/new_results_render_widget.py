@@ -187,6 +187,9 @@ class NewResultsRenderWidget(VibraRenderWidget):
         logger.info("Setting plot setup [10/100]")
         self.postprocessed_data = self._get_postprocessed_data()
 
+    def reset_plot_setup(self):
+        self.plot_setup = NoPlotSetup()
+
     def show_frame(self, frame: int):
         data = self.frames_data.get(frame)
         if data is None:
