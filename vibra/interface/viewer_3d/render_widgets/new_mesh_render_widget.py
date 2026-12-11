@@ -60,6 +60,7 @@ class NewMeshRenderWidget(VibraRenderWidget):
         self.section_plane_actor.section_plane = section_plane
 
         if section_plane.mode == SectionPlane.SectionMode.PREVIEWING:
+            self.mesh_actor.set_ghost_visibility(True)
             self.section_plane_actor.update()
             self.render()
 
@@ -164,7 +165,9 @@ class NewMeshRenderWidget(VibraRenderWidget):
             self.mesh_actor.set_section_visibility(True)
 
     def _update_ghost_visibility(self):
-        self.mesh_actor.set_ghost_visibility(visible=self.visualization_filter.ghost)
+        parts_hidden = self.entity_visibility_handler.are_parts_hidden()
+        section_plane = self.section_plane.mode == SectionPlane.SectionMode.CUTTING
+        self.mesh_actor.set_ghost_visibility(visible=self.visualization_filter.ghost and (parts_hidden or section_plane))
 
     def _paint_surfaces_with_composition(self):
         if self.model is None:

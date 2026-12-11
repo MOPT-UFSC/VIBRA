@@ -209,8 +209,5 @@ class ResultsActor(MeshActor):
         except Exception:
             ...
 
-    def set_ghost_visibility(self, visible: bool):
-        self.ghost_actor.SetVisibility(visible and (self._is_cutting() or self.entity_visibility_handler.are_parts_hidden()))
-
     def set_opacity(self, opacity: float):
         self.surface_actor.GetProperty().SetOpacity(opacity)

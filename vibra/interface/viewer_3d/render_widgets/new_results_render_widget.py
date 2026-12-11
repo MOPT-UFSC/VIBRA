@@ -83,6 +83,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.section_plane_actor.section_plane = section_plane
 
         if section_plane.mode == SectionPlane.SectionMode.PREVIEWING:
+            self.results_actor.set_ghost_visibility(True)
             self.section_plane_actor.update()
             self.render()
 
@@ -125,8 +126,11 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.set_edges_visibility(visible=self.visualization_filter.lines)
         self.results_actor.set_surfaces_visibility(visible=self.visualization_filter.faces)
         self.results_actor.set_solids_visibility(visible=self.visualization_filter.faces)
-        self.results_actor.set_ghost_visibility(visible=self.visualization_filter.ghost)
         self.results_actor.set_section_visibility(False)
+
+        parts_hidden = self.entity_visibility_handler.are_parts_hidden()
+        section_plane = self.section_plane.mode == SectionPlane.SectionMode.CUTTING
+        self.results_actor.set_ghost_visibility(visible=self.visualization_filter.ghost and (parts_hidden or section_plane))
 
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)

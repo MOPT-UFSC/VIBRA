@@ -530,7 +530,7 @@ class MeshActor(vtkPropAssembly):
         self.section_actor.SetVisibility(visible)
 
     def set_ghost_visibility(self, visible: bool):
-        self.ghost_actor.SetVisibility(visible and (self._is_cutting() or self.entity_visibility_handler.are_parts_hidden()))
+        self.ghost_actor.SetVisibility(visible)
 
     def hide_nodes(self, nodes: Sequence[int] | None = None):
         if nodes is None:
