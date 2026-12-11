@@ -105,7 +105,7 @@ def load_external_mesh_and_solve(support_type: str, load_type: str, distributed_
     model = Model()
     model.mesh = mesh
 
-    ## assign the created fluid
+    ## assign material to volumes
     model.properties._set_property("material", material, volume=1)
     
     for _surf_id in [1, 2]:
@@ -241,7 +241,6 @@ def load_external_mesh_and_solve(support_type: str, load_type: str, distributed_
                 udof_label,
                 frequencies,
                 model.solution.structural_solution,
-                False,
                 WB_displacements_data,
                 plot_type=plot_type,
                 )
@@ -251,10 +250,9 @@ def load_external_mesh_and_solve(support_type: str, load_type: str, distributed_
             compare_averaged_nodal_stresses_results(
                 node_id,
                 mapped_node_id,
-                stress_label, 
-                frequencies, 
-                avg_nodal_stresses, 
-                False, 
+                stress_label,
+                frequencies,
+                avg_nodal_stresses,
                 WB_stresses_data,
                 plot_type=plot_type,
                 )
@@ -268,7 +266,6 @@ def compare_nodal_displacements_results(
         dof_label: str, 
         frequencies: np.ndarray, 
         solution: np.ndarray,
-        esf: bool,
         solution_reference: dict,
         named_selection: str = "all_solutions",
         plot_type: str = "absolute",
@@ -291,8 +288,7 @@ def compare_nodal_displacements_results(
     if response_ref is None:
         return
 
-    text = "(ESF included)" if esf else "(ESF excluded)"
-    title = f"Harmonic response at node {node_id} - {text}"
+    title = f"Harmonic response at node {node_id}"
     x_label = "Frequency [Hz]"
     y_label = f'Structural response {dof_label.capitalize()} [m] - {plot_type.capitalize()}'
 
@@ -348,8 +344,7 @@ def compare_averaged_nodal_stresses_results(
         solution_reference,
         )
 
-    text = "(ESF included)" if esf else "(ESF excluded)"
-    title = f"Harmonic response at node {node_id} - {text}"
+    title = f"Harmonic response at node {node_id}"
 
     x_label = "Frequency [Hz]"
     y_label = f'Structural stress {stress_label} [Pa] - {plot_type.capitalize()}'

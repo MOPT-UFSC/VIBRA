@@ -89,7 +89,7 @@ def load_external_mesh_and_solve(support_type: str, distributed_mass: bool = Fal
     model = Model()
     model.mesh = mesh
 
-    ## assign the created fluid
+    ## assign material to volumes
     model.properties._set_property("material", material, volume=1)
     
     for _surf_id in [1, 2]:
