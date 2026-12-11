@@ -13,12 +13,14 @@ from vibra.interface.viewer_3d.actors.results_actor import ResultsActor
 from vibra.interface.viewer_3d.plot_setup import (
     AllowablePulsationForScrewCompressorsPlotSetup,
     DisplacementFieldPlotSetupFrequency,
+    DisplacementFieldPlotSetupStatic,
     DisplacementFieldPlotSetupTime,
     NoPlotSetup,
     PlotSetup,
     PressureFieldPlotSetupFrequency,
     PressureFieldPlotSetupTime,
     StressFieldPlotSetupFrequency,
+    StressFieldPlotSetupStatic,
     StressFieldPlotSetupTime,
     StressType,
 )
@@ -250,15 +252,14 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self._interrupt_cache = True
 
     def _get_postprocessed_data(self, frame: int | None = None, total_frames: int | None = None) -> PostprocessedData:
-        phase = None
-        if (frame is not None) and (total_frames is not None):
-            phase = frame / total_frames * 2 * np.pi
-
         match self.plot_setup:
             case NoPlotSetup():
                 return PostprocessedData()
 
             case PressureFieldPlotSetupFrequency():
+                phase = None
+                if (frame is not None) and (total_frames is not None):
+                    phase = frame / total_frames * 2 * np.pi
                 return self._postprocess_pressure_field_frequency_domain(phase)
 
             case PressureFieldPlotSetupTime():
@@ -268,16 +269,34 @@ class NewResultsRenderWidget(VibraRenderWidget):
                 return self._postprocess_allowable_pulsation_for_screw_compressor()
 
             case DisplacementFieldPlotSetupFrequency():
+                phase = None
+                if (frame is not None) and (total_frames is not None):
+                    phase = frame / total_frames * 2 * np.pi
                 return self._postprocess_displacement_field_frequency_domain(phase)
 
             case DisplacementFieldPlotSetupTime():
                 return self._postprocess_displacement_field_time_domain(frame)
 
             case StressFieldPlotSetupFrequency():
+                phase = None
+                if (frame is not None) and (total_frames is not None):
+                    phase = frame / total_frames * 2 * np.pi
                 return self._postprocess_stress_field_frequency_domain(phase)
 
             case StressFieldPlotSetupTime():
                 return self._postprocess_stress_field_time_domain(frame)
+
+            case DisplacementFieldPlotSetupStatic():
+                phase = None
+                if (frame is not None) and (total_frames is not None):
+                    phase = frame / total_frames * np.pi - np.pi / 2
+                return self._postprocess_displacement_field_static_domain(phase)
+
+            case StressFieldPlotSetupStatic():
+                phase = None
+                if (frame is not None) and (total_frames is not None):
+                    phase = frame / total_frames * np.pi - np.pi / 2
+                return self._postprocess_stress_field_static_domain(phase)
 
             case _:
                 raise NotImplementedError(f'Plot setup "{self.plot_setup}" not implemented.')
@@ -600,6 +619,112 @@ class NewResultsRenderWidget(VibraRenderWidget):
             domain_nodes=structural_nodes,
             min_color=min_value,
             max_color=max_value,
+        )
+
+    def _postprocess_displacement_field_static_domain(self, phase: float | None = None):
+        assert isinstance(self.plot_setup, DisplacementFieldPlotSetupStatic)
+        assert self.model is not None
+
+        postprocessor = self._get_structural_postprocessing()
+        if postprocessor is None:
+            return
+
+        phase = self.plot_setup.phase if (phase is None) else phase
+        data = postprocessor.compute_displacements_for_3d_plot(
+            0,
+            phase,
+            self.plot_setup.plot_type,
+            n_diff=self.plot_setup.n_diff,
+            unit_factor=self.plot_setup.unit_factor,
+            is_modal=False,
+        )
+
+        if data is None:
+            return None
+
+        displacements, color_scalars, min_value, max_value, is_complex = data
+        structural_nodes = self.model.domains_processor.nodes_of_domain.get("structural")
+
+        deformed_coords = self.model.mesh.nodal_coordinates[:, 1:].copy()
+        max_value = max_value if max_value != 0 else 1.0
+        magnification_factor = self.plot_setup.magnification_factor
+        mult_factor = 1.0 if magnification_factor is None else magnification_factor / (10 * max_value)
+        deformed_coords[structural_nodes, :] += mult_factor * displacements
+
+        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
+        _color_scalars[structural_nodes] = color_scalars
+
+        return PostprocessedData(
+            deformed_coordinates=deformed_coords,
+            color_scalars=_color_scalars,
+            domain_nodes=structural_nodes,
+            min_color=min_value,
+            max_color=max_value,
+            symetric=not is_complex,
+        )
+
+    def _postprocess_stress_field_static_domain(self, phase: float | None = None):
+        assert isinstance(self.plot_setup, StressFieldPlotSetupStatic)
+        assert self.model is not None
+
+        postprocessor = self._get_structural_postprocessing()
+        if postprocessor is None:
+            return
+
+        phase = self.plot_setup.phase if (phase is None) else phase
+        displacement_data = postprocessor.compute_displacements_for_3d_plot(
+            0,
+            phase,
+            self.plot_setup.plot_type,
+            n_diff=self.plot_setup.n_diff,
+            is_modal=False,
+            stress_plot=True,
+        )
+
+        if displacement_data is None:
+            return None
+
+        displacements, max_disp = displacement_data
+
+        if StressType(self.plot_setup.stress_type).is_normal_or_shear_stress():
+            stress_data = postprocessor.compute_structural_stresses_for_3d_plot_frequency(
+                0,
+                phase,
+                self.plot_setup.stress_type,
+                self.plot_setup.plot_type,
+                unit_factor=self.plot_setup.unit_factor,
+            )
+        else:
+            stress_data = postprocessor.compute_advanced_structural_stresses_for_3d_plot_frequency(
+                0,
+                phase,
+                self.plot_setup.stress_type,
+                self.plot_setup.plot_type,
+                unit_factor=self.plot_setup.unit_factor,
+            )
+
+        if stress_data is None:
+            return None
+
+        color_scalars, min_value, max_value, _ = stress_data
+        structural_nodes = self.model.domains_processor.nodes_of_domain.get("structural")
+
+        deformed_coords = self.model.mesh.nodal_coordinates[:, 1:].copy()
+        max_disp = max_disp if max_disp != 0 else 1.0
+        magnification_factor = self.plot_setup.magnification_factor
+        mult_factor = 1.0 if magnification_factor is None else magnification_factor / (10 * max_disp)
+        deformed_coords[structural_nodes, :] += mult_factor * displacements
+
+        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
+        _color_scalars[structural_nodes] = color_scalars
+
+        return PostprocessedData(
+            deformed_coordinates=deformed_coords,
+            color_scalars=_color_scalars,
+            domain_nodes=structural_nodes,
+            min_color=min_value,
+            max_color=max_value,
+            symetric=False,
         )
 
     def _get_acoustic_postprocessing(self) -> AcousticPostprocessing | None:

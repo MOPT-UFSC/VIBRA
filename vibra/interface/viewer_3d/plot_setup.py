@@ -176,6 +176,27 @@ class AllowablePulsationForScrewCompressorsPlotSetup:
     penalization_factor: int = 0
 
 
+@dataclass(slots=True)
+class DisplacementFieldPlotSetupStatic:
+    phase: float
+    magnification_factor: float | None
+    plot_type: DisplacementDataType
+    unit: str = "--"
+    n_diff: int = 0
+    unit_factor: float = 1.0
+
+
+@dataclass(slots=True)
+class StressFieldPlotSetupStatic:
+    phase: float
+    magnification_factor: float | None
+    stress_type: StressType
+    plot_type: StressDataType
+    unit: str = "--"
+    n_diff: int = 0
+    unit_factor: float = 1.0
+
+
 # Do not forget to add the type here
 PlotSetup = Union[  # noqa: UP007
     NoPlotSetup,
@@ -186,6 +207,8 @@ PlotSetup = Union[  # noqa: UP007
     PressureFieldPlotSetupFrequency,
     PressureFieldPlotSetupTime,
     AllowablePulsationForScrewCompressorsPlotSetup,
+    DisplacementFieldPlotSetupStatic,
+    StressFieldPlotSetupStatic,
 ]
 
 AcousticPlotSetups = Union[  # noqa: UP007
@@ -199,4 +222,6 @@ StructuralPlotSetups = Union[  # noqa: UP007
     DisplacementFieldPlotSetupTime,
     StressFieldPlotSetupFrequency,
     StressFieldPlotSetupTime,
+    DisplacementFieldPlotSetupStatic,
+    StressFieldPlotSetupStatic,
 ]

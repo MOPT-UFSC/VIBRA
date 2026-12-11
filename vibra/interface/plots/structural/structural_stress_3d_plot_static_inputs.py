@@ -10,11 +10,10 @@ from vibra.interface.numeric_checks.unit_utilities import convert_stress_unit
 from vibra.interface.plots.general.animation_widget import AnimationWidget
 from vibra.interface.plots.general.results_display_widget import ResultsDisplayWidget
 from vibra.interface.ui_generated.plots.structural.structural_stress_3d_plot_static_inputs_ui import StructuralStress3dPlotStaticInputs_UI
-from vibra.interface.viewer_3d.plot_setup import StressDataType, StressFieldPlotSetupFrequency
+from vibra.interface.viewer_3d.plot_setup import StressDataType, StressFieldPlotSetupStatic
 
 
 class StructuralStress3dPlotStaticInputs(StructuralStress3dPlotStaticInputs_UI):
-
     value_changed = Signal()
 
     def __init__(self, *args, **kwargs):
@@ -120,7 +119,8 @@ class StructuralStress3dPlotStaticInputs(StructuralStress3dPlotStaticInputs_UI):
     def process_stress_field(self):
 
         # recover the averaged structural stresses
-        if not self.is_stress_data_computed:    
+        if not self.is_stress_data_computed:
+
             def recover_stresses():
                 t0 = perf_counter()
                 self.structural_post.recover_nodal_averaged_structural_stresses()
@@ -152,9 +152,8 @@ class StructuralStress3dPlotStaticInputs(StructuralStress3dPlotStaticInputs_UI):
         stress_units = self.comboBox_stress_units.currentText()
         unit_factor = convert_stress_unit(1, "Pa", stress_units)
 
-        plot_setup = StressFieldPlotSetupFrequency(
+        plot_setup = StressFieldPlotSetupStatic(
             phase=self.animation_widget.phase_in_radians,
-            index=0,
             magnification_factor=self.animation_widget.magnification_factor,
             stress_type=stress_index,
             plot_type=plot_type,

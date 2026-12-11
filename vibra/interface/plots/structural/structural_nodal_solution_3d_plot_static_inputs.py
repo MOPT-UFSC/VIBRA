@@ -8,7 +8,7 @@ from vibra.interface.plots.general.results_display_widget import ResultsDisplayW
 from vibra.interface.ui_generated.plots.structural.structural_nodal_solution_3d_plot_static_inputs_ui import (
     StructuralNodalSolution3dPlotStaticInputs_UI,
 )
-from vibra.interface.viewer_3d.plot_setup import DisplacementDataType, DisplacementFieldPlotSetupFrequency
+from vibra.interface.viewer_3d.plot_setup import DisplacementDataType, DisplacementFieldPlotSetupStatic
 
 
 class StructuralNodalSolution3dPlotStaticInputs(StructuralNodalSolution3dPlotStaticInputs_UI):
@@ -107,14 +107,13 @@ class StructuralNodalSolution3dPlotStaticInputs(StructuralNodalSolution3dPlotSta
         self.animation_widget.reset_sliders()
         self.results_display_widget.configure_validators(-1e14, 1e14)
 
-        plot_setup = DisplacementFieldPlotSetupFrequency(
+        plot_setup = DisplacementFieldPlotSetupStatic(
             phase=self.animation_widget.phase_in_radians,
             magnification_factor=self.animation_widget.magnification_factor,
-            index=0,
             plot_type=self.get_plot_type(),
             unit=self.get_plot_units(),
             n_diff=0,
-            unit_factor=self.get_unit_factor()
+            unit_factor=self.get_unit_factor(),
         )
 
         rrw = app().main_window.results_render_widget
