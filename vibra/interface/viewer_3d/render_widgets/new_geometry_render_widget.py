@@ -81,10 +81,14 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self._last_updates_counter = 0
         self._cached_colors = None
 
-    def set_section_plane(self, section_plane: SectionPlane | None):
+    def set_section_plane(self, section_plane: SectionPlane):
         super().set_section_plane(section_plane)
         self.geometry_actor.section_plane = section_plane
         self.section_plane_actor.section_plane = section_plane
+
+        if section_plane.mode == SectionPlane.SectionMode.PREVIEWING:
+            self.section_plane_actor.update()
+            self.render()
 
     def set_entity_visibility_handler(self, entity_visibility_handler: EntityVisibilityHandler | None):
         super().set_entity_visibility_handler(entity_visibility_handler)

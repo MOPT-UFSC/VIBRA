@@ -46,7 +46,7 @@ from vibra.interface.viewer_3d.render_widgets import NewGeometryRenderWidget
 from vibra.interface.viewer_3d.render_widgets.new_mesh_render_widget import NewMeshRenderWidget
 from vibra.interface.viewer_3d.render_widgets.new_results_render_widget import NewResultsRenderWidget
 from vibra.interface.welcome_widget import WelcomeWidget
-from vibra.utils.interface_utils import ColorMode, VisualizationFilter, block_signals
+from vibra.utils.interface_utils import ColorMode, SectionPlane, VisualizationFilter, block_signals
 
 
 class MainWindow(MainWindow_UI):
@@ -362,7 +362,8 @@ class MainWindow(MainWindow_UI):
         self.mesh_render_widget.set_section_plane(section_plane)
         self.results_render_widget.set_section_plane(section_plane)
 
-        self.update_plots()
+        if section_plane.mode != SectionPlane.SectionMode.PREVIEWING:
+            LoadingWindow(self.update_plots).run()
 
     def action_theme_callback(self):
         self.theme_sun_icon = Icon(":/icons/sun_icon.png")
@@ -533,7 +534,7 @@ class MainWindow(MainWindow_UI):
 
     def update_symbols(self):
         self.update_plots()
-        
+
         # self.model_setup_widget.model_setup_items.update_items_appearance()
         # for i in range(self.render_widgets_stack.count()):
         #     widget = self.render_widgets_stack.widget(i)
@@ -868,7 +869,7 @@ class MainWindow(MainWindow_UI):
             file_path,
             ignore_results_data=obj.ignore_results_data,
             ignore_mesh_data=obj.ignore_mesh_data,
-            )
+        )
 
         return True
 
@@ -889,7 +890,7 @@ class MainWindow(MainWindow_UI):
                 name=path.stem,
                 ignore_results_data=ignore_results_data,
                 ignore_mesh_data=ignore_mesh_data,
-                )
+            )
             logging.info("Saving project data... [75/100]")
 
             # Update interface

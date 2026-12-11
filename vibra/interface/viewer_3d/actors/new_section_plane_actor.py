@@ -33,7 +33,6 @@ class SectionPlaneActor(vtkActor):
 
         self.PickableOff()
         self.GetProperty().SetColor(0, 0.333, 0.867)
-        self.GetProperty().SetOpacity(0.8)
         self.GetProperty().LightingOff()
 
     def update(self):

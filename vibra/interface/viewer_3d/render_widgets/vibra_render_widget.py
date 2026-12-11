@@ -29,7 +29,7 @@ class VibraRenderWidget(CommonRenderWidget):
         super().__init__()
 
         self.model = None
-        self.section_plane = None
+        self.section_plane = SectionPlane((0, 0, 0), (0, 0, 0), mode=SectionPlane.SectionMode.DISABLED)
         self.user_preferences = UserPreferences()
         self.visualization_filter = VisualizationFilter(faces=True, symbols=True)
         self.selection_handler = None
@@ -70,7 +70,7 @@ class VibraRenderWidget(CommonRenderWidget):
     def set_project(self, project: Project | None):
         self.project = project
 
-    def set_section_plane(self, section_plane: SectionPlane | None):
+    def set_section_plane(self, section_plane: SectionPlane):
         self.section_plane = section_plane
 
     def set_visualization_filter(self, visualization_filter: VisualizationFilter | None):

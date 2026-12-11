@@ -77,10 +77,14 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.model = model
         self.section_plane_actor.model = model
 
-    def set_section_plane(self, section_plane: SectionPlane | None):
+    def set_section_plane(self, section_plane: SectionPlane):
         super().set_section_plane(section_plane)
         self.results_actor.section_plane = section_plane
         self.section_plane_actor.section_plane = section_plane
+
+        if section_plane.mode == SectionPlane.SectionMode.PREVIEWING:
+            self.section_plane_actor.update()
+            self.render()
 
     def set_entity_visibility_handler(self, entity_visibility_handler: EntityVisibilityHandler | None):
         super().set_entity_visibility_handler(entity_visibility_handler)
