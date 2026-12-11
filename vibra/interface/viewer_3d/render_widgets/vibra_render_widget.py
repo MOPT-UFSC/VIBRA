@@ -27,7 +27,6 @@ class VibraRenderWidget(CommonRenderWidget):
 
     def __init__(self):
         super().__init__()
-        self.set_interactor_style(BoxSelectionInteractorStyle())
 
         self.model = None
         self.section_plane = None

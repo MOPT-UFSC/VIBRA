@@ -2,6 +2,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 
 from molde.colors import Color, color_names
+from molde.interactor_styles import BoxSelectionInteractorStyle
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
@@ -44,6 +45,7 @@ from vibra.utils.time_utils import function_timer
 class NewGeometryRenderWidget(VibraRenderWidget):
     def __init__(self):
         super().__init__()
+        self.set_interactor_style(BoxSelectionInteractorStyle())
 
         self._last_updates_counter = 0
         self._cached_colors = None
@@ -327,7 +329,6 @@ class NewGeometryRenderWidget(VibraRenderWidget):
 
         self.set_info_text(text)
         self.update()
-        
 
     def get_analysis_type_and_physical_domain(self):
         try:
