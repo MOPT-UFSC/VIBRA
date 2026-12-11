@@ -73,7 +73,7 @@ class AnimationWidget(AnimationWidget_UI):
 
         self._current_frame = 0
         self.animation_timer = QTimer(self)
-        self.animation_timer.setInterval(33)
+        self.animation_timer.setInterval(100)
         self.animation_timer.timeout.connect(self.animation_timer_callback)
 
     def _configure_icons(self):
@@ -128,10 +128,10 @@ class AnimationWidget(AnimationWidget_UI):
         self.spinBox_frames.setFixedSize(60, 30)
         self.spinBox_frames.setAlignment(Qt.AlignHCenter)
         self.spinBox_frames.setCursor(Qt.PointingHandCursor)
-        self.spinBox_frames.setMinimum(20)
+        self.spinBox_frames.setMinimum(10)
         self.spinBox_frames.setMaximum(60)
         self.spinBox_frames.setSingleStep(10)
-        self.spinBox_frames.setValue(40)
+        self.spinBox_frames.setValue(20)
 
         self.update_phase_slider_steps()
 
