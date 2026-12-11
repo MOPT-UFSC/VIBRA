@@ -507,6 +507,15 @@ class MainWindow(MainWindow_UI):
         self.mesh_render_widget.set_user_preferences(app().config.user_preferences)
         self.results_render_widget.set_user_preferences(app().config.user_preferences)
 
+        geometry_visualization_filter = app().config.get_visualization_filter(Workspaces.GEOMETRY)
+        self.geometry_render_widget.set_visualization_filter(geometry_visualization_filter)
+
+        mesh_visualization_filter = app().config.get_visualization_filter(Workspaces.MESH)
+        self.mesh_render_widget.set_visualization_filter(mesh_visualization_filter)
+
+        results_visualization_filter = app().config.get_visualization_filter(Workspaces.RESULTS)
+        self.results_render_widget.set_visualization_filter(results_visualization_filter)
+
     def update_plots(self, reset_camera=False):
         self.model_setup_widget.model_setup_items.update_items_appearance()
 
