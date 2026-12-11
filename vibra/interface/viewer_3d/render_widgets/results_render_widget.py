@@ -80,10 +80,10 @@ class ResultsRenderWidget(AnimatedRenderWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        app().main_window.theme_changed.connect(self.update_theme)
-        app().main_window.section_plane.value_changed.connect(self.update_section_plane)
-        app().main_window.section_plane.value_changed.connect(self.update_color_and_deformation)
-        app().main_window.visualization_changed.connect(self.visualization_changed_callback)
+        # app().main_window.theme_changed.connect(self.update_theme)
+        # app().main_window.section_plane.value_changed.connect(self.update_section_plane)
+        # app().main_window.section_plane.value_changed.connect(self.update_color_and_deformation)
+        # app().main_window.visualization_changed.connect(self.visualization_changed_callback)
 
         self.plot_setup: PlotSetup = NoPlotSetup()
         self.visualization_filter = app().config.get_visualization_filter(Workspaces.RESULTS)
