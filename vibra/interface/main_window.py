@@ -42,7 +42,7 @@ from vibra.interface.user_input.about_vibra import AboutVibraInput
 from vibra.interface.user_input.data_handler.file_dialog_service import FileDialogService
 from vibra.interface.user_input.input_ui import InputUi
 from vibra.interface.user_input.user_preferences_window import UserPreferencesInput
-from vibra.interface.viewer_3d.render_widgets import GeometryRenderWidget, MeshRenderWidget, NewGeometryRenderWidget, ResultsRenderWidget
+from vibra.interface.viewer_3d.render_widgets import NewGeometryRenderWidget
 from vibra.interface.viewer_3d.render_widgets.new_mesh_render_widget import NewMeshRenderWidget
 from vibra.interface.viewer_3d.render_widgets.new_results_render_widget import NewResultsRenderWidget
 from vibra.interface.welcome_widget import WelcomeWidget
@@ -280,8 +280,6 @@ class MainWindow(MainWindow_UI):
             self.section_plane_modified_callback,
             type=Qt.ConnectionType.QueuedConnection,
         )
-
-        self.results_widget = ResultsRenderWidget()
 
         self.geometry_render_widget = NewGeometryRenderWidget()
         self.mesh_render_widget = NewMeshRenderWidget()
@@ -1191,13 +1189,7 @@ class MainWindow(MainWindow_UI):
     def get_current_workspace(self) -> Workspaces | None:
         render_widget = self.get_current_render_widget()
 
-        if isinstance(render_widget, GeometryRenderWidget):
-            return Workspaces.GEOMETRY
-        elif isinstance(render_widget, MeshRenderWidget):
-            return Workspaces.MESH
-        elif isinstance(render_widget, ResultsRenderWidget):
-            return Workspaces.RESULTS
-        elif isinstance(render_widget, NewGeometryRenderWidget):
+        if isinstance(render_widget, NewGeometryRenderWidget):
             return Workspaces.GEOMETRY
         elif isinstance(render_widget, NewMeshRenderWidget):
             return Workspaces.MESH

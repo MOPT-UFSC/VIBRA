@@ -26,7 +26,9 @@ from vibra.utils.interface_utils import block_signals
 
 
 class AnimationWidget(AnimationWidget_UI):
+
     def __init__(self, frame_factor_visible: bool = True):
+
         super().__init__()
 
         self.set_frame_factor_visible(frame_factor_visible)
@@ -65,7 +67,6 @@ class AnimationWidget(AnimationWidget_UI):
         return self.comboBox_multiplification_factor.currentText() == "True scale"
 
     def _initialize(self):
-        self.animating = False
         self.frames_number = 1
         self.sampling_time = 1
         self.current_render_widget = None
@@ -284,11 +285,9 @@ class AnimationWidget(AnimationWidget_UI):
             return
 
         if (self.current_render_widget is not None) and self.current_render_widget.playing_animation:
-            self.animating = False
             self.current_render_widget.stop_animation()
 
     def process_animation(self, button_pressed: bool):
-
         if button_pressed:
             self.start_animation()
         else:
@@ -311,7 +310,6 @@ class AnimationWidget(AnimationWidget_UI):
             self.update_animate_button_icons()
 
         self._current_frame = 0
-        self.animating = True
         self.animation_timer.start()
 
     def stop_animation(self):
@@ -319,10 +317,13 @@ class AnimationWidget(AnimationWidget_UI):
             self.pushButton_animate.setChecked(False)
             self.update_animate_button_icons()
 
-        self.animating = False
         self.animation_timer.stop()
 
     def animation_timer_callback(self):
+        if not self.isVisible():
+            self.stop_animation()
+            return
+
         frame = self._current_frame % self.frames
         cycle = self._current_frame // self.frames
 
@@ -394,3 +395,6 @@ class AnimationWidget(AnimationWidget_UI):
         is_clicked = self.pushButton_animation_loop.isChecked()
         self.spinBox_cycles.setDisabled(is_clicked)
         self.stop_animation()
+
+    def clear_cache(self):
+        app().main_window.results_render_widget.clear_cache()

@@ -124,7 +124,7 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
         self.results_viewer_items.update_tree_visibility_after_solution()
 
     def add_modal_widget(self, domain: str):
-        app().main_window.results_widget.reset_plot_setup()
+        app().main_window.results_render_widget.reset_plot_setup()
 
         match domain:
             case "structural":
@@ -133,14 +133,12 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
                 self.current_widget = self.process_input(AcousticModeShapeInputs)
             case _:
                 return
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
+            
+        self.current_widget.animation_widget.clear_cache()
         self.add_widget(self.current_widget)
 
     def add_structural_nodal_solution_3d_plot_widget(self, plot_type: str):
-        app().main_window.results_widget.reset_plot_setup()
+        app().main_window.results_render_widget.reset_plot_setup()
 
         match plot_type:
             case "frequency":
@@ -151,14 +149,12 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
                 self.current_widget = self.process_input(StructuralNodalSolution3dPlotTimeInputs)
             case _:
                 return
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
+        
+        self.current_widget.animation_widget.clear_cache()
         self.add_widget(self.current_widget)
 
     def add_stresses_3d_plot_widget(self, plot_type: str):
-        app().main_window.results_widget.reset_plot_setup()
+        app().main_window.results_render_widget.reset_plot_setup()
 
         match plot_type:
             case "frequency":
@@ -170,9 +166,7 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
             case _:
                 return
 
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
+        self.current_widget.animation_widget.clear_cache()
         self.add_widget(self.current_widget)
 
     def add_structural_nodal_solution_2d_plot_widget(self, plot_type: str):
@@ -186,9 +180,6 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
                 self.current_widget = self.process_input(StructuralNodalSolution2dPlotTimeInputs)
             case _:
                 return
-
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
 
         self.add_widget(self.current_widget)
 
@@ -204,13 +195,10 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
             case _:
                 return
 
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
         self.add_widget(self.current_widget)
 
     def add_acoustic_nodal_solution_3d_plot_widget(self, plot_type: str):
-        app().main_window.results_widget.reset_plot_setup()
+        app().main_window.results_render_widget.reset_plot_setup()
 
         match plot_type:
             case "frequency":
@@ -222,9 +210,7 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
             case _:
                 return
 
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
+        self.current_widget.animation_widget.clear_cache()
         self.add_widget(self.current_widget)
 
     def add_acoustic_nodal_solution_2d_plot_widget(self, plot_type: str):
@@ -255,9 +241,6 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
             case _:
                 return
 
-        if app().main_window.results_widget.playing_animation:
-            app().main_window.results_widget.stop_animation()
-
         self.add_widget(self.current_widget)
 
     def add_widget(self, widget: QWidget):
@@ -270,9 +253,9 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
         if isinstance(self.bottom_widget, QWidget):
             self.bottom_widget.hide()
 
-        results_widget = app().main_window.results_widget
-        results_widget.user_min_value = None
-        results_widget.user_max_value = None
+        results_render_widget = app().main_window.results_render_widget
+        results_render_widget.user_min_color = None
+        results_render_widget.user_max_color = None
 
         configure_results_display_widget = getattr(widget, "configure_results_display_widget", None)
         if configure_results_display_widget is not None:
