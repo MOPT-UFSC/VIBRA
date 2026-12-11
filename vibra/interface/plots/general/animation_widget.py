@@ -295,9 +295,11 @@ class AnimationWidget(AnimationWidget_UI):
             self.stop_animation()
 
     def start_animation(self):
+        self.animation_timer.stop()
+
         finished = LoadingWindow(
             app().main_window.results_render_widget.cache_frames,
-            app().main_window.results_render_widget.stop_animation_caching
+            app().main_window.results_render_widget.stop_animation_caching,
         ).run(self.frames)
 
         if not finished:
