@@ -643,6 +643,4 @@ class NewResultsRenderWidget(VibraRenderWidget):
     def _update_colorbar_unit(self):
         if not hasattr(self, "colorbar_actor"):
             return
-
         self.colorbar_actor.SetTitle(f"Unit: [{self.plot_setup.unit}]")
-        self.update()
