@@ -64,6 +64,15 @@ class ModelDomainsProcessor:
     def properties(self):
         return self.model.properties
 
+    def get_undefined_domains(self) -> set[int]:
+        """
+        This method returns the set of undefined domains.
+        """
+        all_volume_ids = self.model.mesh.all_volume_ids()
+        acoustic_domains = self.model.volumes_of_domain.get("acoustic", [])
+        structural_domains = self.model.volumes_of_domain.get("structural", [])
+        return all_volume_ids ^ set(acoustic_domains) ^ set(structural_domains)
+
     def map_model_domains(self):
         """
         This method maps all entities of each domain.

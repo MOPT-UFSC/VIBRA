@@ -72,6 +72,7 @@ class AnalysisChecker:
         self.check_can_resume(is_resume)
         self.check_mesh()
         self.check_contains_volumes()
+        self.check_undefined_domains()
         self.check_fluids_volumes()
         self.check_acoustic_harmonic_excitations()
 
@@ -169,7 +170,10 @@ class AnalysisChecker:
         if isinstance(surfaces, Iterable):
             message = f"You should assign one fluid for surfaces {surfaces} "           
         elif isinstance(volumes, Iterable):
-            message = f"You should assign one fluid for volumes {volumes} "
+            if not volumes:
+                message = "You should assign at least one fluid for a volume "
+            else:
+                message = f"You should assign one fluid for volumes {volumes} "
         else:
             return
 
@@ -181,7 +185,10 @@ class AnalysisChecker:
         if isinstance(surfaces, Iterable):
             message = f"You should assign one material for surfaces {surfaces} "           
         elif isinstance(volumes, Iterable):
-            message = f"You should assign one material for volumes {volumes} "
+            if not volumes:
+                message = "You should assign at least one material for a volume "
+            else:
+                message = f"You should assign one material for volumes {volumes} "
         else:
             return
 
@@ -189,25 +196,24 @@ class AnalysisChecker:
 
         raise errors.InvalidModelSetupError(message, surfaces=surfaces, volumes=volumes)
 
+    def check_undefined_domains(self):
+        undefined_domains = self.model.domains_processor.get_undefined_domains()
+        if not undefined_domains:
+            return
+
+        message = "You should assign one fluid or material for volume(s) "
+        message += f"{undefined_domains} to proceed with the analysis solution."
+        raise errors.InvalidModelSetupError(message, volumes=undefined_domains)
+
     def check_fluids_volumes(self):
-        volumes_with_fluid, volumes_without_fluid = self._entities_with_and_without_property(
+        volumes_with_fluid, _ = self._entities_with_and_without_property(
             "fluid",
             "volumes",
         )
 
         if not volumes_with_fluid:
-            self.invalid_model_setup_for_fluids(volumes=volumes_without_fluid)
-
-        if not volumes_without_fluid:
-            return
-
-        structural_domain_volumes = self.model.volumes_of_domain.get("structural", [])
-        if len(structural_domain_volumes) != len(volumes_without_fluid):
-            for vol_id in volumes_without_fluid:
-                if vol_id in structural_domain_volumes:
-                    continue
-    
-                self.invalid_model_setup_for_fluids(volumes=volumes_without_fluid)
+            undefined_domains = self.model.domains_processor.get_undefined_domains()
+            self.invalid_model_setup_for_fluids(volumes=undefined_domains)
 
     def check_fluids_surfaces(self):
         _, surfaces_without_fluid = self._entities_with_and_without_property(
@@ -219,24 +225,14 @@ class AnalysisChecker:
             self.invalid_model_setup_for_fluids(surfaces=surfaces_without_fluid)
 
     def check_materials_volumes(self):
-        volumes_with_material, volumes_without_material = self._entities_with_and_without_property(
+        volumes_with_material, _ = self._entities_with_and_without_property(
             "material",
             "volumes",
         )
 
         if not volumes_with_material:
-            self.invalid_model_setup_for_materials(volumes=volumes_without_material)
-
-        if not volumes_without_material:
-            return
-
-        acoustic_domain_volumes = self.model.volumes_of_domain.get("acoustic", [])
-        if len(acoustic_domain_volumes) != len(volumes_without_material):
-            for vol_id in volumes_without_material:
-                if vol_id in acoustic_domain_volumes:
-                    continue
-
-                self.invalid_model_setup_for_materials(volumes=volumes_without_material)
+            undefined_domains = self.model.domains_processor.get_undefined_domains()
+            self.invalid_model_setup_for_materials(volumes=undefined_domains)
 
     def check_materials_surfaces(self):
         _, surfaces_without_material = self._entities_with_and_without_property(
