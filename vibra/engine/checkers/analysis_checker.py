@@ -170,7 +170,10 @@ class AnalysisChecker:
         if isinstance(surfaces, Iterable):
             message = f"You should assign one fluid for surfaces {surfaces} "           
         elif isinstance(volumes, Iterable):
-            message = f"You should assign one fluid for volumes {volumes} "
+            if not volumes:
+                message = "You should assign at least one fluid for a volume "
+            else:
+                message = f"You should assign one fluid for volumes {volumes} "
         else:
             return
 
@@ -182,7 +185,10 @@ class AnalysisChecker:
         if isinstance(surfaces, Iterable):
             message = f"You should assign one material for surfaces {surfaces} "           
         elif isinstance(volumes, Iterable):
-            message = f"You should assign one material for volumes {volumes} "
+            if not volumes:
+                message = "You should assign at least one material for a volume "
+            else:
+                message = f"You should assign one material for volumes {volumes} "
         else:
             return
 
