@@ -153,6 +153,7 @@ class AnimationWidget(AnimationWidget_UI):
 
         # QSpinBox connection
         self.spinBox_frames.valueChanged.connect(self.frames_value_changed)
+        self.spinBox_cycles.valueChanged.connect(self.clear_cache)
 
         app().main_window.render_widget_changed.connect(self.update_current_render_widget)
 
@@ -203,7 +204,7 @@ class AnimationWidget(AnimationWidget_UI):
     def frames_value_changed(self):
         self.update_phase_slider_steps()
         self.stop_animation()
-        app().main_window.results_render_widget.clear_cache()
+        self.clear_cache()
 
     def phase_slider_moved_callback(self):
         self.update_degree_label()

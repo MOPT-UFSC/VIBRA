@@ -1,7 +1,6 @@
 from datetime import datetime
 
 from molde.colors.color import Color
-from molde.interactor_styles.box_selection_style import BoxSelectionInteractorStyle
 from molde.render_widgets.common_render_widget import CommonRenderWidget
 from PIL import Image
 from vtkmodules.vtkRenderingCore import vtkCamera
@@ -21,7 +20,7 @@ class VibraRenderWidget(CommonRenderWidget):
     project: Project | None
     section_plane: SectionPlane | None
     user_preferences: UserPreferences
-    visualization_filter: VisualizationFilter
+    visualization_filter: VisualizationFilter | None
     selection_handler: SelectionHandler | None
     entity_visibility_handler: EntityVisibilityHandler | None
 
@@ -31,7 +30,7 @@ class VibraRenderWidget(CommonRenderWidget):
         self.model = None
         self.section_plane = SectionPlane((0, 0, 0), (0, 0, 0), mode=SectionPlane.SectionMode.DISABLED)
         self.user_preferences = UserPreferences()
-        self.visualization_filter = VisualizationFilter(faces=True, symbols=True)
+        self.visualization_filter = None
         self.selection_handler = None
         self.entity_visibility_handler = None
 
