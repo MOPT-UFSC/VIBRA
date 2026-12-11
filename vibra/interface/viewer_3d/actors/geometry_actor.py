@@ -201,8 +201,33 @@ class GeometryActor(vtkPropAssembly):
         self.section_mapper.SetInputData(self.section_data)
         self.section_mapper.ScalarVisibilityOn()
         self.section_mapper.SetScalarModeToUseCellData()
+        self.section_actor.GetShaderProperty().AddFragmentShaderReplacement(
+            "//VTK::Light::Impl",
+            True,
+            """
+            if (opacity < 1) { 
+                discard;
+            }
+            
+            //VTK::Light::Impl
+
+            float spacing = 12.0;
+            float thickness = 2.0;
+        
+            float pattern = mod(
+                gl_FragCoord.x + gl_FragCoord.y,
+                spacing
+            );
+        
+            if (pattern < thickness)
+            {
+                gl_FragData[0] = vec4(0.0, 0.0, 0.0, 1.0);
+            }
+            """,
+            False,
+        )
         self.section_actor.SetMapper(self.section_mapper)
-        self.section_actor.GetProperty().SetLineWidth(5)
+        self.section_actor.GetProperty().LightingOff()
         self.AddPart(self.section_actor)
 
         self.ghost_mapper.StaticOn()
