@@ -88,7 +88,7 @@ class NewMeshRenderWidget(VibraRenderWidget):
         self._update_elements_appearance()
         self._update_ghost_visibility()
 
-        self.update_theme()
+        self._update_theme()
         self._update_info_text()
 
         self.mesh_actor.update_caches()

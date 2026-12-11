@@ -143,7 +143,7 @@ class VibraRenderWidget(CommonRenderWidget):
 
         return thumbnail
 
-    def update_theme(self):
+    def _update_theme(self):
         user_preferences = self.user_preferences
         bkg_1 = user_preferences.renderer_background_color_1
         bkg_2 = user_preferences.renderer_background_color_2

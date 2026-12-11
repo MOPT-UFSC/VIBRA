@@ -125,7 +125,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
 
-        self.update_theme()
+        self._update_theme()
         self._update_info_text()
         self._update_colorbar_unit()
 
@@ -646,4 +646,3 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         self.colorbar_actor.SetTitle(f"Unit: [{self.plot_setup.unit}]")
         self.update()
-        

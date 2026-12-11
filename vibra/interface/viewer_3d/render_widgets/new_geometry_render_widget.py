@@ -120,7 +120,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self._update_surfaces_appearance()
         self._update_ghost_visibility()
 
-        self.update_theme()
+        self._update_theme()
         self._update_info_text()
 
         self.geometry_actor.update_caches()
