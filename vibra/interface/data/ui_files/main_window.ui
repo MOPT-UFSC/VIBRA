@@ -125,6 +125,9 @@
    <addaction name="separator"/>
    <addaction name="action_hide_selection"/>
    <addaction name="action_unhide_all"/>
+   <addaction name="action_show_acoustic_domains"/>
+   <addaction name="action_show_structural_domains"/>
+   <addaction name="action_show_undefined_domains"/>
    <addaction name="separator"/>
   </widget>
   <widget class="QMenuBar" name="menubar">
@@ -133,7 +136,7 @@
      <x>0</x>
      <y>0</y>
      <width>1056</width>
-     <height>23</height>
+     <height>22</height>
     </rect>
    </property>
    <widget class="QMenu" name="menu_project">
@@ -256,7 +259,7 @@
    <property name="text">
     <string>Open Project</string>
    </property>
-      <property name="toolTip">
+   <property name="toolTip">
     <string>Open an existing project file (.vibra)</string>
    </property>
   </action>
@@ -322,9 +325,9 @@
    <property name="text">
     <string>Exit</string>
    </property>
-    <property name="toolTip">
+   <property name="toolTip">
     <string>Exit application</string>
-    </property>
+   </property>
   </action>
   <action name="action_show_menu_items">
    <property name="icon">
@@ -430,9 +433,9 @@
    <property name="text">
     <string>Face View</string>
    </property>
-    <property name="toolTip">
+   <property name="toolTip">
     <string>Toggle faces visualization</string>
-    </property>
+   </property>
   </action>
   <action name="section_plane_show_action">
    <property name="icon">
@@ -830,6 +833,60 @@
   <action name="action_show_fluid_structure_interface_normals">
    <property name="text">
     <string>Show FSI normals</string>
+   </property>
+  </action>
+  <action name="action_show_acoustic_domains">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset resource="../icons/dark_theme/resources.qrc">
+     <normaloff>:/icons/show_acoustic_domains.png</normaloff>:/icons/show_acoustic_domains.png</iconset>
+   </property>
+   <property name="text">
+    <string>Show Acoustic Domains</string>
+   </property>
+   <property name="toolTip">
+    <string>Show acoustic domains</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
+  <action name="action_show_structural_domains">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset resource="../icons/dark_theme/resources.qrc">
+     <normaloff>:/icons/show_structural_domains.png</normaloff>:/icons/show_structural_domains.png</iconset>
+   </property>
+   <property name="text">
+    <string>Show Structural Domains</string>
+   </property>
+   <property name="toolTip">
+    <string>Show structural domains</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
+  <action name="action_show_undefined_domains">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset resource="../icons/dark_theme/resources.qrc">
+     <normaloff>:/icons/show_both_domains.png</normaloff>:/icons/show_both_domains.png</iconset>
+   </property>
+   <property name="text">
+    <string>Show Undefined Domains</string>
+   </property>
+   <property name="toolTip">
+    <string>Show undefined domains</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
  </widget>

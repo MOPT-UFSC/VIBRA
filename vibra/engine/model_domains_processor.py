@@ -92,6 +92,9 @@ class ModelDomainsProcessor:
             if isinstance(material, Material):
                 self.volumes_of_domain["structural"].append(int(vol_id))
 
+            if fluid is None and material is None:
+                self.volumes_of_domain["undefined"].append(int(vol_id))
+
         acoustic_domains = self.volumes_of_domain.get("acoustic", [])
         structural_domains = self.volumes_of_domain.get("structural", [])
         self.volumes_of_domain["both"] = list(set(acoustic_domains) & set(structural_domains))

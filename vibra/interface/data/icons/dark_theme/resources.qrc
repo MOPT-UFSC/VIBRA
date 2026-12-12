@@ -62,6 +62,9 @@
         <file alias="settings.png">settings.png</file>
         <file alias="settings_applications.png">settings_applications.png</file>
         <file alias="settings_b_roll.png">settings_b_roll.png</file>
+        <file alias="show_acoustic_domains.png">show_acoustic_domains.png</file>
+        <file alias="show_both_domains.png">show_both_domains.png</file>
+        <file alias="show_structural_domains.png">show_structural_domains.png</file>
         <file alias="start_solution.png">start_solution.png</file>
         <file alias="sun_icon.png">sun_icon.png</file>
         <file alias="sync_disabled.png">sync_disabled.png</file>
