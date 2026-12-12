@@ -621,15 +621,9 @@ class MainWindow(MainWindow_UI):
         self.visualization_changed.emit()
 
     def action_unhide_all_callback(self):
-        if self.action_show_acoustic_domains.isChecked():
-            self.action_show_acoustic_domains.setChecked(False)
-
-        if self.action_show_structural_domains.isChecked():
-            self.action_show_structural_domains.setChecked(False)
-
-        if self.action_show_undefined_domains.isChecked():
-            self.action_show_undefined_domains.setChecked(False)
-
+        self.action_show_acoustic_domains.setChecked(False)
+        self.action_show_structural_domains.setChecked(False)
+        self.action_show_undefined_domains.setChecked(False)
         self.entity_visibility.unhide_all()
 
     def action_show_acoustic_domains_callback(self):
