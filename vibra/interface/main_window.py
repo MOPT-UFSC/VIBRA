@@ -628,24 +628,30 @@ class MainWindow(MainWindow_UI):
         if not volumes:
             return
 
+        ambiguos_volumes = app().project.model.volumes_of_domain.get("both")
+        structural_volumes = set(volumes) ^ set(ambiguos_volumes) 
+
         hidden_volumes = self.entity_visibility._volumes_to_hide
-        if not set(volumes) ^ set(hidden_volumes):
+        if not structural_volumes ^ set(hidden_volumes):
             return
 
         hidden_volumes.clear()
-        self.entity_visibility.hide_volumes(volumes)
+        self.entity_visibility.hide_volumes(structural_volumes)
 
     def action_show_structural_domains_callback(self):
         volumes = app().project.model.volumes_of_domain.get("acoustic")
         if not volumes:
             return
 
+        ambiguos_volumes = app().project.model.volumes_of_domain.get("both")
+        acoustic_volumes = set(volumes) ^ set(ambiguos_volumes) 
+
         hidden_volumes = self.entity_visibility._volumes_to_hide
-        if not set(volumes) ^ set(hidden_volumes):
+        if not acoustic_volumes ^ set(hidden_volumes):
             return
 
         hidden_volumes.clear()
-        self.entity_visibility.hide_volumes(volumes)
+        self.entity_visibility.hide_volumes(acoustic_volumes)
 
     def action_save_callback(self):
         self.save_project_dialog()
