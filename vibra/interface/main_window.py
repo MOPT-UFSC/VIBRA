@@ -624,7 +624,7 @@ class MainWindow(MainWindow_UI):
         if self.action_show_acoustic_domains.isChecked():
             self.action_show_acoustic_domains.setChecked(False)
 
-        if self.action_show_acoustic_domains.isChecked():
+        if self.action_show_structural_domains.isChecked():
             self.action_show_structural_domains.setChecked(False)
 
         if self.action_show_undefined_domains.isChecked():
