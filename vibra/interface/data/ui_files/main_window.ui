@@ -127,6 +127,7 @@
    <addaction name="action_unhide_all"/>
    <addaction name="action_show_acoustic_domains"/>
    <addaction name="action_show_structural_domains"/>
+   <addaction name="action_show_undefined_domains"/>
    <addaction name="separator"/>
   </widget>
   <widget class="QMenuBar" name="menubar">
@@ -835,6 +836,9 @@
    </property>
   </action>
   <action name="action_show_acoustic_domains">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
    <property name="icon">
     <iconset resource="../icons/dark_theme/resources.qrc">
      <normaloff>:/icons/show_acoustic_domains.png</normaloff>:/icons/show_acoustic_domains.png</iconset>
@@ -850,6 +854,9 @@
    </property>
   </action>
   <action name="action_show_structural_domains">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
    <property name="icon">
     <iconset resource="../icons/dark_theme/resources.qrc">
      <normaloff>:/icons/show_structural_domains.png</normaloff>:/icons/show_structural_domains.png</iconset>
@@ -859,6 +866,24 @@
    </property>
    <property name="toolTip">
     <string>Show structural domains</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
+  <action name="action_show_undefined_domains">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset resource="../icons/dark_theme/resources.qrc">
+     <normaloff>:/icons/show_both_domains.png</normaloff>:/icons/show_both_domains.png</iconset>
+   </property>
+   <property name="text">
+    <string>Show Undefined Domains</string>
+   </property>
+   <property name="toolTip">
+    <string>Show undefined domains</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
