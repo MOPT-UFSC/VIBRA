@@ -639,10 +639,11 @@ class MainWindow(MainWindow_UI):
         self.action_show_structural_domains.setChecked(False)
         self.action_show_undefined_domains.setChecked(False)
 
-        volumes = app().project.model.volumes_of_domain.get("structural", [])
         ambiguos_volumes = app().project.model.volumes_of_domain.get("both", [])
+        undefined = app().project.model.volumes_of_domain.get("undefined", [])
+        volumes = app().project.model.volumes_of_domain.get("structural", [])
 
-        structural_volumes = set(volumes) ^ set(ambiguos_volumes) 
+        structural_volumes = set(volumes) ^ set(ambiguos_volumes) ^ set(undefined)
         hidden_volumes = self.entity_visibility._volumes_to_hide
 
         if structural_volumes ^ set(hidden_volumes):
@@ -656,10 +657,11 @@ class MainWindow(MainWindow_UI):
         self.action_show_acoustic_domains.setChecked(False)
         self.action_show_undefined_domains.setChecked(False)
 
-        volumes = app().project.model.volumes_of_domain.get("acoustic", [])
         ambiguos_volumes = app().project.model.volumes_of_domain.get("both", [])
+        undefined = app().project.model.volumes_of_domain.get("undefined", [])
+        volumes = app().project.model.volumes_of_domain.get("acoustic", [])
 
-        acoustic_volumes = set(volumes) ^ set(ambiguos_volumes) 
+        acoustic_volumes = set(volumes) ^ set(ambiguos_volumes) ^ set(undefined)
         hidden_volumes = self.entity_visibility._volumes_to_hide
 
         if acoustic_volumes ^ set(hidden_volumes):
