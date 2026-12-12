@@ -633,11 +633,11 @@ class MainWindow(MainWindow_UI):
         self.entity_visibility.unhide_all()
 
     def action_show_acoustic_domains_callback(self):
-        if not self.action_show_acoustic_domains.isChecked():
-            self.entity_visibility.unhide_all()
-
         self.action_show_structural_domains.setChecked(False)
         self.action_show_undefined_domains.setChecked(False)
+        if not self.action_show_acoustic_domains.isChecked():
+            self.entity_visibility.unhide_all()
+            return
 
         ambiguos_volumes = app().project.model.volumes_of_domain.get("both", [])
         undefined = app().project.model.volumes_of_domain.get("undefined", [])
@@ -651,11 +651,11 @@ class MainWindow(MainWindow_UI):
             self.entity_visibility.hide_volumes(structural_volumes)
 
     def action_show_structural_domains_callback(self):
-        if not self.action_show_structural_domains.isChecked():
-            self.entity_visibility.unhide_all()
-
         self.action_show_acoustic_domains.setChecked(False)
         self.action_show_undefined_domains.setChecked(False)
+        if not self.action_show_structural_domains.isChecked():
+            self.entity_visibility.unhide_all()
+            return
 
         ambiguos_volumes = app().project.model.volumes_of_domain.get("both", [])
         undefined = app().project.model.volumes_of_domain.get("undefined", [])
@@ -669,11 +669,11 @@ class MainWindow(MainWindow_UI):
             self.entity_visibility.hide_volumes(acoustic_volumes)
 
     def action_show_undefined_domains_callback(self):
-        if not self.action_show_undefined_domains.isChecked():
-            self.entity_visibility.unhide_all()
-
         self.action_show_acoustic_domains.setChecked(False)
         self.action_show_structural_domains.setChecked(False)
+        if not self.action_show_undefined_domains.isChecked():
+            self.entity_visibility.unhide_all()
+            return
 
         all_volumes = app().project.model.mesh.all_volume_ids()
         volumes = app().project.model.volumes_of_domain.get("undefined", [])
