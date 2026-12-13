@@ -267,21 +267,15 @@ class AnalysisToolbar(QToolBar):
 
         app().project.mark_solution_as_outdated(reset=True)
 
-        def run_analysis():
+        if app().config.user_preferences.run_analysis_in_subprocess:
+            self.run_analysis_in_subprocess(is_resume, reduced_memory)
+        else:
+            self.run_analysis_in_current_process(is_resume)
 
-            logging.info("Initializing the model solution... (15%)")
-
-            if app().config.user_preferences.run_analysis_in_subprocess:
-                self.run_analysis_in_subprocess(is_resume, reduced_memory)
-            else:
-                self.run_analysis_in_current_process(is_resume)
-
-            # save the project after solving the model if the auto-save is enabled
-            if auto_save:
-                save_path = app().project.save_path
-                app().main_window.save_project_as(save_path)
-
-        LoadingWindow(run_analysis, delayed=False).run()
+        # save the project after solving the model if the auto-save is enabled
+        if auto_save:
+            save_path = app().project.save_path
+            app().main_window.save_project_as(save_path)
 
     def run_analysis_in_current_process(self, is_resume: bool = False, reduced_memory: bool = False):
         if self.model.analysis_setup is None:
@@ -349,7 +343,7 @@ class AnalysisToolbar(QToolBar):
         app().main_window.configure_results_render_widget()
         app().main_window.results_viewer_widget.results_viewer_items.update_items()
 
-        self.post_processing_analysis()
+        LoadingWindow(self.post_processing_analysis).run()
         return True
 
     def post_processing_analysis(self):
