@@ -516,6 +516,38 @@ class MeshActor(vtkPropAssembly):
         paint_position_mask = np.isin(volume_ids, volumes)
         section_colors[paint_position_mask, :3] = color.to_rgb()
 
+    def paint_volumes_batched(self, color_to_volumes: dict[Color, list[int]]):
+        if self.mesh is None:
+            return
+
+        if not color_to_volumes:
+            return
+
+        surface_ids = self._surface_ids
+        surface_colors = vtk_to_numpy(self.surface_colors)
+
+        volume_ids = self._volume_ids
+        section_colors = vtk_to_numpy(self.volume_colors)
+
+        size = surface_ids.max() + 1 if (surface_ids.size > 0) else 0
+        surfaces_lut = np.ones((size, 3), dtype=np.uint8)
+
+        size = volume_ids.max() + 1 if (volume_ids.size > 0) else 0
+        section_lut = np.ones((size, 3), dtype=np.uint8)
+
+        for color, volumes in color_to_volumes.items():
+            volumes = np.asarray(volumes)
+            valid = (volumes >= 0) & (volumes < len(section_lut))
+            section_lut[volumes[valid]] = color.to_rgb()
+
+            for volume in volumes:
+                surfaces = np.asarray(self.mesh.surfaces_from_volume.get(volume, []))
+                valid = (surfaces >= 0) & (surfaces < len(surfaces_lut))
+                surfaces_lut[surfaces[valid]] = color.to_rgb()
+
+        np.take(surfaces_lut, surface_ids, axis=0, out=surface_colors[:, :3])
+        np.take(section_lut, volume_ids, axis=0, out=section_colors[:, :3])
+
     def set_nodes_visibility(self, visible: bool):
         self.node_actor.SetVisibility(visible)
 

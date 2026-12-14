@@ -196,8 +196,7 @@ class NewMeshRenderWidget(VibraRenderWidget):
 
             color_to_volumes[color].append(volume)
 
-        for color, volumes in color_to_volumes.items():
-            self.mesh_actor.paint_volumes(color, volumes)
+        self.mesh_actor.paint_volumes_batched(color_to_volumes)
 
     def click_end_callback(self, x1: int, y1: int):
         # TODO: move this method to the tools
