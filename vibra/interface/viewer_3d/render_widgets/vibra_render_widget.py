@@ -188,3 +188,7 @@ class VibraRenderWidget(CommonRenderWidget):
         super().showEvent(event)
         if self._must_update:
             self.update_plot()
+
+    def _lazy_plot(self, forced: bool) -> bool:
+        self._must_update = not (self.isVisible() or forced)
+        return self._must_update

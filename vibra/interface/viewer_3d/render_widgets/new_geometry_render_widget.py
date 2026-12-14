@@ -97,13 +97,10 @@ class NewGeometryRenderWidget(VibraRenderWidget):
 
     @function_timer
     def update_plot(self, reset_camera: bool = False):
-        super().update_plot()
-
-        if self.isVisible() or reset_camera:
-            self._must_update = False
-        else:
-            self._must_update = True
+        if self._lazy_plot(forced=reset_camera):
             return
+
+        super().update_plot()
 
         self.section_plane_actor.update()
         self.geometry_actor.update()

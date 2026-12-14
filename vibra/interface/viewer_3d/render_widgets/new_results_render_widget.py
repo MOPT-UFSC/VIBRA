@@ -97,26 +97,18 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
     @function_timer
     def update_plot(self, reset_camera: bool = False):
-        super().update_plot()
-
-        logger.info("Updating the results render... [50/100]")
-        if self.isVisible() or reset_camera:
-            self._must_update = False
-        else:
-            self._must_update = True
+        if self._lazy_plot(forced=reset_camera):
             return
 
-        logger.info("Updating the results render... [55/100]")
+        super().update_plot()
+
         self.section_plane_actor.update()
         self.results_actor.update()
 
-        logger.info("Updating the results render... [70/100]")
         self.update_visualization()
 
-        logger.info("Updating the results render... [80/100]")
         if reset_camera:
             self.renderer.ResetCamera()
-        logger.info("Updating the results render... [85/100]")
 
         self.render()
 
