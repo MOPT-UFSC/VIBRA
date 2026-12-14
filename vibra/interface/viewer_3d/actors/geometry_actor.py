@@ -701,6 +701,37 @@ class GeometryActor(vtkPropAssembly):
 
         np.take(lut, surface_ids, axis=0, out=surface_colors[:, :3])
 
+    def paint_volumes_batched(self, color_to_volumes: dict[Color, list[int]]):
+        if self.mesh is None:
+            return
+
+        if not color_to_volumes:
+            return
+
+        surface_ids = self._cell_surface_ids
+        surface_colors = vtk_to_numpy(self.surface_colors)
+
+        section_ids = self._section_volume_ids
+        section_colors = vtk_to_numpy(self.section_colors)
+
+        size = surface_ids.max() + 1 if (surface_ids.size > 0) else 0
+        surfaces_lut = np.ones((size, 3), dtype=np.uint8)
+
+        size = section_ids.max() + 1 if (section_ids.size > 0) else 0
+        section_lut = np.ones((size, 3), dtype=np.uint8)
+
+        for color, volumes in color_to_volumes.items():
+            volumes = np.asarray(volumes)
+            valid = (volumes >= 0) & (volumes < len(section_lut))
+            section_lut[volumes[valid]] = color.to_rgb()
+
+            for volume in volumes:
+                surfaces = self.mesh.surfaces_from_volume.get(volume, [])
+                surfaces_lut[surfaces] = color.to_rgb()
+
+        np.take(surfaces_lut, surface_ids, axis=0, out=surface_colors[:, :3])
+        np.take(section_lut, section_ids, axis=0, out=section_colors[:, :3])
+
     def get_surface_colors(self) -> tuple[np.ndarray, np.ndarray]:
         surface_colors = vtk_to_numpy(self.surface_colors).copy()
         return surface_colors
