@@ -141,12 +141,14 @@ class MeshActor(vtkPropAssembly):
         self.surface_mapper = vtkPolyDataMapper()
         self.surface_actor = vtkActor()
         self._face_ids = np.array([], dtype=int)
+        self._surface_ids = np.array([], dtype=int)
 
         self.volume_colors = vtkUnsignedCharArray()
         self.volume_data = vtkUnstructuredGrid()
         self.volume_mapper = vtkDataSetMapper()
         self.volume_actor = vtkActor()
         self._solid_ids = np.array([], dtype=int)
+        self._volume_ids = np.array([], dtype=int)
 
         self.section_cutter = vtkCutter()
         self.section_colors = vtkUnsignedCharArray()
@@ -257,13 +259,15 @@ class MeshActor(vtkPropAssembly):
         self.surface_colors.SetNumberOfTuples(len(faces_triangulated))
         self.surface_mapper.Modified()
         self.surface_colors.Fill(255)
-        self._face_ids = faces_triangulated[:, 0].copy()
+        self._face_ids = faces_triangulated[:, 0]
+        self._surface_ids = faces_triangulated[:, 1]
 
         self.volume_data.SetPoints(self.points)
         self.volume_data.SetCells(vtkUnsignedCharArray(), vtkCellArray())
         self.volume_colors.SetNumberOfTuples(0)
         self.volume_colors.Modified()
         self._solid_ids = np.array([], dtype=int)
+        self._volume_ids = np.array([], dtype=int)
 
     def build_mesh_with_section_plane(self):
         assert self.mesh is not None
@@ -308,7 +312,8 @@ class MeshActor(vtkPropAssembly):
         self.surface_colors.SetNumberOfTuples(len(faces_triangulated))
         self.surface_mapper.Modified()
         self.surface_colors.Fill(255)
-        self._face_ids = faces_triangulated[:, 0].copy()
+        self._face_ids = faces_triangulated[:, 0]
+        self._surface_ids = faces_triangulated[:, 1]
 
         cell, order = self._get_3d_cell_and_order(solids_in_middle[:, 4:].shape[1])
         solid_cells = create_cells(solids_in_middle[:, order][:, 4:])
@@ -316,7 +321,8 @@ class MeshActor(vtkPropAssembly):
         self.volume_colors.SetNumberOfTuples(len(solids_in_middle))
         self.volume_mapper.Modified()
         self.volume_colors.Fill(255)
-        self._solid_ids = solids_in_middle[:, 0].copy()
+        self._solid_ids = solids_in_middle[:, 0]
+        self._volume_ids = solids_in_middle[:, 1]
 
         plane = vtkPlane()
         plane.SetOrigin(self.section_plane.origin)
@@ -480,20 +486,18 @@ class MeshActor(vtkPropAssembly):
         if self.mesh is None:
             return
 
-        assert self.mesh.faces_connectivity is not None
-
         surfaces = list(surfaces)
         if not surfaces:
             return
 
-        selected_face_elements, *_ = np.where(np.isin(self.mesh.faces_connectivity[:, 1], surfaces))
-        self.paint_face_elements(color, selected_face_elements)
+        surface_ids = self._surface_ids
+        surface_colors = vtk_to_numpy(self.surface_colors)
+        paint_position_mask = np.isin(surface_ids, surfaces)
+        surface_colors[paint_position_mask, :3] = color.to_rgb()
 
     def paint_volumes(self, color: Color, volumes: Iterable[int]):
         if self.mesh is None:
             return
-
-        assert self.mesh.solids_connectivity is not None
 
         volumes = list(volumes)
         if not volumes:
@@ -506,12 +510,10 @@ class MeshActor(vtkPropAssembly):
         if not self._is_cutting():
             return
 
-        section_ids = self._solid_ids
+        volume_ids = self._volume_ids
         section_colors = vtk_to_numpy(self.volume_colors)
 
-        volumes = list(volumes)
-        selected_elements, *_ = np.where(np.isin(self.mesh.solids_connectivity[:, 1], volumes))
-        paint_position_mask = np.isin(section_ids, selected_elements)
+        paint_position_mask = np.isin(volume_ids, volumes)
         section_colors[paint_position_mask, :3] = color.to_rgb()
 
     def set_nodes_visibility(self, visible: bool):

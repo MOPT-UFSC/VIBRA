@@ -122,30 +122,29 @@ class GeometryActor(vtkPropAssembly):
         self.point_data = vtkPolyData()
         self.point_mapper = vtkPolyDataMapper()
         self.point_actor = vtkActor()
+        self._point_ids = np.array([], dtype=int)
 
         self.line_colors = vtkUnsignedCharArray()
         self.line_data = vtkPolyData()
         self.line_mapper = vtkPolyDataMapper()
         self.line_actor = vtkActor()
+        self._line_ids = np.array([], dtype=int)
 
         self.surface_colors = vtkUnsignedCharArray()
         self.surface_data = vtkPolyData()
         self.surface_mapper = vtkPolyDataMapper()
         self.surface_actor = vtkActor()
+        self._node_surface_ids = np.array([], dtype=int)
+        self._cell_surface_ids = np.array([], dtype=int)
 
         self.section_colors = vtkUnsignedCharArray()
         self.section_data = vtkPolyData()
         self.section_mapper = vtkPolyDataMapper()
         self.section_actor = vtkActor()
+        self._section_volume_ids = np.array([], dtype=int)
 
         self.ghost_mapper = vtkPolyDataMapper()
         self.ghost_actor = vtkActor()
-
-        self._point_ids = np.array([], dtype=int)
-        self._line_ids = np.array([], dtype=int)
-        self._node_surface_ids = np.array([], dtype=int)
-        self._cell_surface_ids = np.array([], dtype=int)
-        self._section_volume_ids = np.array([], dtype=int)
 
         self.diffuse_texture = read_texture(TEXTURE_DIR / "diffuse.png")
         self.normal_texture = read_texture(TEXTURE_DIR / "normals.png")
@@ -663,9 +662,8 @@ class GeometryActor(vtkPropAssembly):
         if self.mesh is None:
             return
 
-        surfaces = set()
-        for volume in volumes:
-            surfaces.update(self.mesh.surfaces_from_volume.get(volume, []))
+        surface_groups = [self.mesh.surfaces_from_volume[v] for v in volumes if (v in self.mesh.surfaces_from_volume)]
+        surfaces = list(chain.from_iterable(surface_groups))
         self.paint_surfaces(color, surfaces)
 
         if not self._is_cutting():
