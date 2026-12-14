@@ -26,6 +26,7 @@ class AcousticImpedanceInputs(AcousticImpedanceInputs_UI):
         super().__init__(*args, **kwargs)
 
         app().main_window.show_geometry_render_widget()
+        # app().main_window.set_domain_visible("acoustic")
 
         self._config_window()
         self._reset_variables()
