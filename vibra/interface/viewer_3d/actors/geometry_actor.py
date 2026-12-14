@@ -280,7 +280,6 @@ class GeometryActor(vtkPropAssembly):
 
         self._add_nodal_texture_info(nodal_coordinates, faces_connectivity)
 
-    @function_timer
     def build_section_plane(self):
         assert self.mesh is not None
         assert self.mesh.nodal_coordinates is not None

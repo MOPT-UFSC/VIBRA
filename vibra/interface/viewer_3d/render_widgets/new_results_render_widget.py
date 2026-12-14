@@ -96,7 +96,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.set_opacity(opacity)
         self.render()
 
-    @function_timer
     def update_plot(self, reset_camera: bool = False):
         if self._lazy_plot(forced=reset_camera):
             return
@@ -113,7 +112,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         self.render()
 
-    @function_timer
     def update_visualization(self):
         self.results_actor.set_nodes_visibility(visible=self.visualization_filter.points)
         self.results_actor.set_edges_visibility(visible=self.visualization_filter.lines)
@@ -192,7 +190,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
     def reset_plot_setup(self):
         self.plot_setup = NoPlotSetup()
 
-    @function_timer
     def show_frame(self, frame: int):
         data = self.frames_data.get(frame)
         if data is None:

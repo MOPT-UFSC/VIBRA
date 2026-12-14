@@ -38,6 +38,7 @@ class AllowablePulsationsForReciprocatingCompressorInputs(AllowablePulsationsFor
         super().__init__(*args, **kwargs)
 
         app().main_window.show_geometry_render_widget()
+        # app().main_window.set_domain_visible("acoustic")
 
         self._add_ifft_controls_widget()
 

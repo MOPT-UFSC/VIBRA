@@ -64,6 +64,12 @@ class ModelDomainsProcessor:
     def properties(self):
         return self.model.properties
 
+    def get_undefined_domains(self) -> list[int]:
+        """
+        This method returns the set of undefined domains.
+        """
+        return self.volumes_of_domain.get("undefined", [])
+
     def map_model_domains(self):
         """
         This method maps all entities of each domain.
@@ -83,9 +89,12 @@ class ModelDomainsProcessor:
             if isinstance(material, Material):
                 self.volumes_of_domain["structural"].append(int(vol_id))
 
+            if fluid is None and material is None:
+                self.volumes_of_domain["undefined"].append(int(vol_id))
+
         acoustic_domains = self.volumes_of_domain.get("acoustic", [])
         structural_domains = self.volumes_of_domain.get("structural", [])
-        self.volumes_of_domain["both"] = list(set(acoustic_domains) & set(structural_domains))
+        self.volumes_of_domain["ambiguous"] = list(set(acoustic_domains) & set(structural_domains))
 
         for domain in ["acoustic", "structural"]:
             surfaces_of_domain = set()

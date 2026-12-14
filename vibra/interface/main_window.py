@@ -718,7 +718,62 @@ class MainWindow(MainWindow_UI):
         self.visualization_changed.emit()
 
     def action_unhide_all_callback(self):
+        self.action_show_acoustic_domains.setChecked(False)
+        self.action_show_structural_domains.setChecked(False)
+        self.action_show_undefined_domains.setChecked(False)
         self.entity_visibility.unhide_all()
+
+    def action_show_acoustic_domains_callback(self):
+        self.action_show_structural_domains.setChecked(False)
+        self.action_show_undefined_domains.setChecked(False)
+        if not self.action_show_acoustic_domains.isChecked():
+            self.entity_visibility.unhide_all()
+            return
+
+        self.set_domain_visible("acoustic")
+
+    def action_show_structural_domains_callback(self):
+        self.action_show_acoustic_domains.setChecked(False)
+        self.action_show_undefined_domains.setChecked(False)
+        if not self.action_show_structural_domains.isChecked():
+            self.entity_visibility.unhide_all()
+            return
+
+        self.set_domain_visible("structural")
+
+    def action_show_undefined_domains_callback(self):
+        self.action_show_acoustic_domains.setChecked(False)
+        self.action_show_structural_domains.setChecked(False)
+        if not self.action_show_undefined_domains.isChecked():
+            self.entity_visibility.unhide_all()
+            return
+
+        self.set_domain_visible("undefined")
+
+    def set_domain_visible(self, domain_to_show: str):
+
+        if domain_to_show == "acoustic":
+            domain_to_hide = "structural"
+        elif domain_to_show == "structural":
+            domain_to_hide = "acoustic"
+        elif domain_to_show != "undefined":
+            return
+
+        hidden_volumes = self.entity_visibility._volumes_to_hide
+        undefined_domains = app().project.model.volumes_of_domain.get("undefined", [])
+        
+        if domain_to_show == "undefined":
+            all_volumes = app().project.model.mesh.all_volume_ids()
+            volumes_to_hide = all_volumes ^ set(undefined_domains) 
+
+        else:
+            ambiguous_volumes = app().project.model.volumes_of_domain.get("ambiguous", [])
+            volumes = app().project.model.volumes_of_domain.get(domain_to_hide, [])
+            volumes_to_hide = set(volumes) ^ set(ambiguous_volumes) ^ set(undefined_domains)
+
+        if volumes_to_hide ^ set(hidden_volumes):
+            hidden_volumes.clear()
+            self.entity_visibility.hide_volumes(volumes_to_hide)
 
     def action_save_callback(self):
         self.save_project_dialog()
@@ -1348,7 +1403,7 @@ class MainWindow(MainWindow_UI):
                     logging.info(f"Updating render... [{i + 1}/{N}]")
                     widget.update_hidden_plot()
 
-        LoadingWindow(update_plot_callback).run()
+        LoadingWindow(update_plot_callback, delayed=False).run()
 
     def eventFilter(self, obj, event: QEvent):
         if event.type() == QEvent.Type.ShortcutOverride:

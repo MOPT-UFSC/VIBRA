@@ -21,7 +21,6 @@ from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import (
     VibraRenderWidget,
 )
 from vibra.utils.interface_utils import ColorMode, SectionPlane, VisualizationFilter
-from vibra.utils.time_utils import function_timer
 
 
 class NewMeshRenderWidget(VibraRenderWidget):
@@ -68,7 +67,6 @@ class NewMeshRenderWidget(VibraRenderWidget):
         super().set_entity_visibility_handler(entity_visibility_handler)
         self.mesh_actor.entity_visibility_handler = entity_visibility_handler
 
-    @function_timer
     def update_plot(self, reset_camera: bool = False):
         if self._lazy_plot(forced=reset_camera):
             return
@@ -85,7 +83,6 @@ class NewMeshRenderWidget(VibraRenderWidget):
 
         self.render()
 
-    @function_timer
     def update_visualization(self):
         self._update_nodes_appearance()
         self._update_edges_appearance()

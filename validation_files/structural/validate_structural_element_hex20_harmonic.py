@@ -21,6 +21,7 @@ udof_labels = [
     "uz",
 ]
 
+
 stresses_labels = [
     "sigma_x",
     "sigma_y",
@@ -34,7 +35,8 @@ stresses_labels = [
 def load_external_mesh_and_solve(support_type: str, load_type: str, distributed_mass: bool = False):
 
     # start decoding the Ansys script file (ds.dat file or input file)
-    mesh_path = PROJECT_DIR / "validation_files/data/WB/structural/elements_integration/tet10/mesh/curved_pipe_tet10.dat"
+    mesh_path = PROJECT_DIR / "validation_files/data/WB/structural/elements_integration/hex20/mesh/normal_rectangular_section_hex20.dat"
+    # mesh_path = PROJECT_DIR / "validation_files/data/WB/structural/elements_integration/hex20/mesh/twisted_rectangular_section_hex20.dat"
     if not os.path.exists(mesh_path):
         return
 
@@ -48,13 +50,11 @@ def load_external_mesh_and_solve(support_type: str, load_type: str, distributed_
     named_selecion_to_tag = {
         "input_face": 1,
         "output_face": 2,
-        "mdist_face1": 3,
-        "mdist_face2": 4,
-        "side_face": 5,
+        "side_face": 3,
     }
 
     # define surfaces from each volume
-    surfaces_from_volume = {1: [1, 2, 3, 4, 5]}
+    surfaces_from_volume = {1: [1, 2, 3]}
 
     t0 = time()
     external_mesh = ExternalMeshData()
@@ -105,7 +105,7 @@ def load_external_mesh_and_solve(support_type: str, load_type: str, distributed_
     model = Model()
     model.mesh = mesh
 
-    ## assign the created fluid
+    ## assign material to volumes
     model.properties._set_property("material", material, volume=1)
 
     for _surf_id in [1, 2]:
@@ -157,7 +157,7 @@ def load_external_mesh_and_solve(support_type: str, load_type: str, distributed_
     elif load_type == "distributed_loads":
         load_data = {
             "element_type": "3d_element",
-            "real_values": [1400.0, -2750.0, 987.0],
+            "real_values": [1400.0, -2750.0, -987.0],
             "imag_values": [0.0, 0.0, 0.0],
         }
 
@@ -194,7 +194,7 @@ def load_external_mesh_and_solve(support_type: str, load_type: str, distributed_
     dt = time() - t0
     print(f"Elapsed time to solve structural harmonic analysis: {round(dt, 4)}s")
 
-    results_path = PROJECT_DIR / f"validation_files/data/WB/structural/elements_integration/tet10/results/{support_type}/harmonic/{load_type}"
+    results_path = PROJECT_DIR / f"validation_files/data/WB/structural/elements_integration/hex20/results/{support_type}/harmonic/{load_type}"
     if distributed_mass:
         results_path = results_path / "distributed_mass"
 
@@ -231,7 +231,6 @@ def load_external_mesh_and_solve(support_type: str, load_type: str, distributed_
                 udof_label,
                 frequencies,
                 model.solution.structural_solution,
-                False,
                 WB_displacements_data,
                 plot_type=plot_type,
             )
@@ -244,7 +243,6 @@ def load_external_mesh_and_solve(support_type: str, load_type: str, distributed_
                 stress_label,
                 frequencies,
                 avg_nodal_stresses,
-                False,
                 WB_stresses_data,
                 plot_type=plot_type,
             )
@@ -253,16 +251,15 @@ def load_external_mesh_and_solve(support_type: str, load_type: str, distributed_
 
 
 def compare_nodal_displacements_results(
-    node_id: int,
-    dofs_per_node: int,
-    dof_label: str,
-    frequencies: np.ndarray,
-    solution: np.ndarray,
-    esf: bool,
-    solution_reference: dict,
-    named_selection: str = "all_solutions",
-    plot_type: str = "absolute",
-):
+        node_id: int, 
+        dofs_per_node: int, 
+        dof_label: str, 
+        frequencies: np.ndarray, 
+        solution: np.ndarray,
+        solution_reference: dict,
+        named_selection: str = "all_solutions",
+        plot_type: str = "absolute",
+        ):
 
     response_vibra = get_model_response(
         node_id,
@@ -281,8 +278,7 @@ def compare_nodal_displacements_results(
     if response_ref is None:
         return
 
-    text = "(ESF included)" if esf else "(ESF excluded)"
-    title = f"Harmonic response at node {node_id} - {text}"
+    title = f"Harmonic response at node {node_id}"
     x_label = "Frequency [Hz]"
     y_label = f"Structural response {dof_label.capitalize()} [m] - {plot_type.capitalize()}"
 
@@ -322,7 +318,6 @@ def compare_averaged_nodal_stresses_results(
     stress_label: str,
     frequencies: np.ndarray,
     avg_nodal_stresses: np.ndarray,
-    esf: bool,
     solution_reference,
     named_selection: str = "all_solutions",
     plot_type: str = "absolute",
@@ -338,8 +333,7 @@ def compare_averaged_nodal_stresses_results(
         solution_reference,
     )
 
-    text = "(ESF included)" if esf else "(ESF excluded)"
-    title = f"Harmonic response at node {node_id} - {text}"
+    title = f"Harmonic response at node {node_id}"
 
     x_label = "Frequency [Hz]"
     y_label = f"Structural stress {stress_label} [Pa] - {plot_type.capitalize()}"
@@ -408,7 +402,7 @@ def get_reference_nodal_response(
 
 if __name__ == "__main__":
     load_external_mesh_and_solve(
-        "elastic_support",
+        "fixed_support",
         "normal_pressure_load",
-        # distributed_mass=True,
+        distributed_mass=True,
     )

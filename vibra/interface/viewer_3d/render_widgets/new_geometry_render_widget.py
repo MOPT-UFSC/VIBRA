@@ -39,7 +39,6 @@ from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import (
     VibraRenderWidget,
 )
 from vibra.utils.interface_utils import ColorMode, SectionPlane
-from vibra.utils.time_utils import function_timer
 
 
 class NewGeometryRenderWidget(VibraRenderWidget):
@@ -89,7 +88,6 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         super().set_entity_visibility_handler(entity_visibility_handler)
         self.geometry_actor.entity_visibility_handler = entity_visibility_handler
 
-    @function_timer
     def update_plot(self, reset_camera: bool = False):
         if self._lazy_plot(forced=reset_camera):
             return
@@ -108,7 +106,6 @@ class NewGeometryRenderWidget(VibraRenderWidget):
 
         self.render()
 
-    @function_timer
     def update_visualization(self):
         self.acoustic_symbols_actor.SetVisibility(self.visualization_filter.symbols)
         self.structural_symbols_actor.SetVisibility(self.visualization_filter.symbols)

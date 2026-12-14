@@ -28,6 +28,7 @@ class StructuralNodalSolution2dPlotFrequencytInputs(StructuralNodalSolution2dPlo
         super().__init__(*args, **kwargs)
 
         app().main_window.show_geometry_render_widget()
+        # app().main_window.set_domain_visible("structural")
 
         self._config_window()
         self._initialize()
