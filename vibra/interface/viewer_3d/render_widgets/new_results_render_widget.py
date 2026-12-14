@@ -65,6 +65,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.create_axes()
         self.create_scale_bar()
         self.create_color_bar()
+        self.colorbar_actor.SetLabelFormat("%+0.1e")
 
         self.section_plane_actor = SectionPlaneActor(self.model)
         self.add_actors(self.section_plane_actor)
