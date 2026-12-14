@@ -117,7 +117,7 @@ def test_local_mesh_size_control_refines():
 
 
 def test_local_mesh_size_control_refines_connected():
-    geometry_path = str(PROJECT_DIR / "data/examples/geometry_files/tetrahedron_double_volume.step")
+    geometry_path = str(PROJECT_DIR / "examples/geometry_files/tetrahedron_double_volume.step")
 
     for element_setup in (GMSH_TET4, GMSH_TET10):
         mesh_setup = MeshSetup(
