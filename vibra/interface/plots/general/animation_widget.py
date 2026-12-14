@@ -73,7 +73,7 @@ class AnimationWidget(AnimationWidget_UI):
 
         self._current_frame = 0
         self.animation_timer = QTimer(self)
-        self.animation_timer.setInterval(100)
+        self.animation_timer.setInterval(50)
         self.animation_timer.timeout.connect(self.animation_timer_callback)
 
     def _configure_icons(self):
