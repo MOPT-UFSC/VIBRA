@@ -153,7 +153,9 @@ class ResultsActor(MeshActor):
         self.volume_mapper.SetScalarModeToUseCellData()
 
     def set_coordinates(self, nodal_coordinates: np.ndarray):
-        self.points.SetData(numpy_to_vtk(nodal_coordinates.astype(np.float32)))
+        data = self.points.GetData()
+        vtk_to_numpy(data)[:] = nodal_coordinates.astype(np.float32)
+        data.Modified()
 
     def reset_coordinates(self):
         if self.mesh is None:
@@ -163,7 +165,9 @@ class ResultsActor(MeshActor):
             return
 
         nodal_coordinates = self.mesh.nodal_coordinates[:, 1:].astype(np.float32)
-        self.points.SetData(numpy_to_vtk(nodal_coordinates))
+        data = self.points.GetData()
+        vtk_to_numpy(data)[:] = nodal_coordinates
+        data.Modified()
 
     def set_color_scalars(
         self,
