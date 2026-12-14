@@ -47,7 +47,7 @@ class VisualizationFilter:
         return any([self.points, self.lines, self.faces, self.solids])
 
     def to_dict(self) -> dict:
-        return {key: value for key, value in asdict(self).items() if value != False}
+        return {key: value for key, value in asdict(self).items() if (value != False) and (key != "color_mode")}
 
     @classmethod
     def all_true(cls):

@@ -226,6 +226,7 @@ class Ui_MainWindow(object):
         self.action_mesh_colors = QAction(MainWindow)
         self.action_mesh_colors.setObjectName(u"action_mesh_colors")
         self.action_mesh_colors.setCheckable(True)
+        self.action_mesh_colors.setChecked(True)
         self.centralwidget = QWidget(MainWindow)
         self.centralwidget.setObjectName(u"centralwidget")
         self.horizontalLayout = QHBoxLayout(self.centralwidget)
