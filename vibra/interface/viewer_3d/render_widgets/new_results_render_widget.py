@@ -120,9 +120,10 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.set_solids_visibility(visible=self.visualization_filter.faces)
         self.results_actor.set_section_visibility(False)
 
-        parts_hidden = self.entity_visibility_handler.are_parts_hidden()
-        section_plane = self.section_plane.mode == SectionPlane.SectionMode.CUTTING
-        self.results_actor.set_ghost_visibility(visible=self.visualization_filter.ghost and (parts_hidden or section_plane))
+        if self.entity_visibility_handler is not None:
+            parts_hidden = self.entity_visibility_handler.are_parts_hidden()
+            section_plane = self.section_plane.mode == SectionPlane.SectionMode.CUTTING
+            self.results_actor.set_ghost_visibility(visible=self.visualization_filter.ghost and (parts_hidden or section_plane))
 
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)

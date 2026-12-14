@@ -186,6 +186,9 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             self.geometry_actor.set_surfaces_visibility(False)
 
     def _update_ghost_visibility(self):
+        if self.entity_visibility_handler is None:
+            return
+
         parts_hidden = self.entity_visibility_handler.are_parts_hidden()
         section_plane = self.section_plane.mode == SectionPlane.SectionMode.CUTTING
         self.geometry_actor.set_ghost_visibility(visible=self.visualization_filter.ghost and (parts_hidden or section_plane))
