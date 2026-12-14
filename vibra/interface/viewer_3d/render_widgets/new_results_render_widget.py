@@ -191,6 +191,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
     def reset_plot_setup(self):
         self.plot_setup = NoPlotSetup()
 
+    @function_timer
     def show_frame(self, frame: int):
         data = self.frames_data.get(frame)
         if data is None:
@@ -328,7 +329,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         color_scalars, min_value, max_value, is_complex = data
         acoustic_nodes = self.model.domains_processor.nodes_of_domain.get("acoustic")
 
-        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
+        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=np.float32)
         _color_scalars[acoustic_nodes] = color_scalars
 
         return PostprocessedData(
@@ -363,7 +364,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         _, color_scalars, min_value, max_value = data
         acoustic_nodes = self.model.domains_processor.nodes_of_domain.get("acoustic")
 
-        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
+        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=np.float32)
         _color_scalars[acoustic_nodes] = color_scalars
 
         return PostprocessedData(
@@ -397,7 +398,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         acoustic_nodes = self.model.domains_processor.nodes_of_domain.get("acoustic")
 
-        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
+        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=np.float32)
         _color_scalars[acoustic_nodes] = color_scalars
 
         return PostprocessedData(
@@ -438,11 +439,11 @@ class NewResultsRenderWidget(VibraRenderWidget):
         mult_factor = 1.0 if magnification_factor is None else magnification_factor / (10 * max_value)
         deformed_coords[structural_nodes, :] += mult_factor * displacements
 
-        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
+        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=np.float32)
         _color_scalars[structural_nodes] = color_scalars
 
         return PostprocessedData(
-            deformed_coordinates=deformed_coords,
+            deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
             min_color=min_value,
@@ -481,11 +482,11 @@ class NewResultsRenderWidget(VibraRenderWidget):
         mult_factor = 1.0 if magnification_factor is None else magnification_factor / (10 * max_value)
         deformed_coords[structural_nodes, :] += mult_factor * displacements
 
-        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
+        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=np.float32)
         _color_scalars[structural_nodes] = color_scalars
 
         return PostprocessedData(
-            deformed_coordinates=deformed_coords,
+            deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
             min_color=min_value,
@@ -545,11 +546,11 @@ class NewResultsRenderWidget(VibraRenderWidget):
         mult_factor = 1.0 if magnification_factor is None else magnification_factor / (10 * max_disp)
         deformed_coords[structural_nodes, :] += mult_factor * displacements
 
-        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
+        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=np.float32)
         _color_scalars[structural_nodes] = color_scalars
 
         return PostprocessedData(
-            deformed_coordinates=deformed_coords,
+            deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
             min_color=min_value,
@@ -614,11 +615,11 @@ class NewResultsRenderWidget(VibraRenderWidget):
         mult_factor = 1.0 if magnification_factor is None else magnification_factor / (10 * max_disp)
         deformed_coords[structural_nodes, :] += mult_factor * displacements
 
-        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
+        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=np.float32)
         _color_scalars[structural_nodes] = color_scalars
 
         return PostprocessedData(
-            deformed_coordinates=deformed_coords,
+            deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
             min_color=min_value,
@@ -655,11 +656,11 @@ class NewResultsRenderWidget(VibraRenderWidget):
         mult_factor = 1.0 if magnification_factor is None else magnification_factor / (10 * max_value)
         deformed_coords[structural_nodes, :] += mult_factor * displacements
 
-        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
+        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=np.float32)
         _color_scalars[structural_nodes] = color_scalars
 
         return PostprocessedData(
-            deformed_coordinates=deformed_coords,
+            deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
             min_color=min_value,
@@ -719,11 +720,11 @@ class NewResultsRenderWidget(VibraRenderWidget):
         mult_factor = 1.0 if magnification_factor is None else magnification_factor / (10 * max_disp)
         deformed_coords[structural_nodes, :] += mult_factor * displacements
 
-        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=float)
+        _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=np.float32)
         _color_scalars[structural_nodes] = color_scalars
 
         return PostprocessedData(
-            deformed_coordinates=deformed_coords,
+            deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
             min_color=min_value,
