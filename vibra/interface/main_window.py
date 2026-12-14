@@ -670,9 +670,9 @@ class MainWindow(MainWindow_UI):
             volumes_to_hide = all_volumes ^ set(undefined_domains) 
 
         else:
-            ambiguos_volumes = app().project.model.volumes_of_domain.get("ambiguos", [])
+            ambiguous_volumes = app().project.model.volumes_of_domain.get("ambiguous", [])
             volumes = app().project.model.volumes_of_domain.get(domain_to_hide, [])
-            volumes_to_hide = set(volumes) ^ set(ambiguos_volumes) ^ set(undefined_domains)
+            volumes_to_hide = set(volumes) ^ set(ambiguous_volumes) ^ set(undefined_domains)
 
         if volumes_to_hide ^ set(hidden_volumes):
             hidden_volumes.clear()

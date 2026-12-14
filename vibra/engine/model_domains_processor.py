@@ -94,7 +94,7 @@ class ModelDomainsProcessor:
 
         acoustic_domains = self.volumes_of_domain.get("acoustic", [])
         structural_domains = self.volumes_of_domain.get("structural", [])
-        self.volumes_of_domain["ambiguos"] = list(set(acoustic_domains) & set(structural_domains))
+        self.volumes_of_domain["ambiguous"] = list(set(acoustic_domains) & set(structural_domains))
 
         for domain in ["acoustic", "structural"]:
             surfaces_of_domain = set()
