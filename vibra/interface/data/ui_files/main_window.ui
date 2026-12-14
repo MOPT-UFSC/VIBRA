@@ -841,7 +841,7 @@
    </property>
    <property name="icon">
     <iconset resource="../icons/dark_theme/resources.qrc">
-     <normaloff>:/icons/show_acoustic_domains.png</normaloff>:/icons/show_acoustic_domains.png</iconset>
+     <normaloff>:/icons/acoustic_domains.png</normaloff>:/icons/acoustic_domains.png</iconset>
    </property>
    <property name="text">
     <string>Show Acoustic Domains</string>
@@ -859,7 +859,7 @@
    </property>
    <property name="icon">
     <iconset resource="../icons/dark_theme/resources.qrc">
-     <normaloff>:/icons/show_structural_domains.png</normaloff>:/icons/show_structural_domains.png</iconset>
+     <normaloff>:/icons/structural_domains.png</normaloff>:/icons/structural_domains.png</iconset>
    </property>
    <property name="text">
     <string>Show Structural Domains</string>
@@ -877,7 +877,7 @@
    </property>
    <property name="icon">
     <iconset resource="../icons/dark_theme/resources.qrc">
-     <normaloff>:/icons/show_both_domains.png</normaloff>:/icons/show_both_domains.png</iconset>
+     <normaloff>:/icons/undefined_domains.png</normaloff>:/icons/undefined_domains.png</iconset>
    </property>
    <property name="text">
     <string>Show Undefined Domains</string>
