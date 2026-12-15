@@ -17,6 +17,7 @@ from .mesh_actor import MeshActor, MeshCachedInfo
 @dataclass
 class ResultsCachedInfo(MeshCachedInfo):
     mesh_id: int = 0
+    coordinates_hash: str = ""
     result_colors_hash: str = ""
     node_colors_hash: str = ""
     surface_colors_hash: str = ""
@@ -133,6 +134,12 @@ class ResultsActor(MeshActor):
     def update_caches(self):
         super().update_caches()
 
+        data = self.points.GetData()
+        coordinates_hash = ResultsCachedInfo.array_hash(data)
+        if coordinates_hash != self.cached_info.coordinates_hash:
+            self.cached_info.coordinates_hash = coordinates_hash
+            data.Modified()
+
         result_colors_hash = ResultsCachedInfo.array_hash(self.result_colors)
         if result_colors_hash != self.cached_info.result_colors_hash:
             self.cached_info.result_colors_hash = result_colors_hash
@@ -153,9 +160,12 @@ class ResultsActor(MeshActor):
         self.volume_mapper.SetScalarModeToUseCellData()
 
     def set_coordinates(self, nodal_coordinates: np.ndarray):
+        nodal_coordinates = nodal_coordinates.astype(np.float32)
         data = self.points.GetData()
-        vtk_to_numpy(data)[:] = nodal_coordinates.astype(np.float32)
-        data.Modified()
+        if vtk_to_numpy(data).shape != nodal_coordinates.shape:
+            self.points.SetData(numpy_to_vtk(nodal_coordinates))
+        else:
+            vtk_to_numpy(data)[:] = nodal_coordinates
 
     def reset_coordinates(self):
         if self.mesh is None:
@@ -165,9 +175,7 @@ class ResultsActor(MeshActor):
             return
 
         nodal_coordinates = self.mesh.nodal_coordinates[:, 1:].astype(np.float32)
-        data = self.points.GetData()
-        vtk_to_numpy(data)[:] = nodal_coordinates
-        data.Modified()
+        self.set_coordinates(nodal_coordinates)
 
     def set_color_scalars(
         self,
