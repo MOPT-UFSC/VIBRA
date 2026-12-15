@@ -36,10 +36,10 @@
     <number>0</number>
    </property>
    <property name="bottomMargin">
-    <number>0</number>
+    <number>2</number>
    </property>
    <property name="horizontalSpacing">
-    <number>2</number>
+    <number>0</number>
    </property>
    <property name="verticalSpacing">
     <number>4</number>

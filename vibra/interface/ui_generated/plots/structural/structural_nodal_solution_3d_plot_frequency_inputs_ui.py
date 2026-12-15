@@ -29,7 +29,7 @@ class Ui_Form(object):
         self.gridLayout_2.setObjectName(u"gridLayout_2")
         self.gridLayout_2.setHorizontalSpacing(0)
         self.gridLayout_2.setVerticalSpacing(4)
-        self.gridLayout_2.setContentsMargins(2, 0, 2, 0)
+        self.gridLayout_2.setContentsMargins(0, 2, 0, 2)
         self.frame_main = QFrame(Form)
         self.frame_main.setObjectName(u"frame_main")
         self.frame_main.setMaximumSize(QSize(16777215, 460))
