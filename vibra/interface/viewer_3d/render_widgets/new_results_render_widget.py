@@ -2,6 +2,7 @@ import logging
 from dataclasses import dataclass
 
 import numpy as np
+from PySide6.QtCore import Signal
 
 from vibra.engine import AnalysisID
 from vibra.engine.model import Model
@@ -42,12 +43,15 @@ class PostprocessedData:
     deformed_coordinates: np.ndarray | None = None
     color_scalars: np.ndarray | None = None
     domain_nodes: np.ndarray | None = None
+    mult_factor: float | None = None
     min_color: float = 0
     max_color: float = 0
     symetric: bool = False
 
 
 class NewResultsRenderWidget(VibraRenderWidget):
+    postprocessed_data_changed = Signal()
+
     def __init__(self):
         super().__init__()
 
@@ -186,6 +190,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         logger.info("Setting plot setup [10/100]")
         self.postprocessed_data = self._get_postprocessed_data()
+        self.postprocessed_data_changed.emit()
 
     def reset_plot_setup(self):
         self.plot_setup = NoPlotSetup()
@@ -444,6 +449,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
+            mult_factor=mult_factor,
             min_color=min_value,
             max_color=max_value,
             symetric=not is_complex,
@@ -487,6 +493,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
+            mult_factor=mult_factor,
             min_color=min_value,
             max_color=max_value,
         )
@@ -551,6 +558,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
+            mult_factor=mult_factor,
             min_color=min_value,
             max_color=max_value,
             symetric=False,
@@ -620,6 +628,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
+            mult_factor=mult_factor,
             min_color=min_value,
             max_color=max_value,
         )
@@ -661,6 +670,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
+            mult_factor=mult_factor,
             min_color=min_value,
             max_color=max_value,
             symetric=not is_complex,
@@ -725,6 +735,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             deformed_coordinates=deformed_coords.astype(np.float32),
             color_scalars=_color_scalars,
             domain_nodes=structural_nodes,
+            mult_factor=mult_factor,
             min_color=min_value,
             max_color=max_value,
             symetric=False,

@@ -89,9 +89,6 @@ class AnimationWidget(AnimationWidget_UI):
         # QLabel
         self.label_phase_angle.setFixedWidth(72)
 
-        # QLineEdit
-        self.lineEdit_multiplication_factor.setDisabled(True)
-
         # QPushButton
         # self.pushButton_animate.setFixedSize(50, 30)
         self.pushButton_animate.setIcon(self.play_icon)
@@ -156,6 +153,7 @@ class AnimationWidget(AnimationWidget_UI):
         self.spinBox_cycles.valueChanged.connect(self.clear_cache)
 
         app().main_window.render_widget_changed.connect(self.update_current_render_widget)
+        app().main_window.results_render_widget.postprocessed_data_changed.connect(self.postprocessed_data_changed_callback)
 
     def set_frame_factor_visible(self, visible: bool = True):
         self.frame_factors.setVisible(visible)
@@ -222,7 +220,15 @@ class AnimationWidget(AnimationWidget_UI):
         self.update_animation_parameters(sampling_time, frames_number)
         self.phase_slider.valueChanged.connect(self.time_frame_slider_callback)
 
-    def update_multiplication_factor(self, value: float):
+    def postprocessed_data_changed_callback(self):
+        data = app().main_window.results_render_widget.postprocessed_data
+        self.update_multiplication_factor(None if data is None else data.mult_factor)
+
+    def update_multiplication_factor(self, value: float | None):
+        if value is None:
+            self.lineEdit_multiplication_factor.clear()
+            return
+
         self.lineEdit_multiplication_factor.setText(f"{value: .6e}")
 
     def update_animation_parameters(self, sampling_time: float, frames_number: int):
