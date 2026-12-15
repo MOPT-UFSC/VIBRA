@@ -40,6 +40,7 @@ from vibra.utils.vtk_utils import create_cells, linearize_2d_cells, linearize_3d
 class MeshCachedInfo:
     mesh_id: int = 0
     node_colors_hash: str = ""
+    edge_colors_hash: str = ""
     face_colors_hash: str = ""
     volume_colors_hash: str = ""
     section_plane_hash: int = 0
@@ -115,6 +116,8 @@ class MeshActor(vtkPropAssembly):
         self._node_ids = np.array([], dtype=int)
         self._face_ids = np.array([], dtype=int)
         self._solid_ids = np.array([], dtype=int)
+        self._surface_ids = np.array([], dtype=int)
+        self._volume_ids = np.array([], dtype=int)
 
     def _create_variables(self):
         self.hardware_picker = vtkHardwarePicker()
@@ -132,9 +135,12 @@ class MeshActor(vtkPropAssembly):
         self.node_actor = vtkActor()
         self._node_ids = np.array([], dtype=int)
 
+        self.edge_colors = vtkUnsignedCharArray()
         self.edge_data = vtkPolyData()
         self.edge_mapper = vtkPolyDataMapper()
         self.edge_actor = vtkActor()
+        self._edge_ids = np.array([], dtype=int)
+        self._edge_dimension = np.array([], dtype=int)
 
         self.surface_colors = vtkUnsignedCharArray()
         self.surface_data = vtkPolyData()
@@ -173,7 +179,10 @@ class MeshActor(vtkPropAssembly):
         self.node_actor.GetProperty().LightingOff()
         self.AddPart(self.node_actor)
 
+        self.edge_colors.SetName("color")
+        self.edge_colors.SetNumberOfComponents(4)
         self.edge_data.SetPoints(self.points)
+        self.edge_data.GetCellData().SetScalars(self.edge_colors)
         self.edge_mapper.SetInputData(self.edge_data)
         self.edge_mapper.StaticOn()
         self.edge_actor.SetMapper(self.edge_mapper)
@@ -251,16 +260,20 @@ class MeshActor(vtkPropAssembly):
         edges_linearized = linearize_2d_cells(self.mesh.faces_connectivity)
         edge_cells = create_cells(edges_linearized[:, 4:])
         self.edge_data.SetLines(edge_cells)
+        self.edge_colors.SetNumberOfTuples(len(edges_linearized))
+        self.edge_colors.Fill(255)
+        self._edge_ids = edges_linearized[:, 1].ravel()
+        self._edge_dimension = np.full_like(self._edge_ids, 2).ravel()
 
         faces_triangulated = triangulate_2d_cells(self.mesh.faces_connectivity)
         face_cells = create_cells(faces_triangulated[:, 4:])
         self.surface_data.SetPolys(face_cells)
         self.ghost_data.SetPolys(face_cells)
         self.surface_colors.SetNumberOfTuples(len(faces_triangulated))
-        self.surface_mapper.Modified()
         self.surface_colors.Fill(255)
-        self._face_ids = faces_triangulated[:, 0]
-        self._surface_ids = faces_triangulated[:, 1]
+        self.surface_mapper.Modified()
+        self._face_ids = faces_triangulated[:, 0].ravel()
+        self._surface_ids = faces_triangulated[:, 1].ravel()
 
         self.volume_data.SetPoints(self.points)
         self.volume_data.SetCells(vtkUnsignedCharArray(), vtkCellArray())
@@ -299,12 +312,18 @@ class MeshActor(vtkPropAssembly):
         self.node_mapper.Modified()
         self._node_ids = node_indexes
 
-        edges_linearized = np.vstack((
-            linearize_2d_cells(faces_before_plane),
-            linearize_3d_cells(solids_in_middle),
-        ))  # fmt: skip
+        edges_2d = linearize_2d_cells(faces_before_plane)
+        edges_3d = linearize_3d_cells(solids_in_middle)
+        edges_linearized = np.vstack((edges_2d, edges_3d))
         cells = create_cells(edges_linearized[:, 4:])
         self.edge_data.SetLines(cells)
+        self.edge_colors.SetNumberOfTuples(len(edges_linearized))
+        self.edge_colors.Fill(255)
+        self._edge_ids = edges_linearized[:, 1].ravel()
+        self._edge_dimension = np.concatenate((
+            np.full(len(edges_2d), 2),
+            np.full(len(edges_3d), 3),
+        )).ravel()  # fmt: skip
 
         faces_triangulated = triangulate_2d_cells(faces_before_plane)
         face_cells = create_cells(faces_triangulated[:, 4:])
@@ -312,8 +331,8 @@ class MeshActor(vtkPropAssembly):
         self.surface_colors.SetNumberOfTuples(len(faces_triangulated))
         self.surface_mapper.Modified()
         self.surface_colors.Fill(255)
-        self._face_ids = faces_triangulated[:, 0]
-        self._surface_ids = faces_triangulated[:, 1]
+        self._face_ids = faces_triangulated[:, 0].ravel()
+        self._surface_ids = faces_triangulated[:, 1].ravel()
 
         cell, order = self._get_3d_cell_and_order(solids_in_middle[:, 4:].shape[1])
         solid_cells = create_cells(solids_in_middle[:, order][:, 4:])
@@ -321,8 +340,8 @@ class MeshActor(vtkPropAssembly):
         self.volume_colors.SetNumberOfTuples(len(solids_in_middle))
         self.volume_mapper.Modified()
         self.volume_colors.Fill(255)
-        self._solid_ids = solids_in_middle[:, 0]
-        self._volume_ids = solids_in_middle[:, 1]
+        self._solid_ids = solids_in_middle[:, 0].ravel()
+        self._volume_ids = solids_in_middle[:, 1].ravel()
 
         plane = vtkPlane()
         plane.SetOrigin(self.section_plane.origin)
@@ -334,6 +353,11 @@ class MeshActor(vtkPropAssembly):
         if node_colors_hash != self.cached_info.node_colors_hash:
             self.cached_info.node_colors_hash = node_colors_hash
             self.node_colors.Modified()
+
+        edge_colors_hash = MeshCachedInfo.array_hash(self.edge_colors)
+        if edge_colors_hash != self.cached_info.edge_colors_hash:
+            self.cached_info.edge_colors_hash = edge_colors_hash
+            self.edge_colors.Modified()
 
         surface_colors_hash = MeshCachedInfo.array_hash(self.surface_colors)
         if surface_colors_hash != self.cached_info.face_colors_hash:
@@ -424,7 +448,7 @@ class MeshActor(vtkPropAssembly):
         vtk_to_numpy(self.node_colors)[:, :3] = color.to_rgb()
 
     def set_edge_color(self, color: Color):
-        self.edge_actor.GetProperty().SetColor(*color.to_rgb_f())
+        vtk_to_numpy(self.edge_colors)[:, :3] = color.to_rgb()
 
     def set_surface_color(self, color: Color):
         vtk_to_numpy(self.surface_colors)[:, :3] = color.to_rgb()
@@ -581,24 +605,28 @@ class MeshActor(vtkPropAssembly):
     def hide_surfaces(self, surfaces: Sequence[int] | None = None):
         if surfaces is None:
             vtk_to_numpy(self.surface_colors)[:, 3] = 0
+            vtk_to_numpy(self.edge_colors)[(self._edge_dimension == 2), 3] = 0
         else:
             self._set_surface_cells_visibility(surfaces, visible=False)
 
     def hide_volumes(self, volumes: Sequence[int] | None = None):
         if volumes is None:
             vtk_to_numpy(self.volume_colors)[:, 3] = 0
+            vtk_to_numpy(self.edge_colors)[(self._edge_dimension == 3), 3] = 0
         else:
             self._set_volume_cells_visibility(volumes, visible=False)
 
     def show_surfaces(self, surfaces: Sequence[int] | None = None):
         if surfaces is None:
             vtk_to_numpy(self.surface_colors)[:, 3] = 255
+            vtk_to_numpy(self.edge_colors)[(self._edge_dimension == 2), 3] = 255
         else:
             self._set_surface_cells_visibility(surfaces, visible=True)
 
     def show_volumes(self, volumes: Sequence[int] | None = None):
         if volumes is None:
             vtk_to_numpy(self.volume_colors)[:, 3] = 255
+            vtk_to_numpy(self.edge_colors)[(self._edge_dimension == 3), 3] = 255
         else:
             self._set_volume_cells_visibility(volumes, visible=True)
 
@@ -623,13 +651,17 @@ class MeshActor(vtkPropAssembly):
 
         assert self.mesh.faces_connectivity is not None
 
-        surface_ids = self._face_ids
-        surface_colors = vtk_to_numpy(self.surface_colors)
-
         alpha = 255 if visible else 0
-        selected_face_elements, *_ = np.where(np.isin(self.mesh.faces_connectivity[:, 1], surfaces))
-        mask = np.isin(surface_ids, selected_face_elements)
+        surface_ids = self._surface_ids
+        surface_colors = vtk_to_numpy(self.surface_colors)
+        edge_ids = self._edge_ids
+        edge_colors = vtk_to_numpy(self.edge_colors)
+
+        mask = np.isin(surface_ids, surfaces)
         surface_colors[mask, 3] = alpha
+
+        mask = np.isin(edge_ids, surfaces) & (self._edge_dimension == 2)
+        edge_colors[mask, 3] = alpha
 
     def _set_volume_cells_visibility(self, volumes: Sequence[int], *, visible: bool):
         if self.mesh is None:
@@ -644,13 +676,17 @@ class MeshActor(vtkPropAssembly):
 
         assert self.mesh.solids_connectivity is not None
 
-        section_ids = self._solid_ids
-        section_colors = vtk_to_numpy(self.volume_colors)
-
         alpha = 255 if visible else 0
-        selected_elements, *_ = np.where(np.isin(self.mesh.solids_connectivity[:, 1], volumes))
-        paint_position_mask = np.isin(section_ids, selected_elements)
-        section_colors[paint_position_mask, 3] = alpha
+        section_ids = self._volume_ids
+        section_colors = vtk_to_numpy(self.volume_colors)
+        edge_ids = self._edge_ids
+        edge_colors = vtk_to_numpy(self.edge_colors)
+
+        mask = np.isin(section_ids, volumes)
+        section_colors[mask, 3] = alpha
+
+        mask = np.isin(edge_ids, volumes) & (self._edge_dimension == 3)
+        edge_colors[mask, 3] = alpha
 
     def _get_parts(self) -> list[vtkActor]:
         return list(self.GetParts())  # pyrefly: ignore[bad-argument-type]
