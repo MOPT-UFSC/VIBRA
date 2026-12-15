@@ -761,10 +761,10 @@ class MainWindow(MainWindow_UI):
 
         hidden_volumes = self.entity_visibility._volumes_to_hide
         undefined_domains = app().project.model.volumes_of_domain.get("undefined", [])
-        
+
         if domain_to_show == "undefined":
             all_volumes = app().project.model.mesh.all_volume_ids()
-            volumes_to_hide = all_volumes ^ set(undefined_domains) 
+            volumes_to_hide = all_volumes ^ set(undefined_domains)
 
         else:
             ambiguous_volumes = app().project.model.volumes_of_domain.get("ambiguous", [])
