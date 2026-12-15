@@ -25,7 +25,7 @@ class Ui_Form(object):
     def setupUi(self, Form):
         if not Form.objectName():
             Form.setObjectName(u"Form")
-        Form.resize(430, 440)
+        Form.resize(483, 440)
         Form.setMinimumSize(QSize(0, 280))
         Form.setMaximumSize(QSize(16777215, 440))
         self.gridLayout_4 = QGridLayout(Form)
@@ -35,8 +35,8 @@ class Ui_Form(object):
         self.gridLayout_4.setContentsMargins(0, 2, 0, 2)
         self.frame = QFrame(Form)
         self.frame.setObjectName(u"frame")
-        self.frame.setMinimumSize(QSize(0, 48))
-        self.frame.setMaximumSize(QSize(16777215, 48))
+        self.frame.setMinimumSize(QSize(0, 40))
+        self.frame.setMaximumSize(QSize(16777215, 40))
         self.frame.setFrameShape(QFrame.Shape.Box)
         self.frame.setFrameShadow(QFrame.Shadow.Raised)
         self.frame.setLineWidth(1)
