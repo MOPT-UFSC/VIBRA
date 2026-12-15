@@ -16,6 +16,7 @@ from vibra.interface.viewer_3d.actors.geometry_actor import (
 )
 from vibra.interface.viewer_3d.actors.new_section_plane_actor import SectionPlaneActor
 from vibra.interface.viewer_3d.actors.symbols_actor_acoustic import SymbolsActorAcoustic
+from vibra.interface.viewer_3d.actors.symbols_actor_normal import SymbolsActorNormal
 from vibra.interface.viewer_3d.actors.symbols_actor_structural import (
     SymbolsActorStructural,
 )
@@ -64,6 +65,9 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self.structural_symbols_actor = SymbolsActorStructural(self.model, self.renderer.GetActiveCamera())
         self.add_actors(self.structural_symbols_actor)
 
+        self.normal_symbols = SymbolsActorNormal(self.model, self.renderer.GetActiveCamera())
+        self.add_actors(self.normal_symbols)
+
         self.geometry_actor = GeometryActor(self.model)
         self.add_actors(self.geometry_actor)
 
@@ -71,6 +75,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         super().set_model(model)
         self.acoustic_symbols_actor.model = model
         self.structural_symbols_actor.model = model
+        self.normal_symbols.model = model
         self.geometry_actor.model = model
         self.section_plane_actor.model = model
 
@@ -119,6 +124,10 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self._update_info_text()
 
         self.geometry_actor.update_caches()
+
+    def update_normal_symbols(self):
+        # this is not a great solution, but I don't know to make it better for now
+        self.normal_symbols.build()
 
     def _update_points_appearance(self):
         self.geometry_actor.set_points_visibility(visible=self.visualization_filter.points)
