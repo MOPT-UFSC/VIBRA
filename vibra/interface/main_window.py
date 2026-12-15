@@ -1238,7 +1238,8 @@ class MainWindow(MainWindow_UI):
             if not app().project.model.mesh.element_normals_data:
                 app().project.model.process_connectivities_at_fluid_structure_interfaces(plot_element_normals=True)
 
-            self.update_plots()
+            # self.update_plots()
+            self.geometry_render_widget.update_normal_symbols()
 
         LoadingWindow(function_callback).run()
 

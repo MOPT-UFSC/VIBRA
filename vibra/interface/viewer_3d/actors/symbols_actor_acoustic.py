@@ -63,12 +63,11 @@ class SymbolsActorAcoustic(SymbolsActor):
             self.clear_symbols()
             return
 
+        if self._last_updates_counter == self.model.properties.updates_counter:
+            return
         self._last_updates_counter = self.model.properties.updates_counter
-        self.clear_symbols()
 
-        if app().main_window.action_results_workspace.isChecked():
-            self._build_nodal_normals()
-            self._build_element_normals()
+        self.clear_symbols()
 
         point_properties = self.model.properties.point_properties
         for property_name, point_id in point_properties:
@@ -185,7 +184,6 @@ class SymbolsActorAcoustic(SymbolsActor):
         visible_surfaces = app().main_window.entity_visibility.get_visible_surfaces()
 
         for (surface_id, _), (normal, center) in mesh.element_normals_data.items():
-
             if surface_id in visible_surfaces:
                 self.add_marker(
                     sources.create_outwards_arrow_source,
