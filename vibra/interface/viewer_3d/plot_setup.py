@@ -225,3 +225,20 @@ StructuralPlotSetups = Union[  # noqa: UP007
     DisplacementFieldPlotSetupStatic,
     StressFieldPlotSetupStatic,
 ]
+
+FrequencyPlotSetups = Union[  # noqa: UP007
+    DisplacementFieldPlotSetupFrequency,
+    StressFieldPlotSetupFrequency,
+    PressureFieldPlotSetupFrequency,
+]
+
+TimePlotSetups = Union[  # noqa: UP007
+    DisplacementFieldPlotSetupTime,
+    StressFieldPlotSetupTime,
+    PressureFieldPlotSetupTime,
+]
+
+StaticPlotSetups = Union[  # noqa: UP007
+    DisplacementFieldPlotSetupStatic,
+    StressFieldPlotSetupStatic,
+]
