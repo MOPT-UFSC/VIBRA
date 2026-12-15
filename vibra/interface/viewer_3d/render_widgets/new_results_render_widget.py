@@ -244,10 +244,10 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
                 return False
 
-            logger.info(f"Caching frame [{frame + 1}/{total_frames}]")
-
             if frame in self.frames_data:
                 continue
+
+            logger.info(f"Caching frame [{frame + 1}/{total_frames}]")
 
             data = self._get_postprocessed_data(frame, total_frames)
             self.frames_data[frame] = data
