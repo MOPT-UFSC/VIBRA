@@ -1,9 +1,11 @@
 import logging
 import re
-from typing import Callable, Generic, ParamSpec, TypeVar
+from collections.abc import Callable
+from typing import Generic, ParamSpec, TypeVar
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import QApplication
+from qtpy.QtCore import QEventLoop
 
 from vibra import app
 from vibra.interface.ui_generated.messages.loading_window_ui import LoadingWindow_UI
@@ -96,17 +98,20 @@ class LoadingWindow(LoadingWindow_UI, Generic[P, T]):
         self.setGeometry(pos_x, pos_y, self.width(), self.height())
 
     def run(self, *args: P.args, **kwargs: P.kwargs) -> T:
-
-        delay_timer = QTimer()
-        delay_timer.setSingleShot(True)
-        delay_timer.timeout.connect(self.show)
-        delay_timer.start(300 if self._delayed else 0)
-
+        # delay_timer = QTimer()
+        # delay_timer.setSingleShot(True)
+        # delay_timer.timeout.connect(self.show)
+        # delay_timer.start(300 if self._delayed else 0)
         # Creates a handler to update progress_bar and progress_label
         # every time a logging containing [n/N] appears
         progress_handler = ProgressBarLogUpdater(logging.DEBUG, loading_window=self)
         logging.getLogger().addHandler(progress_handler)
+        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
 
+        self.show()
+        paint_loop = QEventLoop()
+        QTimer.singleShot(100, paint_loop.quit)
+        paint_loop.exec()
         try:
             # Calls the actual function
             return_value = self._function(*args, **kwargs)
@@ -119,7 +124,7 @@ class LoadingWindow(LoadingWindow_UI, Generic[P, T]):
             The error should be threated there, here we are just mitigating
             things related to the loading window.
             """
-            delay_timer.stop()
+            # delay_timer.stop()
 
             # Removes the ProgressBarLogUpdater
             logging.getLogger().removeHandler(progress_handler)
