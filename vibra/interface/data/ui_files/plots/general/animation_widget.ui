@@ -466,6 +466,9 @@
       </property>
       <item row="1" column="2">
        <widget class="QLineEdit" name="lineEdit_multiplication_factor">
+        <property name="enabled">
+         <bool>false</bool>
+        </property>
         <property name="minimumSize">
          <size>
           <width>160</width>
