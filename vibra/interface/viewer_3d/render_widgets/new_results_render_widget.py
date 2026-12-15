@@ -16,10 +16,12 @@ from vibra.interface.viewer_3d.plot_setup import (
     DisplacementFieldPlotSetupFrequency,
     DisplacementFieldPlotSetupStatic,
     DisplacementFieldPlotSetupTime,
+    FrequencyPlotSetups,
     NoPlotSetup,
     PlotSetup,
     PressureFieldPlotSetupFrequency,
     PressureFieldPlotSetupTime,
+    StaticPlotSetups,
     StressFieldPlotSetupFrequency,
     StressFieldPlotSetupStatic,
     StressFieldPlotSetupTime,
@@ -768,14 +770,14 @@ class NewResultsRenderWidget(VibraRenderWidget):
         if analysis_id == AnalysisID.NO_ANALYSIS:
             return
 
-        match self.plot_setup:
-            case DisplacementFieldPlotSetupFrequency() | PressureFieldPlotSetupFrequency() | StressFieldPlotSetupFrequency():
-                text += analysis_info_text(self.plot_setup)
-            case AllowablePulsationForScrewCompressorsPlotSetup():
-                text += allowable_pulsation_for_screw_compressor_info_text(
-                    self.screw_compressor_allowable_pulsation_criterion,
-                    self.plot_setup.penalization_factor,
-                )
+        if isinstance(self.plot_setup, FrequencyPlotSetups | StaticPlotSetups):
+            text += analysis_info_text(self.plot_setup)
+
+        elif isinstance(self.plot_setup, AllowablePulsationForScrewCompressorsPlotSetup):
+            text += allowable_pulsation_for_screw_compressor_info_text(
+                self.screw_compressor_allowable_pulsation_criterion,
+                self.plot_setup.penalization_factor,
+            )
 
         self.set_info_text(text)
 

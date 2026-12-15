@@ -225,9 +225,7 @@ def material_dampings_info_text():
     if len(volumes) != 1:
         return text
 
-    pd_data = app().project.model.properties._get_property(
-        "material_dampings", volume=volumes[0]
-    )
+    pd_data = app().project.model.properties._get_property("material_dampings", volume=volumes[0])
     if not isinstance(pd_data, dict):
         return text
 
@@ -237,9 +235,9 @@ def material_dampings_info_text():
     # tree.add_item("beta", pd_data.get("beta", 0.))
     # tree.add_item("eta", pd_data.get("eta", 0.))
 
-    tree.add_item("α", pd_data.get("alpha", 0.))
-    tree.add_item("β", pd_data.get("beta", 0.))
-    tree.add_item("η", pd_data.get("eta", 0.))
+    tree.add_item("α", pd_data.get("alpha", 0.0))
+    tree.add_item("β", pd_data.get("beta", 0.0))
+    tree.add_item("η", pd_data.get("eta", 0.0))
 
     return str(tree)
 
@@ -420,7 +418,7 @@ def acoustic_boundary_conditions_info_text():
             case "acoustic_pressure":
                 values = data["values"][0]
                 text += acoustic_format("Acoustic pressure", values, "P", "Pa")
-    
+
             case "surface_velocity":
                 values = data["values"][0]
                 text += acoustic_format("Surface velocity", values, "Vn", "m/s")
@@ -1011,26 +1009,25 @@ def analysis_info_text(plot_setup: PlotSetup):
         return ""
 
     analysis_setup = project.model.analysis_setup
-    analysis_id = analysis_setup.analysis_id
+    analysis_id = AnalysisID(analysis_setup.analysis_id)
 
     if analysis_id == AnalysisID.NO_ANALYSIS:
         return ""
 
     display_name = {
-        AnalysisID.ACOUSTIC_MODAL : "Acoustic Modal Analysis",
-        AnalysisID.STRUCTURAL_MODAL : "Structural Modal Analysis",
-        AnalysisID.ACOUSTIC_HARMONIC : "Acoustic Harmonic Analysis",
-        AnalysisID.STRUCTURAL_HARMONIC : "Structural Harmonic Analysis",
-        AnalysisID.COUPLED_HARMONIC : "Coupled Harmonic Analysis",
-        AnalysisID.STRUCTURAL_STATIC : "Structural Static Analysis",
+        AnalysisID.ACOUSTIC_MODAL: "Acoustic Modal Analysis",
+        AnalysisID.STRUCTURAL_MODAL: "Structural Modal Analysis",
+        AnalysisID.ACOUSTIC_HARMONIC: "Acoustic Harmonic Analysis",
+        AnalysisID.STRUCTURAL_HARMONIC: "Structural Harmonic Analysis",
+        AnalysisID.COUPLED_HARMONIC: "Coupled Harmonic Analysis",
+        AnalysisID.STRUCTURAL_STATIC: "Structural Static Analysis",
     }
 
-    frequency_index = plot_setup.index
+    frequency_index = plot_setup.index if not analysis_id.is_static() else 0
 
     tree = TreeInfo(display_name.get(analysis_id))
 
     if AnalysisID(analysis_id).is_modal():
-
         solution = project.model.solution
         if solution is None:
             return ""
@@ -1048,7 +1045,7 @@ def analysis_info_text(plot_setup: PlotSetup):
         if frequencies is None:
             return ""
 
-        if frequency_index >= len(frequencies):
+        if (frequency_index >= len(frequencies)) and not analysis_id.is_static():
             print(f"frequency index: {frequency_index}")
             print(f"frequencies: {frequencies}")
             return ""
@@ -1068,7 +1065,6 @@ def analysis_info_text(plot_setup: PlotSetup):
             tree.add_item("Natural Frequency", f"{frequency: .4f}", "Hz")
 
     elif AnalysisID(analysis_id).is_harmonic():
-
         frequencies = project.model.solution.frequencies
         if frequencies is None:
             return ""
