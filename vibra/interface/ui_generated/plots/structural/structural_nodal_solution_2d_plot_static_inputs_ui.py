@@ -31,7 +31,7 @@ class Ui_Form(object):
         self.gridLayout_4 = QGridLayout(Form)
         self.gridLayout_4.setSpacing(4)
         self.gridLayout_4.setObjectName(u"gridLayout_4")
-        self.gridLayout_4.setContentsMargins(4, 4, 4, 4)
+        self.gridLayout_4.setContentsMargins(0, 4, 0, 4)
         self.frame = QFrame(Form)
         self.frame.setObjectName(u"frame")
         self.frame.setMinimumSize(QSize(0, 40))
