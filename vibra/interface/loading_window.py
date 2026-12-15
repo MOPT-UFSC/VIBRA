@@ -106,7 +106,6 @@ class LoadingWindow(LoadingWindow_UI, Generic[P, T]):
         # every time a logging containing [n/N] appears
         progress_handler = ProgressBarLogUpdater(logging.DEBUG, loading_window=self)
         logging.getLogger().addHandler(progress_handler)
-        QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
 
         self.show()
         paint_loop = QEventLoop()
