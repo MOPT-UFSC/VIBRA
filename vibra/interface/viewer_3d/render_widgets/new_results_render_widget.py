@@ -35,7 +35,6 @@ from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import (
     VibraRenderWidget,
 )
 from vibra.utils.interface_utils import SectionPlane
-from vibra.utils.time_utils import function_timer
 
 logger = logging.getLogger(__name__)
 
@@ -774,8 +773,9 @@ class NewResultsRenderWidget(VibraRenderWidget):
             text += analysis_info_text(self.plot_setup)
 
         elif isinstance(self.plot_setup, AllowablePulsationForScrewCompressorsPlotSetup):
+            screw_compressor_allowable_pulsation_criterion = self.postprocessed_data.max_color
             text += allowable_pulsation_for_screw_compressor_info_text(
-                self.screw_compressor_allowable_pulsation_criterion,
+                screw_compressor_allowable_pulsation_criterion,
                 self.plot_setup.penalization_factor,
             )
 
