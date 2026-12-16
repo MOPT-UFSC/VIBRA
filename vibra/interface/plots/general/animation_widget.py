@@ -26,7 +26,6 @@ from vibra.utils.interface_utils import block_signals
 
 
 class AnimationWidget(AnimationWidget_UI):
-
     def __init__(self, frame_factor_visible: bool = True):
 
         super().__init__()
@@ -71,6 +70,7 @@ class AnimationWidget(AnimationWidget_UI):
         self.sampling_time = 1
         self.current_render_widget = None
 
+        self._transient_plot = False
         self._current_frame = 0
         self.animation_timer = QTimer(self)
         self.animation_timer.setInterval(50)
@@ -145,8 +145,8 @@ class AnimationWidget(AnimationWidget_UI):
 
         # QSlider connections
         self.phase_slider.sliderPressed.connect(self.pause_animation)
-        self.phase_slider.sliderMoved.connect(self.phase_slider_moved_callback)
-        self.phase_slider.sliderReleased.connect(self.phase_slider_released_callback)
+        self.phase_slider.sliderMoved.connect(self.slider_moved_callback)
+        self.phase_slider.sliderReleased.connect(self.slider_released_callback)
 
         # QSpinBox connection
         self.spinBox_frames.valueChanged.connect(self.frames_value_changed)
@@ -204,8 +204,17 @@ class AnimationWidget(AnimationWidget_UI):
         self.stop_animation()
         self.clear_cache()
 
-    def phase_slider_moved_callback(self):
-        self.update_degree_label()
+    def slider_moved_callback(self):
+        if self._transient_plot:
+            self.update_time_frame_label()
+        else:
+            self.update_degree_label()
+
+    def slider_released_callback(self):
+        if self._transient_plot:
+            self.time_frame_slider_callback()
+        else:
+            self.phase_slider_released_callback()
 
     def phase_slider_released_callback(self):
         self.update_degree_label()
@@ -216,9 +225,8 @@ class AnimationWidget(AnimationWidget_UI):
         self.update_color_and_deformation(clear_cache=False)
 
     def configure_animation_widget_for_transient_plot(self, sampling_time: float, frames_number: int):
-        self.phase_slider.valueChanged.disconnect(self.phase_slider_released_callback)
+        self._transient_plot = True
         self.update_animation_parameters(sampling_time, frames_number)
-        self.phase_slider.valueChanged.connect(self.time_frame_slider_callback)
 
     def postprocessed_data_changed_callback(self):
         data = app().main_window.results_render_widget.postprocessed_data
