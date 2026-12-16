@@ -39,7 +39,7 @@ from vibra.utils.interface_utils import SectionPlane
 logger = logging.getLogger(__name__)
 
 
-@dataclass(kw_only=True, frozen=True)
+@dataclass(kw_only=True)
 class PostprocessedData:
     deformed_coordinates: np.ndarray | None = None
     color_scalars: np.ndarray | None = None
@@ -237,25 +237,37 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.frames_data.clear()
 
     def cache_frames(self, total_frames: int) -> bool:
+        if all(i in self.frames_data for i in range(total_frames)):
+            return True
+
+        new_frames = {}
+        min_color = float("+inf")
+        max_color = float("-inf")
         for frame in range(total_frames):
             if self._interrupt_cache:
                 self.clear_cache()
                 self._interrupt_cache = False
-
                 return False
 
-            if frame in self.frames_data:
+            if frame in new_frames:
                 continue
 
             logger.info(f"Caching frame [{frame + 1}/{total_frames}]")
-
             data = self._get_postprocessed_data(frame, total_frames)
-            self.frames_data[frame] = data
+            new_frames[frame] = data
+
+            min_color = min(min_color, data.min_color)
+            max_color = max(max_color, data.max_color)
 
             if data.symetric:
                 mirrored_frame = total_frames - frame - 1
-                self.frames_data[mirrored_frame] = data
+                new_frames[mirrored_frame] = data
 
+        for frame in new_frames.values():
+            frame.min_color = min_color
+            frame.max_color = max_color
+
+        self.frames_data = new_frames
         return True
 
     def stop_animation_caching(self):
