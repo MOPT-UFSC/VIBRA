@@ -35,7 +35,6 @@ from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import (
     VibraRenderWidget,
 )
 from vibra.utils.interface_utils import SectionPlane
-from vibra.utils.time_utils import function_timer
 
 logger = logging.getLogger(__name__)
 
