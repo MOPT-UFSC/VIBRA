@@ -2832,6 +2832,11 @@ class Mesh:
         cross /= norm_cross
 
         if self.solids_connectivity.size:
+
+            # process face-to-solid elements mapping
+            if not self.face_to_solid_element:
+                self.map_face_elements_to_solid_elements()
+
             solid_element_ids = np.array([self.face_to_solid_element[i] for i in face_connectivity[:, 0]])
             if solid_element_ids.shape[1] == 1:
                 solid_element_ids = solid_element_ids.flatten()
