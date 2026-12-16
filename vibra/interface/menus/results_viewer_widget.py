@@ -1,7 +1,7 @@
 from functools import partial
 
 from PySide6.QtGui import Qt
-from PySide6.QtWidgets import QFrame, QGridLayout, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QScrollArea, QVBoxLayout, QWidget
 
 from vibra import app
 from vibra.interface.menus.results_viewer_items import ResultsViewerItems
@@ -75,7 +75,7 @@ class ResultsViewerWidget(QWidget):
         self.main_frame = QFrame()
         self.results_viewer_items = ResultsViewerItems()
 
-        layout_principal = QGridLayout(self)
+        layout_principal = QVBoxLayout(self)
         layout_principal.setContentsMargins(0, 0, 0, 0)
 
         self.scroll_area = QScrollArea()
@@ -277,3 +277,4 @@ class ResultsViewerWidget(QWidget):
         self.bottom_widget = new_widget
 
         self.layout_scroll.addWidget(self.bottom_widget, alignment=Qt.AlignHCenter)
+        self.resize(380, self.height())

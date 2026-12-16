@@ -25,49 +25,19 @@ class Ui_Form(object):
     def setupUi(self, Form):
         if not Form.objectName():
             Form.setObjectName(u"Form")
-        Form.resize(428, 220)
+        Form.resize(428, 288)
         sizePolicy = QSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Preferred)
         sizePolicy.setHorizontalStretch(0)
         sizePolicy.setVerticalStretch(0)
         sizePolicy.setHeightForWidth(Form.sizePolicy().hasHeightForWidth())
         Form.setSizePolicy(sizePolicy)
         Form.setMinimumSize(QSize(0, 220))
-        Form.setMaximumSize(QSize(16777215, 220))
+        Form.setMaximumSize(QSize(16777215, 16777215))
         self.gridLayout_4 = QGridLayout(Form)
         self.gridLayout_4.setObjectName(u"gridLayout_4")
         self.gridLayout_4.setHorizontalSpacing(0)
         self.gridLayout_4.setVerticalSpacing(4)
         self.gridLayout_4.setContentsMargins(0, 2, 0, 2)
-        self.frame = QFrame(Form)
-        self.frame.setObjectName(u"frame")
-        self.frame.setMinimumSize(QSize(0, 40))
-        self.frame.setMaximumSize(QSize(16777215, 40))
-        self.frame.setFrameShape(QFrame.Shape.Box)
-        self.frame.setFrameShadow(QFrame.Shadow.Raised)
-        self.frame.setLineWidth(1)
-        self.gridLayout_2 = QGridLayout(self.frame)
-        self.gridLayout_2.setSpacing(0)
-        self.gridLayout_2.setObjectName(u"gridLayout_2")
-        self.gridLayout_2.setContentsMargins(0, 0, 0, 0)
-        self.label = QLabel(self.frame)
-        self.label.setObjectName(u"label")
-        self.label.setMinimumSize(QSize(0, 30))
-        self.label.setMaximumSize(QSize(452, 30))
-        font = QFont()
-        font.setFamilies([u"Segoe UI"])
-        font.setPointSize(10)
-        font.setBold(False)
-        font.setItalic(False)
-        self.label.setFont(font)
-        self.label.setTextFormat(Qt.TextFormat.AutoText)
-        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.label.setMargin(-5)
-
-        self.gridLayout_2.addWidget(self.label, 0, 0, 1, 1)
-
-
-        self.gridLayout_4.addWidget(self.frame, 0, 0, 1, 1)
-
         self.frame_2 = QFrame(Form)
         self.frame_2.setObjectName(u"frame_2")
         self.frame_2.setMinimumSize(QSize(0, 0))
@@ -92,12 +62,12 @@ class Ui_Form(object):
         self.pushButton_plot_data.setObjectName(u"pushButton_plot_data")
         self.pushButton_plot_data.setMinimumSize(QSize(120, 32))
         self.pushButton_plot_data.setMaximumSize(QSize(120, 32))
-        font1 = QFont()
-        font1.setFamilies([u"MS Shell Dlg 2"])
-        font1.setPointSize(10)
-        font1.setBold(False)
-        font1.setItalic(False)
-        self.pushButton_plot_data.setFont(font1)
+        font = QFont()
+        font.setFamilies([u"MS Shell Dlg 2"])
+        font.setPointSize(10)
+        font.setBold(False)
+        font.setItalic(False)
+        self.pushButton_plot_data.setFont(font)
         self.pushButton_plot_data.setStyleSheet(u"")
         self.pushButton_plot_data.setFlat(False)
 
@@ -125,7 +95,7 @@ class Ui_Form(object):
         self.label_15.setObjectName(u"label_15")
         self.label_15.setMinimumSize(QSize(110, 30))
         self.label_15.setMaximumSize(QSize(110, 30))
-        self.label_15.setFont(font1)
+        self.label_15.setFont(font)
         self.label_15.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
 
         self.gridLayout.addWidget(self.label_15, 1, 1, 1, 1)
@@ -138,12 +108,12 @@ class Ui_Form(object):
         self.pushButton_flip_selection.setObjectName(u"pushButton_flip_selection")
         self.pushButton_flip_selection.setMinimumSize(QSize(40, 30))
         self.pushButton_flip_selection.setMaximumSize(QSize(40, 30))
-        font2 = QFont()
-        font2.setFamilies([u"MS Shell Dlg 2"])
-        font2.setPointSize(11)
-        font2.setBold(True)
-        font2.setItalic(False)
-        self.pushButton_flip_selection.setFont(font2)
+        font1 = QFont()
+        font1.setFamilies([u"MS Shell Dlg 2"])
+        font1.setPointSize(11)
+        font1.setBold(True)
+        font1.setItalic(False)
+        self.pushButton_flip_selection.setFont(font1)
         self.pushButton_flip_selection.setStyleSheet(u"")
         icon = Icon(u":/icons/invert_icon.png")
         self.pushButton_flip_selection.setIcon(icon)
@@ -156,11 +126,11 @@ class Ui_Form(object):
         self.lineEdit_input_selected_id.setObjectName(u"lineEdit_input_selected_id")
         self.lineEdit_input_selected_id.setMinimumSize(QSize(140, 30))
         self.lineEdit_input_selected_id.setMaximumSize(QSize(140, 30))
-        font3 = QFont()
-        font3.setPointSize(10)
-        font3.setBold(False)
-        font3.setItalic(False)
-        self.lineEdit_input_selected_id.setFont(font3)
+        font2 = QFont()
+        font2.setPointSize(10)
+        font2.setBold(False)
+        font2.setItalic(False)
+        self.lineEdit_input_selected_id.setFont(font2)
         self.lineEdit_input_selected_id.setStyleSheet(u"")
         self.lineEdit_input_selected_id.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -170,9 +140,9 @@ class Ui_Form(object):
         self.lineEdit_output_selected_id.setObjectName(u"lineEdit_output_selected_id")
         self.lineEdit_output_selected_id.setMinimumSize(QSize(140, 30))
         self.lineEdit_output_selected_id.setMaximumSize(QSize(140, 30))
-        font4 = QFont()
-        font4.setPointSize(10)
-        self.lineEdit_output_selected_id.setFont(font4)
+        font3 = QFont()
+        font3.setPointSize(10)
+        self.lineEdit_output_selected_id.setFont(font3)
         self.lineEdit_output_selected_id.setStyleSheet(u"")
         self.lineEdit_output_selected_id.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -182,7 +152,7 @@ class Ui_Form(object):
         self.pushButton_export_data.setObjectName(u"pushButton_export_data")
         self.pushButton_export_data.setMinimumSize(QSize(40, 30))
         self.pushButton_export_data.setMaximumSize(QSize(40, 30))
-        self.pushButton_export_data.setFont(font2)
+        self.pushButton_export_data.setFont(font1)
         self.pushButton_export_data.setStyleSheet(u"")
         icon1 = Icon(u":/icons/save_as.png")
         self.pushButton_export_data.setIcon(icon1)
@@ -195,7 +165,7 @@ class Ui_Form(object):
         self.label_10.setObjectName(u"label_10")
         self.label_10.setMinimumSize(QSize(110, 30))
         self.label_10.setMaximumSize(QSize(110, 30))
-        self.label_10.setFont(font1)
+        self.label_10.setFont(font)
         self.label_10.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
 
         self.gridLayout.addWidget(self.label_10, 0, 1, 1, 1)
@@ -206,6 +176,40 @@ class Ui_Form(object):
 
         self.gridLayout_4.addWidget(self.frame_2, 1, 0, 1, 1)
 
+        self.frame = QFrame(Form)
+        self.frame.setObjectName(u"frame")
+        self.frame.setMinimumSize(QSize(0, 40))
+        self.frame.setMaximumSize(QSize(16777215, 40))
+        self.frame.setFrameShape(QFrame.Shape.Box)
+        self.frame.setFrameShadow(QFrame.Shadow.Raised)
+        self.frame.setLineWidth(1)
+        self.gridLayout_2 = QGridLayout(self.frame)
+        self.gridLayout_2.setSpacing(0)
+        self.gridLayout_2.setObjectName(u"gridLayout_2")
+        self.gridLayout_2.setContentsMargins(0, 0, 0, 0)
+        self.label = QLabel(self.frame)
+        self.label.setObjectName(u"label")
+        self.label.setMinimumSize(QSize(0, 30))
+        self.label.setMaximumSize(QSize(452, 30))
+        font4 = QFont()
+        font4.setFamilies([u"Segoe UI"])
+        font4.setPointSize(10)
+        font4.setBold(False)
+        font4.setItalic(False)
+        self.label.setFont(font4)
+        self.label.setTextFormat(Qt.TextFormat.AutoText)
+        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.label.setMargin(-5)
+
+        self.gridLayout_2.addWidget(self.label, 0, 0, 1, 1)
+
+
+        self.gridLayout_4.addWidget(self.frame, 0, 0, 1, 1)
+
+        self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.gridLayout_4.addItem(self.verticalSpacer, 2, 0, 1, 1)
+
 
         self.retranslateUi(Form)
 
@@ -214,7 +218,6 @@ class Ui_Form(object):
 
     def retranslateUi(self, Form):
         Form.setWindowTitle(QCoreApplication.translate("Form", u"Form", None))
-        self.label.setText(QCoreApplication.translate("Form", u"Plot the decomposed acoustic waves", None))
         self.pushButton_plot_data.setText(QCoreApplication.translate("Form", u"Plot data", None))
         self.label_15.setText(QCoreApplication.translate("Form", u"Input ID: ", None))
 #if QT_CONFIG(tooltip)
@@ -228,6 +231,7 @@ class Ui_Form(object):
 #endif // QT_CONFIG(tooltip)
         self.pushButton_export_data.setText("")
         self.label_10.setText(QCoreApplication.translate("Form", u"Output ID: ", None))
+        self.label.setText(QCoreApplication.translate("Form", u"Plot the decomposed acoustic waves", None))
     # retranslateUi
 
 
@@ -237,9 +241,6 @@ class AcousticWavesDecompositionInputs_UI(QWidget, Ui_Form):
     Component Hierarchy:
     - Form: QWidget
         - (Layout): QGridLayout
-                - frame: QFrame
-                    - (Layout): QGridLayout
-                            - label: QLabel
                 - frame_2: QFrame
                     - (Layout): QGridLayout
                             - frame_3: QFrame
@@ -253,6 +254,9 @@ class AcousticWavesDecompositionInputs_UI(QWidget, Ui_Form):
                                         - lineEdit_output_selected_id: QLineEdit
                                         - pushButton_export_data: QPushButton
                                         - label_10: QLabel
+                - frame: QFrame
+                    - (Layout): QGridLayout
+                            - label: QLabel
     """
 
     def __init__(self, *args, **kwargs):

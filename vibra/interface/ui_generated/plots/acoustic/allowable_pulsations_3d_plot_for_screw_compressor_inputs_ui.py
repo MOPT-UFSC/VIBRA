@@ -23,8 +23,8 @@ class Ui_Form(object):
     def setupUi(self, Form):
         if not Form.objectName():
             Form.setObjectName(u"Form")
-        Form.resize(383, 789)
-        Form.setMinimumSize(QSize(0, 200))
+        Form.resize(383, 562)
+        Form.setMinimumSize(QSize(0, 0))
         self.gridLayout_4 = QGridLayout(Form)
         self.gridLayout_4.setObjectName(u"gridLayout_4")
         self.gridLayout_4.setHorizontalSpacing(0)
