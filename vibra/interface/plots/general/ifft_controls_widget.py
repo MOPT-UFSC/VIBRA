@@ -76,6 +76,9 @@ class IfftControlsWidget(IfftControlsWidget_UI):
             self.lineEdit_maximum_frequency.setText(str(f_max))
 
         self.lineEdit_frequency_resolution.setText(str(df))
+        self.lineEdit_frequency_resolution.setCursorPosition(0)
+        self.lineEdit_maximum_frequency.setCursorPosition(0)
+
         self.ifft_controls_changed.emit()
 
     def maximum_frequency_changed_callback(self):
