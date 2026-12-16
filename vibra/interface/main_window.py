@@ -1,5 +1,6 @@
 import logging
 import sys
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 from shutil import rmtree
@@ -356,6 +357,9 @@ class MainWindow(MainWindow_UI):
 
         bounding_box = mesh.get_bounding_box()
         section_plane = self.section_plane.get_section_plane(bounding_box)
+
+        if mesh.is_small() and section_plane.mode == SectionPlane.SectionMode.PREVIEWING:
+            section_plane = replace(section_plane, mode=SectionPlane.SectionMode.CUTTING)
 
         self.geometry_render_widget.set_section_plane(section_plane)
         self.mesh_render_widget.set_section_plane(section_plane)

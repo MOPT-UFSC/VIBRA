@@ -145,7 +145,7 @@ class AnimationWidget(AnimationWidget_UI):
 
         # QSlider connections
         self.phase_slider.sliderPressed.connect(self.pause_animation)
-        self.phase_slider.sliderMoved.connect(self.slider_moved_callback)
+        self.phase_slider.valueChanged.connect(self.slider_moved_callback)
         self.phase_slider.sliderReleased.connect(self.slider_released_callback)
 
         # QSpinBox connection
@@ -210,6 +210,10 @@ class AnimationWidget(AnimationWidget_UI):
         else:
             self.update_degree_label()
 
+        moving_with_arrow = not self.phase_slider.isSliderDown()
+        if app().project.mesh.is_small() or moving_with_arrow:
+            self.update_color_and_deformation(loading=False)
+
     def slider_released_callback(self):
         if self._transient_plot:
             self.time_frame_slider_callback()
@@ -259,7 +263,7 @@ class AnimationWidget(AnimationWidget_UI):
         if hasattr(self.current_render_widget, "update_deformations"):
             self.current_render_widget.update_deformations()
 
-    def update_color_and_deformation(self, clear_cache: bool = True):
+    def update_color_and_deformation(self, clear_cache: bool = True, loading: bool = True):
         plot_setup = app().main_window.results_render_widget.plot_setup
 
         match plot_setup:
@@ -278,9 +282,15 @@ class AnimationWidget(AnimationWidget_UI):
             case _:
                 return
 
-        rrw = app().main_window.results_render_widget
-        LoadingWindow(rrw.set_plot_setup, delayed=False).run(plot_setup)
-        LoadingWindow(rrw.update_plot, delayed=False).run()
+        def func():
+            rrw = app().main_window.results_render_widget
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
+
+        if loading:
+            LoadingWindow(func).run()
+        else:
+            func()
 
     def reset_sliders(self, plot_setup: None | PlotSetup = None):
         # block the slider signal to avoid multiple render updates

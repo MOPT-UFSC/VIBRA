@@ -3048,3 +3048,9 @@ class Mesh:
 
     def reset_error_data(self):
         self.error_data.clear()
+
+    def is_large(self) -> bool:
+        return len(self.nodal_coordinates) > 1_000_000
+
+    def is_small(self) -> bool:
+        return not self.is_large()
