@@ -14,6 +14,8 @@ class IfftControlsWidget(IfftControlsWidget_UI):
     def __init__(self):
         super().__init__()
 
+        self.checkBox_control_frequency_resolution.setChecked(False)
+
         self._configure_validators()
         self._create_connections()
 
@@ -70,7 +72,6 @@ class IfftControlsWidget(IfftControlsWidget_UI):
 
         else:
             df = f_step
-
             self.spinBox_intervals_number.setValue(1)
             self.lineEdit_maximum_frequency.setText(str(f_max))
 
@@ -150,7 +151,11 @@ class IfftControlsWidget(IfftControlsWidget_UI):
             freqs_ifft = np.arange(1, N + 1, dtype=float) * df
 
             # process mask for solution steps
-            mask = (np.round(freqs_ifft % f_step, 8) == 0) & (freqs_ifft < f_max + f_step / 100)
+            mask = np.zeros(freqs_ifft.size, dtype=bool)
+            for i, remainder in enumerate(np.round(freqs_ifft % f_step, 8)):
+                mask[i] = remainder == 0 or np.abs(remainder - f_step) < 5e-8
+
+            mask *= (freqs_ifft < f_max + f_step / 100)
 
             # initialize the temporary solution array
             if multiple_iffts:

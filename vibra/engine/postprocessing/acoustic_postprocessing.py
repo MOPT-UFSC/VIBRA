@@ -217,7 +217,11 @@ class AcousticPostprocessing:
             freqs_ifft = np.arange(1, spectral_lines + 1, dtype=float) * df
 
             # process mask for solution steps
-            mask = (np.round(freqs_ifft % f_step, 8) == 0) & (freqs_ifft < f_max + f_step / 100)
+            mask = np.zeros(freqs_ifft.size, dtype=bool)
+            for i, remainder in enumerate(np.round(freqs_ifft % f_step, 8)):
+                mask[i] = remainder == 0 or np.abs(remainder - f_step) < 5e-8
+
+            mask *= (freqs_ifft < f_max + f_step / 100)
 
             # initialize the temporary solution array
             nodal_solution_ifft = np.zeros((len(nodal_solution), freqs_ifft.size), dtype=np.complex128)
