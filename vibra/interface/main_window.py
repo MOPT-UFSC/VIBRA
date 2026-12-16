@@ -362,7 +362,7 @@ class MainWindow(MainWindow_UI):
         self.results_render_widget.set_section_plane(section_plane)
 
         if section_plane.mode != SectionPlane.SectionMode.PREVIEWING:
-            LoadingWindow(self.update_plots).run()
+            self.update_plots()
 
     def action_theme_callback(self):
         self.theme_sun_icon = Icon(":/icons/sun_icon.png")
