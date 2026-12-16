@@ -48,6 +48,7 @@ class PostprocessedData:
     min_color: float = 0
     max_color: float = 0
     symetric: bool = False
+    time_vector: np.ndarray | None = None
 
 
 class NewResultsRenderWidget(VibraRenderWidget):
@@ -365,7 +366,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         if data is None:
             return None
 
-        _, color_scalars, min_value, max_value = data
+        time_vector, color_scalars, min_value, max_value = data
         acoustic_nodes = self.model.domains_processor.nodes_of_domain.get("acoustic")
 
         _color_scalars = np.zeros(len(self.model.mesh.nodal_coordinates), dtype=np.float32)
@@ -376,6 +377,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             domain_nodes=acoustic_nodes,
             min_color=min_value,
             max_color=max_value,
+            time_vector=time_vector,
         )
 
     def _postprocess_allowable_pulsation_for_screw_compressor(self):
@@ -478,7 +480,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         if data is None:
             return None
 
-        _, displacements, color_scalars, min_value, max_value = data
+        time_vector, displacements, color_scalars, min_value, max_value = data
         structural_nodes = self.model.domains_processor.nodes_of_domain.get("structural")
 
         deformed_coords = self.model.mesh.nodal_coordinates[:, 1:].copy()
@@ -497,6 +499,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             mult_factor=mult_factor,
             min_color=min_value,
             max_color=max_value,
+            time_vector=time_vector,
         )
 
     def _postprocess_stress_field_frequency_domain(self, phase: float | None = None):
@@ -632,6 +635,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             mult_factor=mult_factor,
             min_color=min_value,
             max_color=max_value,
+            time_vector=time_vector,
         )
 
     def _postprocess_displacement_field_static_domain(self, phase: float | None = None):

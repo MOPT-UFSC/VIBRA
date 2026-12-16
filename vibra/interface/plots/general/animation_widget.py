@@ -232,6 +232,11 @@ class AnimationWidget(AnimationWidget_UI):
         data = app().main_window.results_render_widget.postprocessed_data
         self.update_multiplication_factor(None if data is None else data.mult_factor)
 
+        if isinstance(data.time_vector, np.ndarray):
+            time_vector = data.time_vector
+            sampling_time = time_vector[-1] - time_vector[0]
+            self.update_animation_parameters(sampling_time, time_vector.size)
+
     def update_multiplication_factor(self, value: float | None):
         if value is None:
             self.lineEdit_multiplication_factor.clear()
