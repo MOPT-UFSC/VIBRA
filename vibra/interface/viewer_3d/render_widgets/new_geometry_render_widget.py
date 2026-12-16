@@ -128,6 +128,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
     def update_normal_symbols(self):
         # this is not a great solution, but I don't know to make it better for now
         self.normal_symbols.build()
+        self.render()
 
     def _update_points_appearance(self):
         self.geometry_actor.set_points_visibility(visible=self.visualization_filter.points)
