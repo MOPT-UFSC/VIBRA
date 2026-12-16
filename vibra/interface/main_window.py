@@ -634,7 +634,7 @@ class MainWindow(MainWindow_UI):
 
         self.render_widgets_stack.setCurrentWidget(self.geometry_render_widget)
         self.stacked_setup.setCurrentWidget(self.results_viewer_widget)
-        # self.stacked_setup.resize(600, self.stacked_setup.height())
+
         self.results_viewer_widget.results_viewer_items.update_items()
         self.analysis_toolbar.update_analysis_combo_boxes()
 
