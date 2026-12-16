@@ -1,6 +1,7 @@
 from functools import partial
 
-from PySide6.QtWidgets import QFrame, QGridLayout, QWidget
+from PySide6.QtGui import Qt
+from PySide6.QtWidgets import QFrame, QScrollArea, QVBoxLayout, QWidget
 
 from vibra import app
 from vibra.interface.menus.results_viewer_items import ResultsViewerItems
@@ -33,15 +34,14 @@ from vibra.interface.plots.structural.structural_stress_2d_plot_time_inputs impo
 from vibra.interface.plots.structural.structural_stress_3d_plot_frequency_inputs import StructuralStress3dPlotFrequencyInputs
 from vibra.interface.plots.structural.structural_stress_3d_plot_static_inputs import StructuralStress3dPlotStaticInputs
 from vibra.interface.plots.structural.structural_stress_3d_plot_time_inputs import StructuralStress3dPlotTimeInputs
-from vibra.interface.ui_generated.menu.left_menu_widget_ui import LeftMenuWidget_UI
 
 
-class ResultsViewerWidget(LeftMenuWidget_UI):
+class ResultsViewerWidget(QWidget):
     def __init__(self):
         super().__init__()
 
         self.reset()
-        self._define_qt_variables()
+        self._configure_main_widget()
         self._create_connections()
 
     def reset(self):
@@ -70,16 +70,29 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
             AcousticNodalSolution3dPlotTimeInputs,
         ))
 
-    def _define_qt_variables(self):
+    def _configure_main_widget(self):
+
         self.main_frame = QFrame()
         self.results_viewer_items = ResultsViewerItems()
 
-        self.grid_layout = QGridLayout()
-        self.grid_layout.setContentsMargins(0, 0, 0, 0)
-        self.top_widget.setLayout(self.grid_layout)
+        layout_principal = QVBoxLayout(self)
+        layout_principal.setContentsMargins(0, 0, 0, 0)
 
-        self.grid_layout.addWidget(self.results_viewer_items)
-        self.top_widget.adjustSize()
+        self.scroll_area = QScrollArea()
+        self.scroll_area.setWidgetResizable(True)
+        self.scroll_area.setMinimumSize(160, 500)
+
+        self.container_scroll = QWidget()
+        self.layout_scroll = QVBoxLayout(self.container_scroll)
+        self.layout_scroll.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
+        self.layout_scroll.setSpacing(8)
+
+        self.bottom_widget = QWidget()
+        self.layout_scroll.addWidget(self.results_viewer_items)
+        self.layout_scroll.addWidget(self.bottom_widget)
+
+        self.scroll_area.setWidget(self.container_scroll)
+        layout_principal.addWidget(self.scroll_area)
 
     def _create_connections(self):
 
@@ -243,26 +256,25 @@ class ResultsViewerWidget(LeftMenuWidget_UI):
 
         self.add_widget(self.current_widget)
 
-    def add_widget(self, widget: QWidget):
+    def add_widget(self, new_widget: QWidget):
 
         # update the animation widget attribute
         self.animation_widget = None
         if self.current_widget_is_animatable():
             self.animation_widget = self.current_widget.animation_widget
 
-        if isinstance(self.bottom_widget, QWidget):
-            self.bottom_widget.hide()
+        if self.bottom_widget is not None:
+            self.layout_scroll.removeWidget(self.bottom_widget)
+            self.bottom_widget.deleteLater()
 
-        results_render_widget = app().main_window.results_render_widget
-        results_render_widget.user_min_color = None
-        results_render_widget.user_max_color = None
-
-        configure_results_display_widget = getattr(widget, "configure_results_display_widget", None)
+        configure_results_display_widget = getattr(new_widget, "configure_results_display_widget", None)
         if configure_results_display_widget is not None:
             configure_results_display_widget()
 
-        self.layout().replaceWidget(self.bottom_widget, widget)
-        self.bottom_widget = widget
+        if new_widget.layout() is not None:
+            new_widget.layout().setAlignment(Qt.AlignCenter)
 
-        self.adjustSize()
-        widget.show()
+        self.bottom_widget = new_widget
+
+        self.layout_scroll.addWidget(self.bottom_widget, alignment=Qt.AlignHCenter)
+        self.resize(380, self.height())

@@ -109,7 +109,7 @@ class StructuralStress2dPlotStaticInputs(StructuralStress2dPlotStaticInputs_UI):
         self.setWindowIcon(app().main_window.vibra_icon)
 
     def _config_widgets(self):
-        for i, width in enumerate([110, 100, 140]):
+        for i, width in enumerate([110, 100]):
             self.treeWidget_structural_results.setColumnWidth(i, width)
 
     def _initialize(self):

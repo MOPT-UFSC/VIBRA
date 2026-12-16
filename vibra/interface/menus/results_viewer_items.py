@@ -151,7 +151,7 @@ class ResultsViewerItems(CommonMenuItems):
         if hide:
             self.item_child_3d_plots_acoustic.setExpanded(True)
 
-        app().main_window.results_viewer_widget.top_widget.setFixedHeight(120 if hide else 240)
+        app().main_window.results_viewer_widget.results_viewer_items.setFixedHeight(120 if hide else 240)
 
     def hide_structural_harmonic_items(self, hide: bool):
         # self.item_child_2d_plots_structural.setHidden(hide)
@@ -163,7 +163,7 @@ class ResultsViewerItems(CommonMenuItems):
         if hide:
             self.item_child_3d_plots_structural.setExpanded(True)
 
-        app().main_window.results_viewer_widget.top_widget.setFixedHeight(120 if hide else 240)
+        app().main_window.results_viewer_widget.results_viewer_items.setFixedHeight(120 if hide else 240)
 
     def hide_structural_static_items(self, hide: bool):
         self.item_child_structural_nodal_solution_2d_plot_static.setHidden(hide)
@@ -175,7 +175,7 @@ class ResultsViewerItems(CommonMenuItems):
         # if hide:
         #     self.item_child_3d_plots_structural.setExpanded(True)
 
-        app().main_window.results_viewer_widget.top_widget.setFixedHeight(120 if hide else 240)
+        app().main_window.results_viewer_widget.results_viewer_items.setFixedHeight(120 if hide else 240)
 
     def update_items(self):
         """

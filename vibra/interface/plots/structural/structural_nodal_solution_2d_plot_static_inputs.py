@@ -55,7 +55,7 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
         self.setWindowIcon(app().main_window.vibra_icon)
 
     def _config_widgets(self):
-        for i, width in enumerate([120, 60, 160]):
+        for i, width in enumerate([120, 60]):
             self.treeWidget_structural_results.setColumnWidth(i, width)
 
     def _initialize(self):
