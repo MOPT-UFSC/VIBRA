@@ -146,7 +146,7 @@ class AnimationWidget(AnimationWidget_UI):
         # QSlider connections
         self.phase_slider.sliderPressed.connect(self.pause_animation)
         self.phase_slider.sliderMoved.connect(self.slider_moved_callback)
-        # self.phase_slider.sliderReleased.connect(self.slider_released_callback)
+        self.phase_slider.sliderReleased.connect(self.slider_released_callback)
 
         # QSpinBox connection
         self.spinBox_frames.valueChanged.connect(self.frames_value_changed)
@@ -205,11 +205,10 @@ class AnimationWidget(AnimationWidget_UI):
         self.clear_cache()
 
     def slider_moved_callback(self):
-        self.slider_released_callback()
-        # if self._transient_plot:
-        #     self.update_time_frame_label()
-        # else:
-        #     self.update_degree_label()
+        if self._transient_plot:
+            self.update_time_frame_label()
+        else:
+            self.update_degree_label()
 
     def slider_released_callback(self):
         if self._transient_plot:
@@ -280,11 +279,8 @@ class AnimationWidget(AnimationWidget_UI):
                 return
 
         rrw = app().main_window.results_render_widget
-        rrw.set_plot_setup(plot_setup)
-        rrw.update_plot()
-
-        # LoadingWindow(rrw.set_plot_setup, delayed=False).run(plot_setup)
-        # LoadingWindow(rrw.update_plot, delayed=False).run()
+        LoadingWindow(rrw.set_plot_setup, delayed=False).run(plot_setup)
+        LoadingWindow(rrw.update_plot, delayed=False).run()
 
     def reset_sliders(self, plot_setup: None | PlotSetup = None):
         # block the slider signal to avoid multiple render updates
