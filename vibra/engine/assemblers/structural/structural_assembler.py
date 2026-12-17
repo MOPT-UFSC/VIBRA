@@ -42,6 +42,9 @@ class StructuralAssembler:
 
         self.excitations_assembler = StructuralExcitationsAssembler(self)
 
+        self.is_model_large = len(self.model.domains_processor.structural_dofs_indices) >= 1e6
+
+
     def reset(self):
 
         self.frequency_dependent = False
@@ -77,15 +80,18 @@ class StructuralAssembler:
     def number_3d_elements(self):
         return self.model.domains_processor.number_3d_structural_elements
 
+
     @property
     def structural_dofs_indices(self):
         return self.model.domains_processor.structural_dofs_indices
+
 
     def define_structural_elements(self):
         self.model.set_structural_elements()
         self.element_1d = self.model.structural_element_1d
         self.element_2d = self.model.structural_element_2d
         self.element_3d = self.model.structural_element_3d
+
 
     def update_number_of_frequencies(self):
         analysis_setup = self.model.analysis_setup
@@ -171,6 +177,7 @@ class StructuralAssembler:
 
         return output_data
 
+
     def process_property_arrays(self, data: dict):
         """
         This method returns all the values of the structural degrees of freedom with prescribed structural displacement or rotation boundary conditions.
@@ -204,6 +211,7 @@ class StructuralAssembler:
 
         return property_data
 
+
     def reorder_property_data_based_on_gdof(self, input_property_data: dict):
 
         output_property_data = {}
@@ -212,6 +220,7 @@ class StructuralAssembler:
             output_property_data[gdof] = input_property_data[gdof]
 
         return output_property_data
+
 
     def process_prescribed_dof_data(self):
 
@@ -222,6 +231,7 @@ class StructuralAssembler:
         self.prescribed_dof_indices = list(self.prescribed_dof_values.keys())
         self.prescribed_values = np.array(list(self.prescribed_dof_values.values()), dtype=np.complex128)
 
+
     def process_unprescribed_indices(self):
         """
         Returns the unprescribed dof indices.
@@ -229,9 +239,11 @@ class StructuralAssembler:
         all_indices = np.arange(self.model.domains_processor.total_str_dofs, dtype=np.int32)
         self.unprescribed_dof_indices = np.delete(all_indices, self.prescribed_dof_indices)
 
+
     def process_dofs_indices(self):
         self.process_prescribed_dof_data()
         self.process_unprescribed_indices()
+
 
     def get_displacement_dof(self):
         """
@@ -253,6 +265,7 @@ class StructuralAssembler:
             displacement_dof = displacement_dof_from_2d_elements.ravel()
 
         return displacement_dof
+
 
     def process_frequency_based_arrays(self, values: list[complex | float | np.ndarray | None], denominator: float = 1.0):
         """
@@ -323,6 +336,7 @@ class StructuralAssembler:
 
             self.material_dampings_map[vol_id] = [dampings.get("alpha"), dampings.get("beta"), dampings.get("eta")]
 
+
     def get_distributed_data_for_1d_element_integration(self, property_label: str) -> DistributedPropertyData | None:
         """
         This method processes the foundation stiffness data for element integration.
@@ -372,6 +386,7 @@ class StructuralAssembler:
             }
 
             return DistributedPropertyData(**integration_data)
+
 
     def get_distributed_data_for_2d_element_integration(self, property_label: str) -> DistributedPropertyData | None:
         """
@@ -432,6 +447,7 @@ class StructuralAssembler:
 
             return DistributedPropertyData(**integration_data)
 
+
     def process_surface_data_for_shell_elements(self):
         """
         This method maps the surface data against each surface.
@@ -449,6 +465,7 @@ class StructuralAssembler:
 
             if isinstance(surface_data, dict) and isinstance(material, Material):
                 self.surface_data_for_shell_elements[surf_id] = {"material": material, "surface_data": surface_data}
+
 
     def compute_data_to_process_global_matrices_for_shell_elements(self, reorder: bool = True, print_log: bool = False):
         """
@@ -641,6 +658,7 @@ class StructuralAssembler:
 
         self.process_dofs_indices()
 
+
     def assemble_global_mass_matrix(self, index: int = 0):
         """
         This method assembles the global mass matrix.
@@ -652,6 +670,7 @@ class StructuralAssembler:
             M = M[idx, :][:, idx]
 
         return M
+
 
     def assemble_global_stiffness_matrix(self, index: int = 0):
         """
@@ -726,6 +745,7 @@ class StructuralAssembler:
 
         return C
 
+
     def process_data_to_assemble_distributed_global_matrices(self):
         """
         This method processes the sparse matrix data to assemble all distributed-related
@@ -751,6 +771,7 @@ class StructuralAssembler:
 
             element = self.element_1d if "1d" in key else self.element_2d
             self.sparse_matrix_data[key] = self.get_global_matrix_data_to_assemble_sparse_matrix(integration_data, element)
+
 
     def get_global_matrix_data_to_assemble_sparse_matrix(
         self,
@@ -818,6 +839,7 @@ class StructuralAssembler:
 
         return sp_data
 
+
     def assemble_distributed_mass_global_matrix(self, index: int = 0):
         """
         This method assembles the distributed mass global matrix by
@@ -852,6 +874,7 @@ class StructuralAssembler:
 
         return M_dist
 
+
     def assemble_distributed_stiffness_global_matrix(self, index: int = 0):
         """
         This method assembles the distributed stiffness global matrix by
@@ -885,6 +908,7 @@ class StructuralAssembler:
             K_dist = K_dist[idx, :][:, idx]
 
         return K_dist
+
 
     def assemble_distributed_damping_global_matrix(self, index: int = 0):
         """
@@ -951,6 +975,7 @@ class StructuralAssembler:
         self.process_global_matrices_data(reorder=reorder, print_log=print_log)
         self.excitations_assembler.assemble_model_excitations()
 
+
     def compute_load_vector(self, index: int) -> np.ndarray:
         """
         Use this method to compute the structural load vector {f}.
@@ -967,7 +992,7 @@ class StructuralAssembler:
 
         """
 
-        logging.info("Computing the load vector... [95/100]")
+        self.add_logging_info("Computing the load vector... [95/100]")
         load_vector = self.excitations_assembler.structural_load[:, index] - self.f_eq
 
         if self.prescribed_dof_indices:
@@ -1044,7 +1069,7 @@ class StructuralAssembler:
         if any(item is None for item in [self.rows, self.cols, self.data_M, self.data_K]):
             self.load_global_matrices_data()
 
-        logging.info("Processing global matrices for distributed properties... [25/100]")
+        self.add_logging_info("Processing global matrices for distributed properties... [25/100]")
         C_dist = self.assemble_distributed_damping_global_matrix(index=index)
         M_dist = self.assemble_distributed_mass_global_matrix(index=index)
         K_dist = self.assemble_distributed_stiffness_global_matrix(index=index)
@@ -1059,21 +1084,21 @@ class StructuralAssembler:
             beta += self.material_dampings[:, 1].reshape(-1, 1, 1)
             eta += self.material_dampings[:, 2].reshape(-1, 1, 1)
 
-        logging.info("Processing dynamic stiffness matrix... [50/100]")
+        self.add_logging_info("Processing dynamic stiffness matrix... [50/100]")
         factor_M = -(omega**2) + alpha * (1j * omega)
         data_Kd: np.ndarray = factor_M * self.data_M
 
         if self.model.reduced_memory_mode:
             self.data_M = None
 
-        logging.info("Processing dynamic stiffness matrix... [65/100]")
+        self.add_logging_info("Processing dynamic stiffness matrix... [65/100]")
         factor_K = 1 + (beta + eta / omega) * (1j * omega)
         data_Kd += factor_K * self.data_K
 
         if self.model.reduced_memory_mode:
             self.data_K = None
 
-        logging.info("Processing dynamic stiffness matrix... [75/100]")
+        self.add_logging_info("Processing dynamic stiffness matrix... [75/100]")
         Kd = coo_matrix((data_Kd.ravel(), (self.rows, self.cols)), shape=self.model.gm_shape).tocsr()
 
         if self.model.reduced_memory_mode:
@@ -1084,7 +1109,7 @@ class StructuralAssembler:
             idx = self.structural_dofs_indices
             Kd = Kd[idx, :][:, idx]
 
-        logging.info("Processing dynamic stiffness matrix... [90/100]")
+        self.add_logging_info("Processing dynamic stiffness matrix... [90/100]")
         Kd += -(omega**2) * M_dist + (1j * omega) * C_dist + K_dist
 
         if self.prescribed_values.any():
@@ -1227,23 +1252,24 @@ class StructuralAssembler:
 
     def write_global_matrices_arrays(self):
 
-        print()
-        print("Allocated RAM for structural global matrices")
-        print(f"data K -> {self.get_size_in_GB(self.data_K) : .4f} GB")
-        print(f"data M -> {self.get_size_in_GB(self.data_M) : .4f} GB")
-        print(f"rows I -> {self.get_size_in_GB(self.rows) : .4f} GB")
-        print(f"cols J -> {self.get_size_in_GB(self.cols) : .4f} GB")
+        if self.is_model_large:
+            print()
+            print("Allocated RAM for structural global matrices")
+            print(f"data K -> {self.get_size_in_GB(self.data_K) : .4f} GB")
+            print(f"data M -> {self.get_size_in_GB(self.data_M) : .4f} GB")
+            print(f"rows I -> {self.get_size_in_GB(self.rows) : .4f} GB")
+            print(f"cols J -> {self.get_size_in_GB(self.cols) : .4f} GB")
 
-        logging.info("Writing the global matrices data... [25/100]")
+        self.add_logging_info("Writing the global matrices data... [25/100]")
         self.model.array_writer("structural_rows_indices.npy", self.rows)
 
-        logging.info("Writing the global matrices data... [50/100]")
+        self.add_logging_info("Writing the global matrices data... [50/100]")
         self.model.array_writer("structural_cols_indices.npy", self.cols)
 
-        logging.info("Writing the global matrices data... [75/100]")
+        self.add_logging_info("Writing the global matrices data... [75/100]")
         self.model.array_writer("structural_data_M.npy", self.data_M)
 
-        logging.info("Writing the global matrices data... [98/100]")
+        self.add_logging_info("Writing the global matrices data... [98/100]")
         self.model.array_writer("structural_data_K.npy", self.data_K)
 
 
@@ -1252,6 +1278,11 @@ class StructuralAssembler:
         self.cols = self.model.array_reader("structural_cols_indices.npy")
         self.data_M = self.model.array_reader("structural_data_M.npy")
         self.data_K = self.model.array_reader("structural_data_K.npy")
+
+
+    def add_logging_info(self, text: str):
+        if self.is_model_large:
+            logging.info(text)
 
 
     def get_size_in_GB(self, data: np.ndarray):

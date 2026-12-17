@@ -25,6 +25,9 @@ class AcousticAssembler:
         self.excitations_assembler = AcousticExcitationsAssembler(self)
         self.impedances_assembler = AcousticImpedancesAssembler(self)
 
+        self.is_model_large = len(self.model.domains_processor.acoustic_dofs_indices) >= 1e6
+
+
     def reset(self):
 
         self.frequencies = None
@@ -58,15 +61,18 @@ class AcousticAssembler:
     def number_3d_elements(self):
         return self.model.domains_processor.number_3d_acoustic_elements
 
+
     @property
     def acoustic_dofs_indices(self):
         return self.model.domains_processor.acoustic_dofs_indices
+
 
     def define_acoustic_elements(self):
         self.model.set_acoustic_elements()
         self.element_1d = self.model.acoustic_element_1d
         self.element_2d = self.model.acoustic_element_2d
         self.element_3d = self.model.acoustic_element_3d
+
 
     def update_number_of_frequencies(self):
         analysis_setup = self.model.analysis_setup
@@ -141,6 +147,7 @@ class AcousticAssembler:
 
         self.prescribed_values = np.array(prescribed_dof)
 
+
     def process_prescribed_indices(self):
         """
         Returns the prescribed dof indices.
@@ -160,6 +167,7 @@ class AcousticAssembler:
 
         self.prescribed_dof_indices = prescribed_dof_indices
 
+
     def process_unprescribed_indices(self):
         """
         Returns the unprescribed dof indices.
@@ -167,10 +175,12 @@ class AcousticAssembler:
         all_indices = np.arange(self.model.domains_processor.total_act_dofs, dtype=np.int32)
         self.unprescribed_dof_indices = np.delete(all_indices, self.prescribed_dof_indices)
 
+
     def process_dofs_indices(self):
         self.process_prescribed_indices()
         self.process_unprescribed_indices()
         self.process_prescribed_dof_values()
+
 
     def get_fluid_properties_from_surface(self, surface_id: int):
 
@@ -200,6 +210,7 @@ class AcousticAssembler:
             speed_of_sound = self.properties.get_speed_of_sound(fluid, proportional_damping)
 
         return density, speed_of_sound
+
 
     def get_value_in_array_form(
         self,
@@ -249,6 +260,7 @@ class AcousticAssembler:
                     output_vector = output_vector[:, self.model.solution_steps_mask]
 
         return output_vector.ravel() if ravel else output_vector
+
 
     def compute_data_to_assemble_global_matrices(self, reorder: bool = True):
         """
@@ -396,6 +408,7 @@ class AcousticAssembler:
 
         return M
 
+
     def assemble_global_stiffness_matrix(self, factor_K: np.ndarray):
         """
         This method assembles the global stiffness matrix.
@@ -490,24 +503,25 @@ class AcousticAssembler:
         if any(item is None for item in [self.rows, self.cols, self.int3d_NtN, self.int3d_BtB]):
             self.load_global_matrices_data()
 
-        logging.info("Assembling global matrices... [55/100]")
+        self.add_logging_info("Assembling global matrices... [55/100]")
         factor_K, factor_M, factor_Cvisc, factor_fvisc = self.compute_global_matrices_factors(index=index)
 
-        logging.info("Assembling global matrices... [65/100]")
+        self.add_logging_info("Assembling global matrices... [65/100]")
         M, K = self.assemble_global_mass_and_stiffness_matrices(factor_M, factor_K)
 
-        logging.info("Assembling global matrices... [75/100]")
+        self.add_logging_info("Assembling global matrices... [75/100]")
         damping_matrix_2d = self.impedances_assembler.assemble_global_damping_matrix_2d_elements()
 
         if eigenproblem:
             return damping_matrix_2d, M, K
 
-        logging.info("Assembling global matrices... [95/100]")
+        self.add_logging_info("Assembling global matrices... [95/100]")
         damping_matrix_3d, self.visc_load_matrix = self.impedances_assembler.assemble_global_damping_matrix_3d_elements(factor_Cvisc, factor_fvisc)
 
         C = damping_matrix_2d + damping_matrix_3d
 
         return C, M, K
+
 
     def compute_load_vector(self, index: int) -> np.ndarray:
         """
@@ -528,7 +542,7 @@ class AcousticAssembler:
 
         """
 
-        logging.info("Computing the load vector... [95/100]")
+        self.add_logging_info("Computing the load vector... [95/100]")
 
         if self.frequency_dependent:
 
@@ -607,6 +621,7 @@ class AcousticAssembler:
 
         return Kd
 
+
     def build_eigenproblem_system(self):
 
         C_imp, M, K = self.assemble_global_matrices_CMK(eigenproblem=True)
@@ -630,6 +645,7 @@ class AcousticAssembler:
             return A, B, False
 
         return K, M, True
+
 
     def reinsert_the_prescribed_dof(self, solution: np.ndarray, modal_analysis=False):
         """
@@ -695,23 +711,24 @@ class AcousticAssembler:
 
     def write_global_matrices_array_data(self):
 
-        print()
-        print("Allocated RAM for acoustic global matrices")
-        print(f"data K -> {self.get_size_in_GB(self.int3d_BtB) : .4f} GB")
-        print(f"data M -> {self.get_size_in_GB(self.int3d_NtN) : .4f} GB")
-        print(f"rows I -> {self.get_size_in_GB(self.rows) : .4f} GB")
-        print(f"cols J -> {self.get_size_in_GB(self.cols) : .4f} GB")
+        if self.is_model_large:
+            print()
+            print("Allocated RAM for acoustic global matrices")
+            print(f"data K -> {self.get_size_in_GB(self.int3d_BtB) : .4f} GB")
+            print(f"data M -> {self.get_size_in_GB(self.int3d_NtN) : .4f} GB")
+            print(f"rows I -> {self.get_size_in_GB(self.rows) : .4f} GB")
+            print(f"cols J -> {self.get_size_in_GB(self.cols) : .4f} GB")
 
-        logging.info("Writing the global matrices data... [25/100]")
+        self.add_logging_info("Writing the global matrices data... [25/100]")
         self.model.array_writer("acoustic_rows_indices.npy", self.rows)
 
-        logging.info("Writing the global matrices data... [50/100]")
+        self.add_logging_info("Writing the global matrices data... [50/100]")
         self.model.array_writer("acoustic_cols_indices.npy", self.cols)
 
-        logging.info("Writing the global matrices data... [75/100]")
+        self.add_logging_info("Writing the global matrices data... [75/100]")
         self.model.array_writer("acoustic_int3d_NtN.npy", self.int3d_NtN)
 
-        logging.info("Writing the global matrices data... [98/100]")
+        self.add_logging_info("Writing the global matrices data... [98/100]")
         self.model.array_writer("acoustic_int3d_BtB.npy", self.int3d_BtB)
 
 
@@ -720,6 +737,11 @@ class AcousticAssembler:
         self.cols = self.model.array_reader("acoustic_cols_indices.npy")
         self.int3d_NtN = self.model.array_reader("acoustic_int3d_NtN.npy")
         self.int3d_BtB = self.model.array_reader("acoustic_int3d_BtB.npy")
+
+
+    def add_logging_info(self, text: str):
+        if self.is_model_large:
+            logging.info(text)
 
 
     def get_size_in_GB(self, data: np.ndarray):
