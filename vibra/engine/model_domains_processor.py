@@ -53,8 +53,8 @@ class ModelDomainsProcessor:
         self.structural_dofs_offset = 0
         self.acoustic_dofs_offset = 0
 
-        self.acoustic_dofs_indices = None
-        self.structural_dofs_indices = None
+        self.acoustic_dofs_indices = np.array([], dtype=np.int32)
+        self.structural_dofs_indices = np.array([], dtype=np.int32)
 
     @property
     def mesh(self):
