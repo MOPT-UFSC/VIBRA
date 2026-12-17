@@ -131,7 +131,6 @@ class NewResultsRenderWidget(VibraRenderWidget):
             self.results_actor.set_ghost_visibility(visible=self.visualization_filter.ghost and (parts_hidden or section_plane))
 
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
-        self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
 
         self._update_theme()
         self._update_info_text()
