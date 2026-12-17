@@ -162,9 +162,7 @@ class ResultsActor(MeshActor):
     def set_coordinates(self, nodal_coordinates: np.ndarray):
         nodal_coordinates = nodal_coordinates.astype(np.float32)
         data = self.points.GetData()
-        if vtk_to_numpy(data).shape != nodal_coordinates.shape:
-            self.points.SetData(numpy_to_vtk(nodal_coordinates))
-        else:
+        if vtk_to_numpy(data).shape == nodal_coordinates.shape:
             vtk_to_numpy(data)[:] = nodal_coordinates
 
     def reset_coordinates(self):

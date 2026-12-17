@@ -104,18 +104,26 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
     def update_plot(self, reset_camera: bool = False):
         if self._lazy_plot(forced=reset_camera):
+            logger.info("Postpone update")
             return
 
+        logger.info("Updating logo")
         super().update_plot()
 
+        logger.info("Updating section plane")
         self.section_plane_actor.update()
+
+        logger.info("Updating results actor")
         self.results_actor.update()
 
+        logger.info("Updating visualization")
         self.update_visualization()
 
         if reset_camera:
+            logger.info("Reseting camera")
             self.renderer.ResetCamera()
 
+        logger.info("Rendering")
         self.render()
 
     def update_visualization(self):
@@ -197,6 +205,8 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.plot_setup = NoPlotSetup()
 
     def show_frame(self, frame: int):
+        logger.info(f"Started showing frame {frame}")
+
         data = self.frames_data.get(frame)
         if data is None:
             return
@@ -231,6 +241,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         self.results_actor.update_caches()
         self.render()
+        logger.info(f"Finished showing frame {frame}")
 
     def clear_cache(self):
         self.frames_data.clear()
