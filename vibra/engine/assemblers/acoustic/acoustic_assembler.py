@@ -25,7 +25,7 @@ class AcousticAssembler:
         self.excitations_assembler = AcousticExcitationsAssembler(self)
         self.impedances_assembler = AcousticImpedancesAssembler(self)
 
-        self.is_model_large = len(self.model.domains_processor.acoustic_dofs_indices) >= 1e6
+        self.is_model_large = len(self.model.domains_processor.acoustic_dofs_indices) >= 5e5
 
 
     def reset(self):

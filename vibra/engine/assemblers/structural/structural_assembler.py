@@ -42,7 +42,7 @@ class StructuralAssembler:
 
         self.excitations_assembler = StructuralExcitationsAssembler(self)
 
-        self.is_model_large = len(self.model.domains_processor.structural_dofs_indices) >= 1e6
+        self.is_model_large = len(self.model.domains_processor.structural_dofs_indices) >= 5e5
 
 
     def reset(self):
