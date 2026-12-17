@@ -1216,6 +1216,7 @@ class StructuralAssembler:
 
         return full_solution
 
+
     def reinsert_the_prescribed_dof_into_solution_vector(self, solution: np.ndarray, solution_step: int | None = None):
         """
         This method reinserts the value of the prescribed degree of freedom in the solution array.

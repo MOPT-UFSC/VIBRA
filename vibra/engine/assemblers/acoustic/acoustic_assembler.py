@@ -389,6 +389,7 @@ class AcousticAssembler:
 
         return factor_K, factor_M, factor_Cvisc, factor_fvisc
 
+
     def assemble_global_mass_matrix(self, factor_M: np.ndarray):
         """
         This method assembles the global mass matrix.
