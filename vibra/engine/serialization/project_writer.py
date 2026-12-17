@@ -360,6 +360,8 @@ class ProjectWriter:
             if solution.displacement_dof is not None:
                 file["displacement_dof"] = solution.displacement_dof
 
+            file.flush()
+
     def write_modal_solution(self, solution: ModalSolution):
         logger.info("Writing modal solution")
 
@@ -381,6 +383,8 @@ class ProjectWriter:
             if isinstance(solution.complex_natural_frequencies, np.ndarray):
                 file["complex_natural_frequencies"] = solution.complex_natural_frequencies
 
+            file.flush()
+
     def write_static_solution(self, solution: StaticSolution):
         logger.info("Writing static solution")
 
@@ -392,6 +396,8 @@ class ProjectWriter:
 
             if solution.displacement_dof is not None:
                 file["displacement_dof"] = solution.displacement_dof
+
+            file.flush()
 
     def get_solution_writer(self, num_rows, columns, dtype, is_resume):
         return LazyHDF5MatrixWriter(
