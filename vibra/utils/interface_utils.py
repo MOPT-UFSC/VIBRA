@@ -116,6 +116,7 @@ class SectionPlane:
     invert_value: bool = False
     mode: SectionPlaneMode = SectionPlaneMode.CUTTING
     only_section: bool = False
+    visible: bool = True
 
     def get_normal(self) -> tuple[float, float, float]:
         orientation = np.array(self.orientation) * np.pi / 180

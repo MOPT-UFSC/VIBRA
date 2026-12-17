@@ -1,3 +1,4 @@
+from molde.colors import color_names
 from vtkmodules.vtkFiltersSources import (
     vtkCubeSource,
 )
@@ -32,17 +33,27 @@ class SectionPlaneActor(vtkActor):
         self.mapper.StaticOn()
 
         self.PickableOff()
-        self.GetProperty().SetColor(0, 0.333, 0.867)
         self.GetProperty().LightingOff()
 
     def update(self):
-        self.VisibilityOff()
-
         if self.section_plane is None:
+            self.VisibilityOff()
             return
 
-        if self.section_plane.mode != SectionPlaneMode.PREVIEWING:
-            return
+        match self.section_plane.mode:
+            case SectionPlaneMode.DISABLED:
+                self.VisibilityOff()
+                return
+
+            case SectionPlaneMode.PREVIEWING:
+                color = color_names.BLUE
+                self.GetProperty().SetColor(*color.to_rgb_f())
+                self.GetProperty().SetOpacity(1)
+
+            case SectionPlaneMode.CUTTING:
+                color = color_names.GRAY
+                self.GetProperty().SetColor(*color.to_rgb_f())
+                self.GetProperty().SetOpacity(0.3)
 
         mesh = self.model.mesh
         if mesh is None:
@@ -52,7 +63,7 @@ class SectionPlaneActor(vtkActor):
             self.mesh_scale = mesh.get_principal_diagonal_structure_parallelepiped()
             self.last_mesh_id = id(mesh)
 
-        self.VisibilityOn()
+        self.SetVisibility(self.section_plane.visible)
         self.SetPosition(tuple(self.section_plane.origin))
         self.SetOrientation(tuple(self.section_plane.orientation))
         self.SetScale(self.mesh_scale)

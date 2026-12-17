@@ -66,6 +66,7 @@ class SectionPlaneWidget(SectionPlaneInputs_UI):
             invert_value=self.invert_value,
             mode=mode,
             only_section=self.check_mesh_field_results.isChecked(),
+            visible=not self.keep_section_plane,
         )
 
     def _create_connections(self):
