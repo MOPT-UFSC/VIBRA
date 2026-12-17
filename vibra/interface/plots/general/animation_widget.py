@@ -1,5 +1,9 @@
+import logging
+from pathlib import Path
+
 import numpy as np
 from molde.render_widgets.animated_render_widget import AnimatedRenderWidget
+from PIL import Image
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QLabel, QPushButton, QSpinBox
@@ -23,6 +27,8 @@ from vibra.interface.viewer_3d.plot_setup import (
     StressFieldPlotSetupTime,
 )
 from vibra.utils.interface_utils import block_signals
+
+logger = logging.getLogger(__name__)
 
 
 class AnimationWidget(AnimationWidget_UI):
@@ -140,7 +146,7 @@ class AnimationWidget(AnimationWidget_UI):
 
         # QPushButton connections
         self.pushButton_animate.clicked.connect(self.process_animation)
-        self.pushButton_export_video.clicked.connect(self.save_animation)
+        self.pushButton_export_video.clicked.connect(self.export_animation)
         self.pushButton_animation_loop.clicked.connect(self.animation_loop_callback)
 
         # QSlider connections
@@ -398,29 +404,6 @@ class AnimationWidget(AnimationWidget_UI):
         single_step = int(360 / frames)
         self.phase_slider.setSingleStep(single_step)
 
-    def save_animation(self):
-        extensions = SUPPORTED_VIDEO_EXTENSIONS + SUPPORTED_ANIMATION_EXTENSIONS
-        file_path = FileDialogService.save_file(file_extensions=extensions, caption="Save As", last_folder="exported_animation_folder")
-
-        if file_path is None:
-            return
-
-        # self.update_animation_settings()
-        self.current_render_widget._animation_total_frames = self.frames
-
-        try:
-            if file_path.suffix.lower()[1:] in SUPPORTED_ANIMATION_EXTENSIONS:
-                LoadingWindow(self.current_render_widget.save_animation).run(file_path)
-            else:
-                cycles = self.cycles if self.cycles != 0 else 20
-                LoadingWindow(self.current_render_widget.save_video).run(file_path, cycles)
-
-        except Exception as error_log:
-            title = "Error while exporting animation"
-            message = "An error has occured while exporting the animation file.\n"
-            message += str(error_log)
-            PrintMessageInput([error_title, title, message])
-
     def animation_loop_callback(self):
         is_clicked = self.pushButton_animation_loop.isChecked()
         self.spinBox_cycles.setDisabled(is_clicked)
@@ -428,3 +411,87 @@ class AnimationWidget(AnimationWidget_UI):
 
     def clear_cache(self):
         app().main_window.results_render_widget.clear_cache()
+
+    def export_animation(self):
+        extensions = SUPPORTED_VIDEO_EXTENSIONS + SUPPORTED_ANIMATION_EXTENSIONS
+        file_path = FileDialogService.save_file(file_extensions=extensions, caption="Save As", last_folder="exported_animation_folder")
+
+        if file_path is None:
+            return
+
+        if file_path.suffix.lower()[1:] in SUPPORTED_ANIMATION_EXTENSIONS:
+            LoadingWindow(self.save_animation).run(file_path)
+        else:
+            cycles = self.cycles if (not self.in_loop) else 20
+            LoadingWindow(self.save_video).run(file_path, cycles)
+
+    def save_animation(self, path: str | Path):
+        """
+        Saves an animated image file of a animation cycle.
+        Supported formats are WEBP and GIF.
+
+        We strongly recomend you to use webp, because of the reduced
+        file size and the superior visual quality.
+        Despite that, gifs are usefull sometimes because of its popularity.
+        """
+
+        path = Path(path)
+        is_gif = path.suffix == ".gif"
+        rrw = app().main_window.results_render_widget
+
+        # Stop animation to prevent conflicts
+        self.stop_animation()
+        rrw.cache_frames(self.frames)
+        logger.info("Generating animation frames...")
+
+        images: list[Image.Image] = []
+        for frame in range(self.frames):
+            logger.info(f"Generating frame [{frame}/{self.frames}]")
+            rrw.show_frame(frame)
+            screenshot = rrw.get_screenshot().convert("RGB").resize([1280, 720])
+            if is_gif:
+                screenshot = screenshot.quantize(method=Image.Quantize.FASTOCTREE, kmeans=2)
+            images.append(screenshot)
+
+        logger.info("Saving animation to file...")
+        fps = int(1000 / self.animation_timer.interval())
+
+        images[0].save(
+            path,
+            save_all=True,
+            append_images=images[1:],
+            duration=self.frames / fps,
+            loop=0,
+            optimize=True,
+            lossless=True,
+        )
+
+    def save_video(self, path: str | Path, n_loops=20):
+        """
+        Saves a video of multiple cycles of the current animation.
+        Supported formats are MP4, AVI, OGV, and WEBM.
+        """
+        from moviepy.editor import ImageSequenceClip
+
+        path = Path(path)
+        rrw = app().main_window.results_render_widget
+
+        # Stop animation to prevent conflicts
+        self.stop_animation()
+        rrw.cache_frames(self.frames)
+        logger.info("Generating video frames...")
+
+        images: list[Image.Image] = []
+        for frame in range(self.frames):
+            logger.info(f"Generating frame [{frame}/{self.frames}]")
+            rrw.show_frame(frame)
+            screenshot = rrw.get_screenshot().resize([1920, 1080])
+            images.append(screenshot)
+
+        frames = [np.array(img) for img in images]
+        fps = int(1000 / self.animation_timer.interval())
+
+        logger.info("Saving video to file...")
+        clip = ImageSequenceClip(frames, fps)
+        clip = clip.loop(duration=clip.duration * n_loops)
+        clip.write_videofile(str(path), preset="veryfast", logger=None)
