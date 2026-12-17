@@ -6,7 +6,7 @@ import numpy as np
 import xxhash
 from molde import Color
 from vtkmodules.util.numpy_support import numpy_to_vtk, vtk_to_numpy
-from vtkmodules.vtkCommonCore import vtkDataArray, vtkPoints, vtkUnsignedCharArray
+from vtkmodules.vtkCommonCore import vtkDataArray, vtkMath, vtkPoints, vtkUnsignedCharArray
 from vtkmodules.vtkCommonDataModel import (
     VTK_HEXAHEDRON,
     VTK_QUADRATIC_HEXAHEDRON,
@@ -95,6 +95,7 @@ class MeshActor(vtkPropAssembly):
         else:
             self.build_mesh_with_section_plane()
 
+        self._ignore_bounds_of_empty_parts()
         self.update_caches()
 
     def clear_data(self):
@@ -713,6 +714,10 @@ class MeshActor(vtkPropAssembly):
         ).ravel()
 
         return mask
+
+    def _ignore_bounds_of_empty_parts(self):
+        for part in self._get_parts():
+            part.SetUseBounds(vtkMath.AreBoundsInitialized(part.GetBounds()))
 
     def _is_cutting(self) -> bool:
         if self.section_plane is None:
