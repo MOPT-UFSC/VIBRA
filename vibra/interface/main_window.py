@@ -47,7 +47,7 @@ from vibra.interface.viewer_3d.render_widgets import NewGeometryRenderWidget
 from vibra.interface.viewer_3d.render_widgets.new_mesh_render_widget import NewMeshRenderWidget
 from vibra.interface.viewer_3d.render_widgets.new_results_render_widget import NewResultsRenderWidget
 from vibra.interface.welcome_widget import WelcomeWidget
-from vibra.utils.interface_utils import ColorMode, SectionPlane, VisualizationFilter, block_signals
+from vibra.utils.interface_utils import ColorMode, SectionPlaneMode, VisualizationFilter, block_signals
 
 
 class MainWindow(MainWindow_UI):
@@ -358,14 +358,14 @@ class MainWindow(MainWindow_UI):
         bounding_box = mesh.get_bounding_box()
         section_plane = self.section_plane.get_section_plane(bounding_box)
 
-        if mesh.is_small() and section_plane.mode == SectionPlane.SectionMode.PREVIEWING:
-            section_plane = replace(section_plane, mode=SectionPlane.SectionMode.CUTTING)
+        if mesh.is_small() and section_plane.mode == SectionPlaneMode.PREVIEWING:
+            section_plane = replace(section_plane, mode=SectionPlaneMode.CUTTING)
 
         self.geometry_render_widget.set_section_plane(section_plane)
         self.mesh_render_widget.set_section_plane(section_plane)
         self.results_render_widget.set_section_plane(section_plane)
 
-        if section_plane.mode != SectionPlane.SectionMode.PREVIEWING:
+        if section_plane.mode != SectionPlaneMode.PREVIEWING:
             self.update_plots()
 
     def action_theme_callback(self):

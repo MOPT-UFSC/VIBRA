@@ -4,7 +4,7 @@ from vtkmodules.vtkFiltersSources import (
 from vtkmodules.vtkRenderingCore import vtkActor, vtkPolyDataMapper
 
 from vibra.engine.model import Model
-from vibra.utils.interface_utils import SectionPlane
+from vibra.utils.interface_utils import SectionPlane, SectionPlaneMode
 
 
 class SectionPlaneActor(vtkActor):
@@ -41,7 +41,7 @@ class SectionPlaneActor(vtkActor):
         if self.section_plane is None:
             return
 
-        if self.section_plane.mode != SectionPlane.SectionMode.PREVIEWING:
+        if self.section_plane.mode != SectionPlaneMode.PREVIEWING:
             return
 
         mesh = self.model.mesh

@@ -39,7 +39,7 @@ from vibra.interface.viewer_3d.render_widgets.model_info_text import (
 from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import (
     VibraRenderWidget,
 )
-from vibra.utils.interface_utils import ColorMode, SectionPlane
+from vibra.utils.interface_utils import ColorMode, SectionPlane, SectionPlaneMode
 
 
 class NewGeometryRenderWidget(VibraRenderWidget):
@@ -84,7 +84,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self.geometry_actor.section_plane = section_plane
         self.section_plane_actor.section_plane = section_plane
 
-        if section_plane.mode == SectionPlane.SectionMode.PREVIEWING:
+        if section_plane.mode == SectionPlaneMode.PREVIEWING:
             self.geometry_actor.set_ghost_visibility(True)
             self.section_plane_actor.update()
             self.render()
@@ -118,8 +118,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             self.structural_symbols_actor.SetVisibility(False)
 
         else:
-
-            # It may happen that the analysis toolbar has not been created yet. 
+            # It may happen that the analysis toolbar has not been created yet.
             # If so, retrieve the analysis type and physical domain from the project
             try:
                 physical_domain = app().main_window.analysis_toolbar.combo_box_physical_domain.currentText()
@@ -129,17 +128,9 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             acoustic_domains = app().main_window.action_show_acoustic_domains.isChecked()
             structural_domains = app().main_window.action_show_structural_domains.isChecked()
 
-            show_acoustic_symbols = (
-                self.visualization_filter.symbols 
-                and physical_domain in ["Acoustic", "Coupled"]
-                and not structural_domains
-            )
+            show_acoustic_symbols = self.visualization_filter.symbols and physical_domain in ["Acoustic", "Coupled"] and not structural_domains
 
-            show_structural_symbols = (
-                self.visualization_filter.symbols 
-                and physical_domain in ["Structural", "Coupled"]
-                and not acoustic_domains
-            )
+            show_structural_symbols = self.visualization_filter.symbols and physical_domain in ["Structural", "Coupled"] and not acoustic_domains
 
             self.acoustic_symbols_actor.SetVisibility(show_acoustic_symbols)
             self.structural_symbols_actor.SetVisibility(show_structural_symbols)
@@ -212,7 +203,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         else:
             self.geometry_actor.show_volumes()
 
-        if (self.section_plane is not None) and (self.section_plane.mode == SectionPlane.SectionMode.CUTTING) and (self.section_plane.only_section):
+        if (self.section_plane is not None) and (self.section_plane.mode == SectionPlaneMode.CUTTING) and (self.section_plane.only_section):
             self.geometry_actor.set_surfaces_visibility(False)
 
     def _update_ghost_visibility(self):
@@ -220,7 +211,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             return
 
         parts_hidden = self.entity_visibility_handler.are_parts_hidden()
-        section_plane = self.section_plane.mode == SectionPlane.SectionMode.CUTTING
+        section_plane = self.section_plane.mode == SectionPlaneMode.CUTTING
         self.geometry_actor.set_ghost_visibility(visible=self.visualization_filter.ghost and (parts_hidden or section_plane))
 
     def _paint_surfaces_with_composition(self):

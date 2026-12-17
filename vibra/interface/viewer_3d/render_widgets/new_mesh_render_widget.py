@@ -20,7 +20,7 @@ from vibra.interface.viewer_3d.render_widgets.model_info_text import (
 from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import (
     VibraRenderWidget,
 )
-from vibra.utils.interface_utils import ColorMode, SectionPlane, VisualizationFilter
+from vibra.utils.interface_utils import ColorMode, SectionPlane, SectionPlaneMode, VisualizationFilter
 
 
 class NewMeshRenderWidget(VibraRenderWidget):
@@ -58,7 +58,7 @@ class NewMeshRenderWidget(VibraRenderWidget):
         self.mesh_actor.section_plane = section_plane
         self.section_plane_actor.section_plane = section_plane
 
-        if section_plane.mode == SectionPlane.SectionMode.PREVIEWING:
+        if section_plane.mode == SectionPlaneMode.PREVIEWING:
             self.mesh_actor.set_ghost_visibility(True)
             self.section_plane_actor.update()
             self.render()
@@ -153,7 +153,7 @@ class NewMeshRenderWidget(VibraRenderWidget):
             self.mesh_actor.hide_volumes(self.entity_visibility_handler.get_hidden_volumes())
             self.mesh_actor.hide_surfaces(self.entity_visibility_handler.get_hidden_surfaces())
 
-        if (self.section_plane is not None) and (self.section_plane.mode == SectionPlane.SectionMode.CUTTING) and (self.section_plane.only_section):
+        if (self.section_plane is not None) and (self.section_plane.mode == SectionPlaneMode.CUTTING) and (self.section_plane.only_section):
             self.mesh_actor.set_surfaces_visibility(False)
             self.mesh_actor.set_solids_visibility(False)
             self.mesh_actor.set_section_visibility(True)
@@ -163,7 +163,7 @@ class NewMeshRenderWidget(VibraRenderWidget):
             return
 
         parts_hidden = self.entity_visibility_handler.are_parts_hidden()
-        section_plane = self.section_plane.mode == SectionPlane.SectionMode.CUTTING
+        section_plane = self.section_plane.mode == SectionPlaneMode.CUTTING
         self.mesh_actor.set_ghost_visibility(visible=self.visualization_filter.ghost and (parts_hidden or section_plane))
 
     def _paint_surfaces_with_composition(self):

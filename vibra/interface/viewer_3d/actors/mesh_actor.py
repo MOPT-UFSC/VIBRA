@@ -31,7 +31,7 @@ from vtkmodules.vtkRenderingCore import (
 from vibra.engine.mesher.mesh import Mesh
 from vibra.engine.model import Model
 from vibra.interface.general.entity_visibility_handler import EntityVisibilityHandler
-from vibra.utils.interface_utils import SectionPlane
+from vibra.utils.interface_utils import SectionPlane, SectionPlaneMode
 from vibra.utils.math_functions import inside_plane
 from vibra.utils.vtk_utils import create_cells, linearize_2d_cells, linearize_3d_cells, triangulate_2d_cells
 
@@ -44,7 +44,7 @@ class MeshCachedInfo:
     face_colors_hash: str = ""
     volume_colors_hash: str = ""
     section_plane_hash: int = 0
-    section_plane_mode: SectionPlane.SectionMode = SectionPlane.SectionMode.DISABLED
+    section_plane_mode: SectionPlaneMode = SectionPlaneMode.DISABLED
 
     @classmethod
     def array_hash(cls, array: np.ndarray | vtkDataArray) -> str:
@@ -374,7 +374,7 @@ class MeshActor(vtkPropAssembly):
             self.cached_info.mesh_id = mesh_id
             # Don't need to modify anything, but might in the future
 
-        if (self.section_plane is not None) and (self.section_plane.mode != SectionPlane.SectionMode.CUTTING):
+        if (self.section_plane is not None) and (self.section_plane.mode != SectionPlaneMode.CUTTING):
             section_plane_hash = int(self.section_plane.mode)
         else:
             section_plane_hash = hash(self.section_plane)
@@ -717,13 +717,13 @@ class MeshActor(vtkPropAssembly):
     def _is_cutting(self) -> bool:
         if self.section_plane is None:
             return False
-        return self.section_plane.mode == SectionPlane.SectionMode.CUTTING
+        return self.section_plane.mode == SectionPlaneMode.CUTTING
 
     def _mesh_updated(self):
         if id(self.mesh) != self.cached_info.mesh_id:
             return True
 
-        if (self.section_plane is not None) and (self.section_plane.mode != SectionPlane.SectionMode.CUTTING):
+        if (self.section_plane is not None) and (self.section_plane.mode != SectionPlaneMode.CUTTING):
             section_plane_hash = int(self.section_plane.mode)
         else:
             section_plane_hash = hash(self.section_plane)

@@ -103,17 +103,18 @@ class MeshRendererConfig:
     edges_thickness: int = 1
 
 
+class SectionPlaneMode(IntEnum):
+    DISABLED = auto()
+    PREVIEWING = auto()
+    CUTTING = auto()
+
+
 @dataclass(frozen=True)
 class SectionPlane:
-    class SectionMode(IntEnum):
-        DISABLED = auto()
-        PREVIEWING = auto()
-        CUTTING = auto()
-
     origin: tuple[float, float, float]
     orientation: tuple[float, float, float]
     invert_value: bool = False
-    mode: SectionMode = SectionMode.CUTTING
+    mode: SectionPlaneMode = SectionPlaneMode.CUTTING
     only_section: bool = False
 
     def get_normal(self) -> tuple[float, float, float]:

@@ -4,7 +4,7 @@ from PySide6.QtWidgets import QWidget
 
 from vibra import app
 from vibra.interface.ui_generated.render.section_plane_inputs_ui import SectionPlaneInputs_UI
-from vibra.utils.interface_utils import SectionPlane
+from vibra.utils.interface_utils import SectionPlane, SectionPlaneMode
 from vibra.utils.math_functions import lerp
 
 
@@ -54,11 +54,11 @@ class SectionPlaneWidget(SectionPlaneInputs_UI):
         orientation = self.get_rotation()
 
         if self.editing:
-            mode = SectionPlane.SectionMode.PREVIEWING
+            mode = SectionPlaneMode.PREVIEWING
         elif self.cutting:
-            mode = SectionPlane.SectionMode.CUTTING
+            mode = SectionPlaneMode.CUTTING
         else:
-            mode = SectionPlane.SectionMode.DISABLED
+            mode = SectionPlaneMode.DISABLED
 
         return SectionPlane(
             origin=tuple(position),

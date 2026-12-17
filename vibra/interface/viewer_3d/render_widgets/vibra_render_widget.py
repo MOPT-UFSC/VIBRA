@@ -12,7 +12,7 @@ from vibra.interface.general.entity_visibility_handler import EntityVisibilityHa
 from vibra.interface.general.selection_handler import SelectionHandler
 from vibra.interface.user_preferences import UserPreferences
 from vibra.utils.image_functions import removes_image_background
-from vibra.utils.interface_utils import SectionPlane, VisualizationFilter
+from vibra.utils.interface_utils import SectionPlane, SectionPlaneMode, VisualizationFilter
 
 
 class VibraRenderWidget(CommonRenderWidget):
@@ -29,7 +29,7 @@ class VibraRenderWidget(CommonRenderWidget):
 
         self.model = None
         self.project = None
-        self.section_plane = SectionPlane((0, 0, 0), (0, 0, 0), mode=SectionPlane.SectionMode.DISABLED)
+        self.section_plane = SectionPlane((0, 0, 0), (0, 0, 0), mode=SectionPlaneMode.DISABLED)
         self.user_preferences = UserPreferences()
         self.visualization_filter = VisualizationFilter()
         self.selection_handler = None

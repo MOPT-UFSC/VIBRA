@@ -34,7 +34,7 @@ from vibra.interface.viewer_3d.render_widgets.model_info_text import (
 from vibra.interface.viewer_3d.render_widgets.vibra_render_widget import (
     VibraRenderWidget,
 )
-from vibra.utils.interface_utils import SectionPlane
+from vibra.utils.interface_utils import SectionPlane, SectionPlaneMode
 
 logger = logging.getLogger(__name__)
 
@@ -89,7 +89,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
         self.results_actor.section_plane = section_plane
         self.section_plane_actor.section_plane = section_plane
 
-        if section_plane.mode == SectionPlane.SectionMode.PREVIEWING:
+        if section_plane.mode == SectionPlaneMode.PREVIEWING:
             self.results_actor.set_ghost_visibility(True)
             self.section_plane_actor.update()
             self.render()
@@ -127,7 +127,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
 
         if self.entity_visibility_handler is not None:
             parts_hidden = self.entity_visibility_handler.are_parts_hidden()
-            section_plane = self.section_plane.mode == SectionPlane.SectionMode.CUTTING
+            section_plane = self.section_plane.mode == SectionPlaneMode.CUTTING
             self.results_actor.set_ghost_visibility(visible=self.visualization_filter.ghost and (parts_hidden or section_plane))
 
         self.results_actor.set_nodes_size(self.user_preferences.nodes_size)
@@ -172,7 +172,7 @@ class NewResultsRenderWidget(VibraRenderWidget):
             self.colorbar_actor.SetLookupTable(color_table)
             self.colorbar_actor.VisibilityOn()
 
-        if (self.section_plane is not None) and (self.section_plane.mode == SectionPlane.SectionMode.CUTTING) and (self.section_plane.only_section):
+        if (self.section_plane is not None) and (self.section_plane.mode == SectionPlaneMode.CUTTING) and (self.section_plane.only_section):
             self.results_actor.set_surfaces_visibility(False)
             self.results_actor.set_solids_visibility(False)
             self.results_actor.set_section_visibility(True)
