@@ -1,12 +1,21 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from PySide6.QtWidgets import QApplication
 
 from vibra import TEMP_PROJECT_DIR
+from vibra.interface.data.icons.theme_resources import set_icon_theme
 from vibra.interface.splash_screen import SplashScreen
 from vibra.utils.time_utils import warn_delay_since_start
-from vibra.interface.data.icons.theme_resources import set_icon_theme
+
+if TYPE_CHECKING:
+    from vibra.interface.main_window import MainWindow
 
 
 class Application(QApplication):
+    main_window: MainWindow
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
