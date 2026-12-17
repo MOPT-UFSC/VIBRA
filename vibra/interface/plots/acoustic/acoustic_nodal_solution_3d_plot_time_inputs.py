@@ -44,6 +44,11 @@ class AcousticNodalSolution3dPlotTimeInputs(AcousticNodalSolution3dPlotTimeInput
 
         if self.is_data_cached:
             app().main_window.show_results_render_widget()
+        else:
+            app().main_window.show_geometry_render_widget()
+
+        if not app().main_window.action_show_acoustic_domains.isChecked():
+            app().main_window.action_show_acoustic_domains.trigger()
 
     @property
     def model(self):
@@ -217,13 +222,13 @@ class AcousticNodalSolution3dPlotTimeInputs(AcousticNodalSolution3dPlotTimeInput
 
         self.plot_setup = plot_setup
 
-        def plot_callback():
+        def update_render():
             self.animation_widget.reset_sliders(plot_setup=plot_setup)
             rrw = app().main_window.results_render_widget
-            LoadingWindow(rrw.set_plot_setup, delayed=False).run(plot_setup)
-            LoadingWindow(rrw.update_plot, delayed=False).run()
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
 
-        LoadingWindow(plot_callback, delayed=False).run()
+        LoadingWindow(update_render, delayed=False).run()
 
         self.set_frames_disabled(False)
         self.showEvent()

@@ -20,8 +20,6 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        app().main_window.show_geometry_render_widget()
-
         self._initialize()
         self._configure_widgets()
         self._add_animation_widget()
@@ -36,6 +34,11 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
 
         if self.is_stress_data_computed:
             app().main_window.show_results_render_widget()
+        else:
+            app().main_window.show_geometry_render_widget()
+
+        if not app().main_window.action_show_structural_domains.isChecked():
+            app().main_window.action_show_structural_domains.trigger()
 
     @property
     def model(self):
@@ -187,9 +190,13 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
 
         self.animation_widget.reset_sliders()
         self.animation_widget.stop_animation()
-        rrw = app().main_window.results_render_widget
-        LoadingWindow(rrw.set_plot_setup).run(plot_setup)
-        LoadingWindow(rrw.update_plot).run()
+
+        def update_render():
+            rrw = app().main_window.results_render_widget
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
+
+        LoadingWindow(update_render, delayed=False).run()
 
         self.showEvent()
 

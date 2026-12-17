@@ -28,8 +28,6 @@ class StructuralStress3dPlotTimeInputs(StructuralStress3dPlotTimeInputs_UI):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        app().main_window.show_geometry_render_widget()
-
         self._add_ifft_controls_widget()
         self._add_animation_widget()
         self._add_color_widget()
@@ -45,6 +43,11 @@ class StructuralStress3dPlotTimeInputs(StructuralStress3dPlotTimeInputs_UI):
 
         if self.is_nodal_solution_iffts_computed and self.is_nodal_solution_iffts_computed:
             app().main_window.show_results_render_widget()
+        else:
+            app().main_window.show_geometry_render_widget()
+
+        if not app().main_window.action_show_structural_domains.isChecked():
+            app().main_window.action_show_structural_domains.trigger()
 
     @property
     def model(self):
@@ -192,13 +195,13 @@ class StructuralStress3dPlotTimeInputs(StructuralStress3dPlotTimeInputs_UI):
 
         self.plot_setup = plot_setup
 
-        def plot_callback():
+        def update_render():
             self.animation_widget.reset_sliders(plot_setup=plot_setup)
             rrw = app().main_window.results_render_widget
-            LoadingWindow(rrw.set_plot_setup, delayed=False).run(plot_setup)
-            LoadingWindow(rrw.update_plot, delayed=False).run()
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
 
-        LoadingWindow(plot_callback, delayed=False).run()
+        LoadingWindow(update_render, delayed=False).run()
 
         self.set_frames_disabled(False)
         self.pushButton_process_nodal_stresses.setDisabled(self.is_stress_data_computed)
