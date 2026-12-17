@@ -112,8 +112,37 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         self.render()
 
     def update_visualization(self):
-        self.acoustic_symbols_actor.SetVisibility(self.visualization_filter.symbols)
-        self.structural_symbols_actor.SetVisibility(self.visualization_filter.symbols)
+
+        if app().main_window.action_show_undefined_domains.isChecked():
+            self.acoustic_symbols_actor.SetVisibility(False)
+            self.structural_symbols_actor.SetVisibility(False)
+
+        else:
+
+            # It may happen that the analysis toolbar has not been created yet. 
+            # If so, retrieve the analysis type and physical domain from the project
+            try:
+                physical_domain = app().main_window.analysis_toolbar.combo_box_physical_domain.currentText()
+            except Exception:
+                physical_domain = app().project.get_physical_domain()
+
+            acoustic_domains = app().main_window.action_show_acoustic_domains.isChecked()
+            structural_domains = app().main_window.action_show_structural_domains.isChecked()
+
+            show_acoustic_symbols = (
+                self.visualization_filter.symbols 
+                and physical_domain in ["Acoustic", "Coupled"]
+                and not structural_domains
+            )
+
+            show_structural_symbols = (
+                self.visualization_filter.symbols 
+                and physical_domain in ["Structural", "Coupled"]
+                and not acoustic_domains
+            )
+
+            self.acoustic_symbols_actor.SetVisibility(show_acoustic_symbols)
+            self.structural_symbols_actor.SetVisibility(show_structural_symbols)
 
         self._update_points_appearance()
         self._update_lines_appearance()
