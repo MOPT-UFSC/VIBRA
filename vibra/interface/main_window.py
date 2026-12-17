@@ -989,6 +989,7 @@ class MainWindow(MainWindow_UI):
         app().project.generate_visual_mesh()
 
         # Interface update
+        self.action_section_plane_callback(False)
         self.update_dependency_injection()
         self.update_plots(reset_camera=True)
 
@@ -1006,6 +1007,7 @@ class MainWindow(MainWindow_UI):
         app().project.import_mesh(path)
 
         # Interface update
+        self.action_section_plane_callback(False)
         self.update_dependency_injection()
         self.update_plots(reset_camera=True)
 
@@ -1052,6 +1054,7 @@ class MainWindow(MainWindow_UI):
                 project.generate_visual_mesh()
 
             # Interface update
+            self.action_section_plane_callback(False)
             self.update_recents_menu()
             self.setWindowTitle(project.model.name)
             self.view_toolbar.set_front_view()
