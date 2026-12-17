@@ -301,7 +301,7 @@ class MeshActor(vtkPropAssembly):
         self._masked_nodes = self._find_masked_nodes()
         visible_nodes_per_solid = self._masked_nodes[solids_connectivity].sum(axis=1, dtype=np.int8)
         solids_in_middle_mask = (0 < visible_nodes_per_solid) & (visible_nodes_per_solid < solids_connectivity.shape[1])
-        faces_before_plane_mask = self._masked_nodes[faces_connectivity].all(axis=1)
+        faces_before_plane_mask = self._masked_nodes[faces_connectivity].any(axis=1)
         solids_in_middle = self.mesh.solids_connectivity[solids_in_middle_mask]
         faces_before_plane = self.mesh.faces_connectivity[faces_before_plane_mask]
 
