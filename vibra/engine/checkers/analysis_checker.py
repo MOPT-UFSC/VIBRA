@@ -71,6 +71,8 @@ class AnalysisChecker:
     def check_acoustic_harmonic_analysis(self, is_resume: bool = False):
         self.check_can_resume(is_resume)
         self.check_mesh()
+        self.check_solid_elements_for_acoustic_domains()
+
         self.check_contains_volumes()
         self.check_undefined_domains()
         self.check_fluids_volumes()
@@ -79,6 +81,7 @@ class AnalysisChecker:
     def check_structural_harmonic_analysis(self, is_resume: bool = False):
         self.check_can_resume(is_resume)
         self.check_mesh()
+        self.check_solid_elements_for_structural_domains()
 
         if self.mesh.are_there_volumes_in_geometry():
             self.check_materials_volumes()
@@ -103,6 +106,7 @@ class AnalysisChecker:
     def check_structural_static_analysis(self, is_resume: bool = False):
         self.check_can_resume(is_resume)
         self.check_mesh()
+        self.check_solid_elements_for_structural_domains()
 
         if self.mesh.are_there_volumes_in_geometry():
             self.check_materials_volumes()
@@ -128,6 +132,7 @@ class AnalysisChecker:
     def check_acoustic_modal_analysis(self, is_resume: bool = False):
         self.check_can_resume(is_resume)
         self.check_mesh()
+        self.check_solid_elements_for_acoustic_domains()
         self.check_contains_volumes()
         self.check_fluids_volumes()
         self.check_frequency_varying_fluid_properties_for_modal_analysis()
@@ -135,6 +140,7 @@ class AnalysisChecker:
     def check_structural_modal_analysis(self, is_resume: bool = False):
         self.check_can_resume(is_resume)
         self.check_mesh()
+        self.check_solid_elements_for_structural_domains()
 
         if self.mesh.are_there_volumes_in_geometry():
             self.check_materials_volumes()
@@ -165,6 +171,26 @@ class AnalysisChecker:
             text += "The model solution will stay deactivated until the collapsed-related \n"
             text += "issues have been addressed."
             raise errors.InvalidMeshSetupError(text)
+
+    def check_solid_elements_for_acoustic_domains(self):
+
+        for vol_id in self.model.domains_processor.volumes_of_domain.get("acoustic", []):
+            elements_3d = self.mesh.elements_from_volume.get(vol_id, [])
+            if len(elements_3d) == 0:
+                text = f"The volume {vol_id} of the acoutic domain contain no solid elements. "
+                text += "The model solution will be suspended until the issues related to the "
+                text += "discretization of the acoustic domains are resolved."
+                raise errors.InvalidMeshSetupError(text)
+
+    def check_solid_elements_for_structural_domains(self):
+
+        for vol_id in self.model.domains_processor.volumes_of_domain.get("structural", []):
+            elements_3d = self.mesh.elements_from_volume.get(vol_id, [])
+            if len(elements_3d) == 0:
+                text = f"The volume {vol_id} of the structural domain contain no solid elements. "
+                text += "The model solution will be suspended until the issues related to the "
+                text += "discretization of the structural domains are resolved."
+                raise errors.InvalidMeshSetupError(text)
 
     def invalid_model_setup_for_fluids(self, surfaces: list[int] | None = None, volumes: list[int] | None = None):
         if isinstance(surfaces, Iterable):
