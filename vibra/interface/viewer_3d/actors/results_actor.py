@@ -221,3 +221,6 @@ class ResultsActor(MeshActor):
 
     def set_opacity(self, opacity: float):
         self.surface_actor.GetProperty().SetOpacity(opacity)
+        self.volume_actor.GetProperty().SetOpacity(opacity)
+        self.edge_actor.GetProperty().SetOpacity(opacity)
+        self.node_actor.GetProperty().SetOpacity(opacity)
