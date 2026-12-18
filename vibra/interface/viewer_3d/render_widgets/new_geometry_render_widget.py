@@ -218,6 +218,9 @@ class NewGeometryRenderWidget(VibraRenderWidget):
         if self.model is None:
             return
 
+        if self.entity_visibility_handler is None:
+            return
+
         mesh = self.model.mesh
         if mesh is None:
             return
@@ -281,6 +284,11 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             selection.geometry_surfaces.clear()
         elif selection.geometry_surfaces:
             selection.geometry_volumes.clear()
+
+        if self.entity_visibility_handler is not None:
+            # TODO: fix for hidden points and lines
+            selection.geometry_surfaces -= self.entity_visibility_handler.get_hidden_surfaces()
+            selection.geometry_volumes -= self.entity_visibility_handler.get_hidden_volumes()
 
         self.selection_handler.update_from(
             selection,
