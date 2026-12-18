@@ -35,11 +35,14 @@ class StructuralNodalSolution3dPlotTimeInputs(StructuralNodalSolution3dPlotTimeI
     def showEvent(self, event=None):
         super().showEvent(event)
 
+        app().main_window.action_unhide_all_callback()
         app().main_window.render_widget_changed.emit()
         app().main_window.view_toolbar.disable_selection_tool()
 
         if self.is_data_cached:
             app().main_window.show_results_render_widget()
+        else:
+            app().main_window.show_geometry_render_widget()
 
     @property
     def model(self):
@@ -212,13 +215,13 @@ class StructuralNodalSolution3dPlotTimeInputs(StructuralNodalSolution3dPlotTimeI
 
         self.plot_setup = plot_setup
 
-        def plot_callback():
+        def update_render():
             self.animation_widget.reset_sliders(plot_setup=plot_setup)
             rrw = app().main_window.results_render_widget
-            LoadingWindow(rrw.set_plot_setup, delayed=False).run(plot_setup)
-            LoadingWindow(rrw.update_plot, delayed=False).run()
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
 
-        LoadingWindow(plot_callback, delayed=False).run()
+        LoadingWindow(update_render, delayed=False).run()
 
         self.set_frames_disabled(False)
         self.showEvent()

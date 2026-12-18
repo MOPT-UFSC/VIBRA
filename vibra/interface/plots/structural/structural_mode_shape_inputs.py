@@ -25,6 +25,8 @@ class StructuralModeShapeInputs(StructuralModeShapeInputs_UI):
 
     def showEvent(self, event):
         super().showEvent(event)
+
+        app().main_window.action_unhide_all_callback()
         app().main_window.show_results_render_widget()
 
     def _initialize(self):
@@ -116,10 +118,13 @@ class StructuralModeShapeInputs(StructuralModeShapeInputs_UI):
             index=self.mode_index,
             plot_type=self.get_plot_type(),
         )
-        rrw = app().main_window.results_render_widget
-        self.animation_widget.stop_animation()
-        LoadingWindow(rrw.set_plot_setup).run(plot_setup)
-        LoadingWindow(rrw.update_plot).run()
+
+        def update_render():
+            rrw = app().main_window.results_render_widget
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
+
+        LoadingWindow(update_render, delayed=False).run()
 
     def update_displacements(self):
         pass

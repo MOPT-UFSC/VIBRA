@@ -34,7 +34,9 @@ class AcousticWavesDecompositionInputs(AcousticWavesDecompositionInputs_UI):
         super().__init__(*args, **kwargs)
 
         app().main_window.show_geometry_render_widget()
-        # app().main_window.set_domain_visible("acoustic")
+
+        if not app().main_window.action_show_acoustic_domains.isChecked():
+            app().main_window.action_show_acoustic_domains.trigger()
 
         self._initialize()
         self._config_widgets()

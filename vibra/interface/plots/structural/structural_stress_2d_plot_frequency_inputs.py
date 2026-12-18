@@ -31,7 +31,9 @@ class StructuralStress2dPlotFrequencyInputs(StructuralStress2dPlotFrequencyInput
         super().__init__(*args, **kwargs)
 
         app().main_window.show_geometry_render_widget()
-        # app().main_window.set_domain_visible("structural")
+
+        if not app().main_window.action_show_structural_domains.isChecked():
+            app().main_window.action_show_structural_domains.trigger()
 
         self._config_window()
         self._initialize()

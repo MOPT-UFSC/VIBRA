@@ -18,14 +18,15 @@ class AcousticModeShapeInputs(AcousticModeShapeInputs_UI):
         super().__init__(*args, **kwargs)
 
         self._initialize()
-        self.add_animation_widget()
-        self.add_color_widget()
+        self._add_animation_widget()
+        self._add_color_widget()
         self._create_connections()
         self.load_natural_frequencies()
 
     def showEvent(self, event):
         super().showEvent(event)
 
+        app().main_window.action_unhide_all_callback()
         app().main_window.show_results_render_widget()
 
     def _initialize(self):
@@ -46,7 +47,7 @@ class AcousticModeShapeInputs(AcousticModeShapeInputs_UI):
         self.results_display_widget.colormap_changed.connect(self.animation_widget.update_color_and_deformation)
         self.results_display_widget.min_max_value_changed.connect(self.animation_widget.update_color_and_deformation)
 
-    def add_animation_widget(self):
+    def _add_animation_widget(self):
 
         self.grid_layout = QGridLayout()
         self.grid_layout.setContentsMargins(0, 0, 0, 0)
@@ -56,7 +57,7 @@ class AcousticModeShapeInputs(AcousticModeShapeInputs_UI):
         self.grid_layout.addWidget(self.animation_widget)
         self.frame_animation.setFixedHeight(180)
 
-    def add_color_widget(self):
+    def _add_color_widget(self):
         grid_layout = QGridLayout()
         grid_layout.setContentsMargins(0, 0, 0, 0)
         self.frame_color.setLayout(grid_layout)
@@ -126,10 +127,14 @@ class AcousticModeShapeInputs(AcousticModeShapeInputs_UI):
             plot_type=self.get_plot_type(),
         )
 
-        rrw = app().main_window.results_render_widget
         self.animation_widget.stop_animation()
-        LoadingWindow(rrw.set_plot_setup).run(plot_setup)
-        LoadingWindow(rrw.update_plot).run()
+
+        def update_render():
+            rrw = app().main_window.results_render_widget
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
+
+        LoadingWindow(update_render, delayed=False).run()
 
     def update_transparency_callback(self):
         transparency = self.slider_transparency.value() / 100
