@@ -224,3 +224,9 @@ class ResultsActor(MeshActor):
         self.volume_actor.GetProperty().SetOpacity(opacity)
         self.edge_actor.GetProperty().SetOpacity(opacity)
         self.node_actor.GetProperty().SetOpacity(opacity)
+
+        force_opaque = opacity == 1
+        self.surface_actor.SetForceOpaque(force_opaque)
+        self.volume_actor.SetForceOpaque(force_opaque)
+        self.edge_actor.SetForceOpaque(force_opaque)
+        self.node_actor.SetForceOpaque(force_opaque)
