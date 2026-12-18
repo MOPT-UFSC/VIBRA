@@ -29,10 +29,8 @@ class AcousticNodalSolution3dPlotFrequencyInputs(AcousticNodalSolution3dPlotFreq
     def showEvent(self, event):
         super().showEvent(event)
 
+        app().main_window.action_unhide_all_callback()
         app().main_window.show_results_render_widget()
-
-        if not app().main_window.action_show_acoustic_domains.isChecked():
-            app().main_window.action_show_acoustic_domains.trigger()
 
     def _initialize(self):
         self.selected_frequency_index = None

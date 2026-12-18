@@ -27,10 +27,8 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
     def showEvent(self, event):
         super().showEvent(event)
 
+        app().main_window.action_unhide_all_callback()
         app().main_window.show_results_render_widget()
-
-        if not app().main_window.action_show_structural_domains.isChecked():
-            app().main_window.action_show_structural_domains.trigger()
 
     def _initialize(self):
         self.selected_frequency_index = None

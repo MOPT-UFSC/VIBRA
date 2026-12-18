@@ -29,6 +29,7 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
     def showEvent(self, event=None):
         super().showEvent(event)
 
+        app().main_window.action_unhide_all_callback()
         app().main_window.render_widget_changed.emit()
         app().main_window.view_toolbar.disable_selection_tool()
 
@@ -36,9 +37,6 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
             app().main_window.show_results_render_widget()
         else:
             app().main_window.show_geometry_render_widget()
-
-        if not app().main_window.action_show_structural_domains.isChecked():
-            app().main_window.action_show_structural_domains.trigger()
 
     @property
     def model(self):

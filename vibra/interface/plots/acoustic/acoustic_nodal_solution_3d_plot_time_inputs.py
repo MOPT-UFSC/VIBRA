@@ -39,6 +39,7 @@ class AcousticNodalSolution3dPlotTimeInputs(AcousticNodalSolution3dPlotTimeInput
     def showEvent(self, event=None):
         super().showEvent(event)
 
+        app().main_window.action_unhide_all_callback()
         app().main_window.render_widget_changed.emit()
         app().main_window.view_toolbar.disable_selection_tool()
 
@@ -46,9 +47,6 @@ class AcousticNodalSolution3dPlotTimeInputs(AcousticNodalSolution3dPlotTimeInput
             app().main_window.show_results_render_widget()
         else:
             app().main_window.show_geometry_render_widget()
-
-        if not app().main_window.action_show_acoustic_domains.isChecked():
-            app().main_window.action_show_acoustic_domains.trigger()
 
     @property
     def model(self):
