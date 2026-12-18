@@ -13,8 +13,8 @@ from pathlib import Path
 from molde import Color
 from PySide6.QtWidgets import QApplication
 
-__version__ = "0.7.0"
-__release_date__ = "Oct 2026"
+__version__ = "0.8.0"
+__release_date__ = "Dec 2026"
 
 VERSION = __version__
 RELEASE_DATE = __release_date__
