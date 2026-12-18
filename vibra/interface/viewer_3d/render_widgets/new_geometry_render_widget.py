@@ -232,7 +232,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             fluid = properties._get_property("fluid", volume=volume)
             material = properties._get_property("material", volume=volume)
             porous = properties._get_property("porous_material_model", volume=volume)
-            surfaces: list = mesh.surfaces_from_volume.get(volume)
+            surfaces: list = mesh.surfaces_from_volume.get(volume, [])
 
             if porous is not None:
                 color = color_names.YELLOW_6
@@ -300,7 +300,7 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             if volume not in self.entity_visibility_handler._volumes_to_hide:
                 return volume
 
-    def _surfaces_with_perforated_plate(self):
+    def _surfaces_with_perforated_plate(self) -> list[int]:
         # Find both surfaces of a perforated plate
         assert self.model is not None
         assert self.model.mesh is not None
@@ -313,11 +313,12 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             perforated = properties._get_property("perforated_plate_model", surface=surface)
             decoupling = properties._get_property("degrees_of_freedom_decoupling", surface=surface)
             if (perforated is not None) and (decoupling is not None):
-                complementary_surface = decoupling.get("new_surface_id")
                 surfaces_with_perforated_plates.add(surface)
-                surfaces_with_perforated_plates.add(complementary_surface)
+                complementary_surface = decoupling.get("new_surface_id")
+                if complementary_surface is not None:
+                    surfaces_with_perforated_plates.add(complementary_surface)
 
-        return surfaces_with_perforated_plates
+        return list(surfaces_with_perforated_plates)
 
     def _update_info_text(self):
         _, physical_domain = self.get_analysis_type_and_physical_domain()

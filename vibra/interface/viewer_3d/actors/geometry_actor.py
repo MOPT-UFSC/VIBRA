@@ -587,6 +587,7 @@ class GeometryActor(vtkPropAssembly):
         lut_valid = np.zeros(size, dtype=bool)
 
         for texture, surfaces in texture_to_surfaces.items():
+            surfaces = [i for i in surfaces if 0 <= i < size]
             lut[surfaces] = GeometryTextures(texture).bias()
             lut_valid[surfaces] = True
 
