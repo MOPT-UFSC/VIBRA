@@ -224,7 +224,6 @@ class NewGeometryRenderWidget(VibraRenderWidget):
 
         properties = self.model.properties
 
-        surfaces_with_perforated_plates = self._surfaces_with_perforated_plate()
         color_to_volumes = defaultdict(list)
         texture_to_surfaces = defaultdict(list)
 
@@ -253,9 +252,12 @@ class NewGeometryRenderWidget(VibraRenderWidget):
             color_to_volumes[color].append(volume)
             texture_to_surfaces[texture].extend(surfaces)
 
-        texture_to_surfaces[GeometryTextures.HOLES_TEXTURE].extend(surfaces_with_perforated_plates)
         self.geometry_actor.paint_volumes_batched(color_to_volumes)
         self.geometry_actor.set_surface_texture_batched(texture_to_surfaces)
+
+        surfaces_with_perforated_plates = self._surfaces_with_perforated_plate()
+        self.geometry_actor.set_surfaces_texture(GeometryTextures.HOLES_TEXTURE, surfaces_with_perforated_plates)
+        self.geometry_actor.paint_surfaces(color_names.WHITE, surfaces_with_perforated_plates)
 
     def click_end_callback(self, x1: int, y1: int):
         # TODO: move this method to the tools
