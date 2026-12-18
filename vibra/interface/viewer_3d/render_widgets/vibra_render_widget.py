@@ -40,6 +40,7 @@ class VibraRenderWidget(CommonRenderWidget):
         self._is_double_click = False
         self._must_update = False
 
+        self.renderer.UseDepthPeelingOn()
         self.renderer.GetActiveCamera().ParallelProjectionOn()
 
     def update_plot(self):
