@@ -70,6 +70,21 @@ class ResultsViewerWidget(QWidget):
             AcousticNodalSolution3dPlotTimeInputs,
         ))
 
+    def current_widget_is_3d_plot(self) -> bool:
+        return isinstance(self.current_widget, (
+            StructuralModeShapeInputs,
+            StructuralNodalSolution3dPlotFrequencyInputs,
+            StructuralNodalSolution3dPlotStaticInputs,
+            StructuralNodalSolution3dPlotTimeInputs,
+            StructuralStress3dPlotFrequencyInputs,
+            StructuralStress3dPlotStaticInputs,
+            StructuralStress3dPlotTimeInputs,
+            AcousticModeShapeInputs,
+            AcousticNodalSolution3dPlotFrequencyInputs,
+            AcousticNodalSolution3dPlotTimeInputs,
+            AllowablePulsations3DPlotForScrewCompressorInputs,
+        ))
+
     def _configure_main_widget(self):
 
         self.main_frame = QFrame()
@@ -137,6 +152,8 @@ class ResultsViewerWidget(QWidget):
         self.results_viewer_items.update_tree_visibility_after_solution()
 
     def add_modal_widget(self, domain: str):
+
+        app().main_window.set_all_show_domains_actions_disabled(True)
         app().main_window.results_render_widget.reset_plot_setup()
 
         match domain:
@@ -151,6 +168,8 @@ class ResultsViewerWidget(QWidget):
         self.add_widget(self.current_widget)
 
     def add_structural_nodal_solution_3d_plot_widget(self, plot_type: str):
+
+        app().main_window.set_all_show_domains_actions_disabled(True)
         app().main_window.results_render_widget.reset_plot_setup()
 
         match plot_type:
@@ -167,6 +186,8 @@ class ResultsViewerWidget(QWidget):
         self.add_widget(self.current_widget)
 
     def add_stresses_3d_plot_widget(self, plot_type: str):
+
+        app().main_window.set_all_show_domains_actions_disabled(True)
         app().main_window.results_render_widget.reset_plot_setup()
 
         match plot_type:
@@ -184,6 +205,8 @@ class ResultsViewerWidget(QWidget):
 
     def add_structural_nodal_solution_2d_plot_widget(self, plot_type: str):
 
+        app().main_window.set_all_show_domains_actions_disabled(False)
+
         match plot_type:
             case "frequency":
                 self.current_widget = self.process_input(StructuralNodalSolution2dPlotFrequencytInputs)
@@ -198,6 +221,8 @@ class ResultsViewerWidget(QWidget):
 
     def add_stresses_2d_plot_widget(self, plot_type: str):
 
+        app().main_window.set_all_show_domains_actions_disabled(False)
+
         match plot_type:
             case "frequency":
                 self.current_widget = self.process_input(StructuralStress2dPlotFrequencyInputs)
@@ -211,6 +236,8 @@ class ResultsViewerWidget(QWidget):
         self.add_widget(self.current_widget)
 
     def add_acoustic_nodal_solution_3d_plot_widget(self, plot_type: str):
+
+        app().main_window.set_all_show_domains_actions_disabled(True)
         app().main_window.results_render_widget.reset_plot_setup()
 
         match plot_type:
@@ -227,6 +254,8 @@ class ResultsViewerWidget(QWidget):
         self.add_widget(self.current_widget)
 
     def add_acoustic_nodal_solution_2d_plot_widget(self, plot_type: str):
+
+        app().main_window.set_all_show_domains_actions_disabled(False)
 
         match plot_type:
             case "frequency":

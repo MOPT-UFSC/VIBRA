@@ -581,6 +581,7 @@ class MainWindow(MainWindow_UI):
         self.action_model_workspace.setChecked(True)
         self.action_mesh_workspace.setChecked(False)
         self.action_results_workspace.setChecked(False)
+        self.set_all_show_domains_actions_disabled(False)
 
         self.view_toolbar.enable_selection_tool()
 
@@ -605,6 +606,7 @@ class MainWindow(MainWindow_UI):
         self.action_mesh_workspace.setChecked(True)
         self.action_model_workspace.setChecked(False)
         self.action_results_workspace.setChecked(False)
+        self.set_all_show_domains_actions_disabled(False)
 
         self.view_toolbar.enable_selection_tool()
 
@@ -637,6 +639,9 @@ class MainWindow(MainWindow_UI):
 
         self.render_widgets_stack.setCurrentWidget(self.geometry_render_widget)
         self.stacked_setup.setCurrentWidget(self.results_viewer_widget)
+
+        is_plot_3d = self.results_viewer_widget.current_widget_is_3d_plot()
+        self.set_all_show_domains_actions_disabled(is_plot_3d)
 
         self.results_viewer_widget.results_viewer_items.update_items()
         self.analysis_toolbar.update_analysis_combo_boxes()
@@ -720,6 +725,11 @@ class MainWindow(MainWindow_UI):
 
         self.reload_visualization_filter()
         self.visualization_changed.emit()
+
+    def set_all_show_domains_actions_disabled(self, disable: bool):
+        self.action_show_acoustic_domains.setDisabled(disable)
+        self.action_show_structural_domains.setDisabled(disable)
+        self.action_show_undefined_domains.setDisabled(disable)
 
     def action_unhide_all_callback(self):
         self.action_show_acoustic_domains.setChecked(False)
