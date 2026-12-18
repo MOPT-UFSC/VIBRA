@@ -49,6 +49,8 @@ from vibra.interface.viewer_3d.render_widgets.new_results_render_widget import N
 from vibra.interface.welcome_widget import WelcomeWidget
 from vibra.utils.interface_utils import ColorMode, SectionPlaneMode, VisualizationFilter, block_signals
 
+logger = logging.getLogger(__name__)
+
 
 class MainWindow(MainWindow_UI):
     theme_changed = Signal(str)
@@ -523,18 +525,18 @@ class MainWindow(MainWindow_UI):
     def update_plots(self, reset_camera=False):
         self.model_setup_widget.model_setup_items.update_items_appearance()
 
-        logging.info("Updating geometry renderer [1/3]")
+        logger.info("Updating geometry renderer [1/3]")
         self.geometry_render_widget.update_plot(reset_camera)
 
-        logging.info("Updating mesh renderer [2/3]")
+        logger.info("Updating mesh renderer [2/3]")
         self.mesh_render_widget.update_plot(reset_camera)
 
-        logging.info("Updating results renderer [3/3]")
+        logger.info("Updating results renderer [3/3]")
         self.results_render_widget.update_plot(reset_camera)
 
         # renders_number = self.render_widgets_stack.count()
         # for i in range(renders_number):
-        #     logging.info(f"Updating renders... [{i + 1}/{renders_number}]")
+        #     logger.info(f"Updating renders... [{i + 1}/{renders_number}]")
         #     widget = self.render_widgets_stack.widget(i)
         #     if isinstance(widget, CommonRenderWidget):
         #         widget.update_plot(reset_camera)
@@ -849,12 +851,12 @@ class MainWindow(MainWindow_UI):
 
             file_extension = Path(imported_path).suffix.strip(".").lower()
             import_label = "geometry" if file_extension in SUPPORTED_GEOMETRY_EXTENSIONS else "mesh"
-            logging.info(f"Importing the {import_label} file... (10%)")
+            logger.info(f"Importing the {import_label} file... (10%)")
 
             self.setWindowTitle("New project")
             self.reset_temporary_vibra_folder()
 
-            logging.info(f"Importing the {import_label} file... (20%)")
+            logger.info(f"Importing the {import_label} file... (20%)")
             self._import_geometry_or_mesh(imported_path)
 
         LoadingWindow(import_callback, delayed=False).run()
@@ -892,7 +894,7 @@ class MainWindow(MainWindow_UI):
         app().project.model.properties.material_library = current_material_library
 
         def import_callback():
-            logging.info("Importing the geometry file... (25%)")
+            logger.info("Importing the geometry file... (25%)")
             self.import_geometry(imported_path)
 
         LoadingWindow(import_callback, delayed=False).run()
@@ -915,7 +917,7 @@ class MainWindow(MainWindow_UI):
         app().project.model.properties.material_library = current_material_library
 
         def import_callback():
-            logging.info("Importing the mesh file... (25%)")
+            logger.info("Importing the mesh file... (25%)")
             self.import_mesh(imported_path)
 
         LoadingWindow(import_callback, delayed=False).run()
@@ -954,14 +956,14 @@ class MainWindow(MainWindow_UI):
     def save_project_as(self, path: str, ignore_results_data: bool = False, ignore_mesh_data: bool = False):
 
         def save_data(path):
-            logging.info("Saving project data... [10/100]")
+            logger.info("Saving project data... [10/100]")
             path = Path(path)
             project = app().project
             project.model.thumbnail = self.geometry_render_widget.get_thumbnail_without_background()
 
             app().config.add_recent_file(path)
             app().config.write_last_folder_path_in_file("project_folder", path)
-            logging.info("Saving project data... [30/100]")
+            logger.info("Saving project data... [30/100]")
 
             project.save_project(
                 path,
@@ -969,12 +971,12 @@ class MainWindow(MainWindow_UI):
                 ignore_results_data=ignore_results_data,
                 ignore_mesh_data=ignore_mesh_data,
             )
-            logging.info("Saving project data... [75/100]")
+            logger.info("Saving project data... [75/100]")
 
             # Update interface
             self.update_recents_menu()
             self.setWindowTitle(project.model.name)
-            logging.info("The project data has been saved. [100/100]")
+            logger.info("The project data has been saved. [100/100]")
 
         LoadingWindow(save_data, delayed=False).run(path)
 
@@ -992,16 +994,22 @@ class MainWindow(MainWindow_UI):
         self.open_project(project_path)
 
     def import_geometry(self, path: Path | str):
+        logger.info("Importing geometry [1/100]")
         app().config.write_last_folder_path_in_file("geometry_mesh_folder", path)
 
+        logger.info("Importing geometry [20/100]")
         path = Path(path)
         app().project.import_geometry(path)
+        
+        logger.info("Importing geometry [30/100]")
         app().project.generate_visual_mesh()
+        logger.info("Importing geometry [80/100]")
 
         # Interface update
         self.action_section_plane_callback(False)
         self.update_dependency_injection()
         self.update_plots(reset_camera=True)
+        logger.info("Importing geometry [90/100]")
 
         self.update_geometry_information()
         self.update_toolbar_and_menu_items_after_load_project()
@@ -1009,6 +1017,7 @@ class MainWindow(MainWindow_UI):
         self.view_toolbar.show_render_tools()
         self.set_toolbars_enabled(True)
         self.action_model_workspace_callback()
+        logger.info("Importing geometry [100/100]")
 
     def import_mesh(self, path: Path | str):
         app().config.write_last_folder_path_in_file("geometry_mesh_folder", path)
@@ -1042,7 +1051,7 @@ class MainWindow(MainWindow_UI):
             else:
                 project_name = "Recover project"
 
-            logging.info(f"Opening the project {project_name}... [1/4]")
+            logger.info(f"Opening the project {project_name}... [1/4]")
 
             self.entity_visibility.unhide_all()
             self.selection.clear_selection()
@@ -1418,7 +1427,7 @@ class MainWindow(MainWindow_UI):
             for i in range(self.render_widgets_stack.count()):
                 widget = self.render_widgets_stack.widget(i)
                 if hasattr(widget, "update_hidden_plot"):
-                    logging.info(f"Updating render... [{i + 1}/{N}]")
+                    logger.info(f"Updating render... [{i + 1}/{N}]")
                     widget.update_hidden_plot()
 
         LoadingWindow(update_plot_callback, delayed=False).run()
