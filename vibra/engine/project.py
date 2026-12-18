@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import logging
+from gc import collect
 from pathlib import Path
 from time import perf_counter
 from typing import Optional
-from gc import collect
 
 import numpy as np
 from PIL.Image import Image
@@ -16,8 +16,8 @@ from vibra.engine.analysis_info import (
     AnalysisType,
     HarmonicAnalysisSetup,
     ModalAnalysisSetup,
-    StaticAnalysisSetup,
     PhysicalDomain,
+    StaticAnalysisSetup,
 )
 from vibra.engine.assemblers import AcousticAssembler, StructuralAssembler
 from vibra.engine.checkers.analysis_checker import AnalysisChecker

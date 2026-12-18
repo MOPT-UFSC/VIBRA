@@ -68,6 +68,10 @@ class AnalysisChecker:
         if not self.model.is_there_a_valid_analysis_setup():
             raise errors.InvalidAnalysisSetupError("An invalid analysis setup has been configured.")
 
+    def mesh_post_processing_checks(self):
+        self.check_mesh()
+        self.check_solid_elements_for_all_volumes()
+
     def check_acoustic_harmonic_analysis(self, is_resume: bool = False):
         self.check_can_resume(is_resume)
         self.check_mesh()
@@ -171,6 +175,15 @@ class AnalysisChecker:
             text += "The model solution will stay deactivated until the collapsed-related \n"
             text += "issues have been addressed."
             raise errors.InvalidMeshSetupError(text)
+
+    def check_solid_elements_for_all_volumes(self):
+        for vol_id in self.mesh.all_volume_ids():
+            elements_3d = self.mesh.elements_from_volume.get(vol_id, [])
+            if len(elements_3d) == 0:
+                text = f"The volume {vol_id} contains no solid elements. We reccomend that you "
+                text += "correct all geometry-related issues and improve the domain discretization "
+                text += "by reducing the element size to obtain a valid mesh."
+                raise errors.InvalidMeshSetupError(text)
 
     def check_solid_elements_for_acoustic_domains(self):
 
