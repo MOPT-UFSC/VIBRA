@@ -199,6 +199,7 @@ class MeshActor(vtkPropAssembly):
         self.surface_data.GetCellData().SetScalars(self.surface_colors)
         self.surface_mapper.SetInputData(self.surface_data)
         self.surface_mapper.StaticOn()
+        self.surface_actor.SetForceOpaque(True)
         self.surface_actor.SetMapper(self.surface_mapper)
         self.AddPart(self.surface_actor)
 
@@ -214,12 +215,14 @@ class MeshActor(vtkPropAssembly):
             "if (opacity < 1) { discard; }\n//VTK::Light::Impl",
             False,
         )
+        self.volume_actor.SetForceOpaque(True)
         self.volume_actor.SetMapper(self.volume_mapper)
         self.AddPart(self.volume_actor)
 
         self.section_cutter.SetInputData(self.volume_data)
         self.section_mapper.SetInputConnection(self.section_cutter.GetOutputPort())
         self.section_mapper.InterpolateScalarsBeforeMappingOn()
+        self.section_actor.SetForceOpaque(True)
         self.section_actor.SetMapper(self.section_mapper)
         self.AddPart(self.section_actor)
 
