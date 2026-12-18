@@ -1,5 +1,5 @@
 from functools import cached_property
-from typing import Generator, Iterator, Self, override
+from typing import override
 
 import numpy as np
 

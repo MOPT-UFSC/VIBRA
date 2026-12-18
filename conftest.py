@@ -42,7 +42,7 @@ def material() -> Material:
 
 @pytest.fixture(scope="module")
 def acoustic_model(fluid: Fluid) -> Model:
-    path = str(PROJECT_DIR / "data/examples/geometry_files/cylinder.step")
+    path = str(PROJECT_DIR / "examples/geometry_files/cylinder.step")
     mesh_setup = MeshSetup(minimum_element_size=50, maximum_element_size=50)
 
     model = Model()
@@ -72,7 +72,7 @@ def viscous_thermal_acoustic_model(acoustic_model: Model) -> Model:
         "section_type": "Circular duct",
         "diameter": 0.005,
     }
-    acoustic_model.set_viscous_thermal_model_data(viscous_thermal_model_data, volume=1)
+    acoustic_model.properties._set_property("viscous_thermal_model", viscous_thermal_model_data, volume=1)
     analysis_setup = acoustic_model.get_harmonic_analysis_setup(
         analysis_id=AnalysisID.ACOUSTIC_HARMONIC,
         frequency_spacing=FrequencySpacing.EQUALLY_DISTRIBUTED,
@@ -102,7 +102,7 @@ def material() -> Material:
 
 @pytest.fixture(scope="module")
 def structural_model(material: Material) -> Model:
-    path = path = str(PROJECT_DIR / "data/examples/geometry_files/curve_L_3D.step")
+    path = str(PROJECT_DIR / "examples/geometry_files/curve_L_3D.step")
     mesh_setup = MeshSetup(minimum_element_size=50, maximum_element_size=50)
 
     model = Model()

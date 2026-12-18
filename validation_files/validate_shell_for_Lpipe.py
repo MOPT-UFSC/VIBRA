@@ -46,7 +46,7 @@ def load_external_mesh_and_solve():
     t0 = time()
     external_mesh = ExternalMeshData()
     external_mesh.read_file(mesh_path)
-    external_mesh.set_named_selections(list(named_selecion_to_tag.keys()))
+    external_mesh.set_named_selections(named_selecion_to_tag)
     external_mesh.decode_mesh_data_from_file()
 
     # nodes_from_named_selection = external_mesh.nodes_from_named_selection
@@ -122,19 +122,19 @@ def load_external_mesh_and_solve():
         "element_type": "2d_element",
         "real_values": [100.0, None, None],
         "imag_values": [0.0, None, None],
-        "unit": "N/m²",
+        "units": "N/m²",
     }
 
     model.properties._set_property("distributed_loads", distributed_load_data, surface=3)
 
     # Define the analysis frequency setup
     analysis_setup = model.get_harmonic_analysis_setup(
-        analysis_id = AnalysisID.STRUCTURAL_HARMONIC,
-        frequency_spacing = FrequencySpacing.EQUALLY_DISTRIBUTED,
-        f_min = 2,
-        f_max = 300,
-        f_step = 2,
-        global_damping = (1e-3, 1e-7, 0),
+        analysis_id=AnalysisID.STRUCTURAL_HARMONIC,
+        frequency_spacing=FrequencySpacing.EQUALLY_DISTRIBUTED,
+        f_min=2,
+        f_max=300,
+        f_step=2,
+        global_damping=(1e-3, 1e-7, 0),
     )
 
     frequencies = analysis_setup.get_frequencies()
@@ -143,7 +143,7 @@ def load_external_mesh_and_solve():
 
     # Define and process the assemble
     assembler = StructuralAssembler(model)
-    assembler.assemble_global_matrices_and_excitations(print_log=True)
+    assembler.process_global_matrices_data_and_excitations(print_log=True)
 
     # Initialize the solver
     # modal_solver = ModalSolver(assembler)

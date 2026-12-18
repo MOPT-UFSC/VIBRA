@@ -46,16 +46,21 @@ class AcousticExcitationsAssembler:
         self.integration_data_Qms_1d: MassSourceData | None = None
         self.integration_data_Qms_2d: MassSourceData | None = None
 
-        self.ind_rows_Qmsf_1d = np.array([], dtype=int)
-        self.ind_cols_Qmsf_1d = np.array([], dtype=int)
+        self.rows_Qmsf_1d = np.array([], dtype=np.int32)
+        self.cols_Qmsf_1d = np.array([], dtype=np.int32)
 
-        self.ind_rows_Qmsf_2d = np.array([], dtype=int)
-        self.ind_cols_Qmsf_2d = np.array([], dtype=int)
+        self.rows_Qmsf_2d = np.array([], dtype=np.int32)
+        self.cols_Qmsf_2d = np.array([], dtype=np.int32)
 
 
     @property
     def model(self):
         return self.assembler.model
+
+
+    @property
+    def mesh(self):
+        return self.assembler.model.mesh
 
 
     @property
@@ -73,7 +78,7 @@ class AcousticExcitationsAssembler:
         return self.assembler.element_2d
 
 
-    def get_prescribed_pressure_model_excitation(self, index: int = 0):
+    def get_prescribed_pressure_model_excitation(self, C: csr_matrix, M: csr_matrix, K: csr_matrix, index: int = 0):
         """
         This method computes the equivalent loads resulting from the degrees of freedom
         prescription to compound the acoustic model excitation vector.
@@ -99,23 +104,20 @@ class AcousticExcitationsAssembler:
         frequencies = analysis_setup.get_frequencies()
         omega = 2 * np.pi * frequencies[index]
 
+        # prescribed values
         values = self.assembler.prescribed_values[:, index]
 
-        Kr = self.assembler.stiffness_matrix_r
-        Mr = self.assembler.mass_matrix_r
-        Cr = self.assembler.damping_matrices_2d.damping_matrix_r
-        Cr_visc = self.assembler.damping_matrices_3d.visc_damping_matrix_r
+        # prescribed indices
+        idx = self.assembler.prescribed_dof_indices
 
-        Kr_add = Kr @ values
-        Mr_add = Mr @ values
-        Cr_add = (Cr + Cr_visc) @ values
+        # reduced global matrices Cr, Mr, Kr
+        Cr = C[:, idx]
+        Mr = M[:, idx]
+        Kr = K[:, idx]
 
-        F_Kadd = Kr_add
-        F_Madd = -(omega**2) * Mr_add
-        F_Cadd = 1j * omega * Cr_add
-        F_eq = F_Kadd + F_Madd + F_Cadd
+        F_eq = (-(omega**2) * Mr + (1j * omega) * Cr + Kr) @ values
 
-        return F_eq[self.assembler.unprescribed_dof_indices]
+        return F_eq
 
 
     def get_excitation_data_for_element_integration(self, property_label: str) -> AcousticExcitationData | None:
@@ -139,11 +141,12 @@ class AcousticExcitationsAssembler:
         connectivities = {}
         integration_data = {}
 
-        for key, data in self.properties.surface_properties.items():
+        for (prop, tags), data in self.properties.surface_properties.items():
 
-            prop, surface_id = key
             if prop != property_label:
                 continue
+
+            surface_ids = (tags,) if isinstance(tags, int) else tags
 
             data: dict
             if not data.get("element_integration", True):
@@ -151,41 +154,50 @@ class AcousticExcitationsAssembler:
 
             complex_values = data.get("values")[0]
 
-            if property_label in ["compressor_excitation_spectrum", "compressor_excitation_waveform"]:
-                excitation_type = data.get("excitation_type")
+            # compute the areas
+            self.model.mesh.process_face_elements_connected_to_nodes(surface_ids)
 
-                if excitation_type in ["mass flow rate", "volumetric flow rate"]:
+            area = 0
+            for surf_id in surface_ids:
+                connect = self.mesh.get_connectivity_from_surface(surf_id)
+                area += self.element_2d.integrate_area(connect)
 
-                    # compute the nozzle area
-                    self.model.mesh.process_face_elements_connected_to_nodes(surface_id)
-                    area = self.model.mesh.surface_area_from_element_integration.get(surface_id, 0)
+            for surf_id in surface_ids:
 
-                    if excitation_type == "mass flow rate":
-                        # get the fluid density
-                        density, _ = self.get_fluid_properties_from_surface(surface_id)
+                if property_label in ["compressor_excitation_spectrum", "compressor_excitation_waveform"]:
+                    excitation_type = data.get("excitation_type")
 
-                        # convert the mass flow rate to surface velocity (oscilatting flow)
-                        complex_values /= (density * area)
+                    if excitation_type in ["mass flow rate", "volumetric flow rate"]:
 
-                    else:
-                        # convert the volumetric flow rate to surface velocity (oscilatting flow)
-                        complex_values /= area
+                        if excitation_type == "mass flow rate":
+                            # get the fluid density
+                            density, _ = self.get_fluid_properties_from_surface(surf_id)
 
-            # normalize data type to array
-            complex_values_array = self.assembler.get_value_in_array_form(complex_values, flatten=True)
+                            # convert the mass flow rate to surface velocity (oscilatting flow)
+                            _complex_values = complex_values / (density * area)
 
-            surf_elements = list(self.model.mesh.elements_from_surface.get(surface_id))
-            surf_connect = self.model.mesh.get_connectivity_from_surface(surface_id)
+                        else:
+                            # convert the volumetric flow rate to surface velocity (oscilatting flow)
+                            _complex_values = complex_values / area
 
-            for i, el in enumerate(surf_elements):
-                connectivities[el] = surf_connect[i]
-                aux_data[el] = complex_values_array
+                else:
+                    _complex_values = complex_values
+
+                # normalize data type to array
+                complex_values_array = self.assembler.get_value_in_array_form(_complex_values, ravel=True)
+
+                surf_elements = list(self.model.mesh.elements_from_surface.get(surf_id))
+                surf_connect = self.model.mesh.get_connectivity_from_surface(surf_id)
+
+                for i, el in enumerate(surf_elements):
+                    connectivities[el] = surf_connect[i]
+                    aux_data[el] = complex_values_array
 
         if connectivities:
 
             integration_data = {
-                "connectivities" : np.array(list(connectivities.values()), dtype=int),
-                "surface_data" : np.array(list(aux_data.values()), dtype=complex),
+                "connectivities" : np.array(list(connectivities.values()), dtype=np.int32),
+                "surface_data" : np.array(list(aux_data.values()), dtype=np.complex128),
                 }
 
             return AcousticExcitationData(**integration_data)
@@ -251,7 +263,7 @@ class AcousticExcitationsAssembler:
 
             mu_0 = fluid_properties.get("mu_0")
             rho_f = fluid_properties.get("rho_f")
-            _rho_f = self.assembler.get_value_in_array_form(rho_f, flatten=True)
+            _rho_f = self.assembler.get_value_in_array_form(rho_f, ravel=True)
 
             _factor_Qms1 = 1 / _rho_f
             _factor_Qms2 = (4 * mu_0) / (3 * _rho_f**2)
@@ -267,7 +279,7 @@ class AcousticExcitationsAssembler:
         if aux_connect:
 
             integration_data = {
-                "connectivities": np.array(list(aux_connect.values()), dtype=int),
+                "connectivities": np.array(list(aux_connect.values()), dtype=np.int32),
                 "factor_Qms1": np.array(list(factor_Qms1.values())),
                 "factor_Qms2": np.array(list(factor_Qms2.values())),
             }
@@ -305,7 +317,7 @@ class AcousticExcitationsAssembler:
 
             mu_0 = fluid_properties.get("mu_0")
             rho_f = fluid_properties.get("rho_f")
-            _rho_f = self.assembler.get_value_in_array_form(rho_f, flatten=True)
+            _rho_f = self.assembler.get_value_in_array_form(rho_f, ravel=True)
 
             _factor_Qms1 = 1 / _rho_f
             _factor_Qms2 = (4 * mu_0) / (3 * _rho_f**2)
@@ -321,7 +333,7 @@ class AcousticExcitationsAssembler:
         if aux_connect:
 
             integration_data = {
-                "connectivities": np.array(list(aux_connect.values()), dtype=int),
+                "connectivities": np.array(list(aux_connect.values()), dtype=np.int32),
                 "factor_Qms1": np.array(list(factor_Qms1.values())),
                 "factor_Qms2": np.array(list(factor_Qms2.values())),
             }
@@ -360,7 +372,7 @@ class AcousticExcitationsAssembler:
                     continue
 
                 if self.mass_source_vector_points is None:
-                    self.mass_source_vector_points = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=complex)
+                    self.mass_source_vector_points = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=np.complex128)
 
                 volume_id = data.get("volume_id")
                 if volume_id is None:
@@ -381,7 +393,7 @@ class AcousticExcitationsAssembler:
                     node_id = self.model.mesh.nodes_from_points.get(point_id)
 
                 # normalize data type to array
-                complex_values_array = self.assembler.get_value_in_array_form(values[0], flatten=True)
+                complex_values_array = self.assembler.get_value_in_array_form(values[0], ravel=True)
 
                 self.mass_source_vector_points[node_id, :] += complex_values_array / fluid.fluid_density
 
@@ -411,7 +423,7 @@ class AcousticExcitationsAssembler:
                 continue
 
             if self.mass_source_vector_lines is None:
-                self.mass_source_vector_lines = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=complex)
+                self.mass_source_vector_lines = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=np.complex128)
 
             values = data.get("values")
             if values is None:
@@ -454,7 +466,7 @@ class AcousticExcitationsAssembler:
                 continue
 
             if self.mass_source_vector_surfaces is None:
-                self.mass_source_vector_surfaces = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=complex)
+                self.mass_source_vector_surfaces = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=np.complex128)
 
             values = data.get("values")
             if values is None:
@@ -497,7 +509,7 @@ class AcousticExcitationsAssembler:
                 continue
 
             if self.mass_source_vector_volumes is None:
-                self.mass_source_vector_volumes = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=complex)
+                self.mass_source_vector_volumes = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=np.complex128)
 
             values = data.get("values")
             if values is None:
@@ -546,7 +558,7 @@ class AcousticExcitationsAssembler:
                 connectivities = self.integration_data_Qms_1d.connectivities
 
                 logging.info("Processing the mass source data to assemble matrices (1d elements)... [2/2]")
-                self.ind_rows_Qmsf_1d, self.ind_cols_Qmsf_1d = self.element_1d.get_rows_and_cols_indices_2D(connectivities)
+                self.rows_Qmsf_1d, self.cols_Qmsf_1d = self.element_1d.get_rows_and_cols_indices_2D(connectivities)
                 self.int1d_NtN, self.int1d_BtB = self.element_1d.stacked_matrices_NtN_and_BtB()
 
         if isinstance(self.mass_source_vector_surfaces, np.ndarray):
@@ -558,7 +570,7 @@ class AcousticExcitationsAssembler:
                 connectivities = self.integration_data_Qms_2d.connectivities
 
                 logging.info("Processing the mass source data to assemble matrices (2d elements)... [2/2]")
-                self.ind_rows_Qmsf_2d, self.ind_cols_Qmsf_2d = self.element_2d.get_rows_and_cols_indices_2D(connectivities)
+                self.rows_Qmsf_2d, self.cols_Qmsf_2d = self.element_2d.get_rows_and_cols_indices_2D(connectivities)
                 self.int2d_NtN, self.int2d_BtB = self.element_2d.stacked_matrices_NtN_and_BtB()
 
 
@@ -622,10 +634,10 @@ class AcousticExcitationsAssembler:
         factor_Qms2 = self.integration_data_Qms_1d.factor_Qms2
 
         data_Qms1: np.ndarray = factor_Qms1[:, index].reshape(-1, 1, 1) * self.int1d_NtN
-        self.Qms1_1d = csr_matrix((data_Qms1.flatten(), (self.ind_rows_Qmsf_1d, self.ind_cols_Qmsf_1d)), shape=self.model.gm_shape)
+        self.Qms1_1d = csr_matrix((data_Qms1.ravel(), (self.rows_Qmsf_1d, self.cols_Qmsf_1d)), shape=self.model.gm_shape)
 
         data_Qms2: np.ndarray = factor_Qms2[:, index].reshape(-1, 1, 1) * self.int1d_BtB
-        self.Qms2_1d = csr_matrix((data_Qms2.flatten(), (self.ind_rows_Qmsf_1d, self.ind_cols_Qmsf_1d)), shape=self.model.gm_shape)
+        self.Qms2_1d = csr_matrix((data_Qms2.ravel(), (self.rows_Qmsf_1d, self.cols_Qmsf_1d)), shape=self.model.gm_shape)
 
         if self.model.drop_domain:
             acoustic_dofs_indices = self.assembler.acoustic_dofs_indices
@@ -656,10 +668,10 @@ class AcousticExcitationsAssembler:
         factor_Qms2 = self.integration_data_Qms_2d.factor_Qms2
 
         data_Qms1: np.ndarray = factor_Qms1[:, index].reshape(-1, 1, 1) * self.int2d_NtN
-        self.Qms1_2d = csr_matrix((data_Qms1.flatten(), (self.ind_rows_Qmsf_2d, self.ind_cols_Qmsf_2d)), shape=self.model.gm_shape)
+        self.Qms1_2d = csr_matrix((data_Qms1.ravel(), (self.rows_Qmsf_2d, self.cols_Qmsf_2d)), shape=self.model.gm_shape)
 
         data_Qms2: np.ndarray = factor_Qms2[:, index].reshape(-1, 1, 1) * self.int2d_BtB
-        self.Qms2_2d = csr_matrix((data_Qms2.flatten(), (self.ind_rows_Qmsf_2d, self.ind_cols_Qmsf_2d)), shape=self.model.gm_shape)
+        self.Qms2_2d = csr_matrix((data_Qms2.ravel(), (self.rows_Qmsf_2d, self.cols_Qmsf_2d)), shape=self.model.gm_shape)
 
         if self.model.drop_domain:
             acoustic_dofs_indices = self.assembler.acoustic_dofs_indices
@@ -688,11 +700,14 @@ class AcousticExcitationsAssembler:
 
         factor_Qms1, factor_Qms2 = self.compute_mass_source_load_factors_for_volumes(index=index)
 
-        data_Qms1: np.ndarray = factor_Qms1 * self.int3d_NtN
-        self.Qms1_3d = csr_matrix((data_Qms1.flatten(), (self.ind_rows, self.ind_cols)), shape=self.model.gm_shape)
+        rows = self.assembler.rows
+        cols = self.assembler.cols
 
-        data_Qms2: np.ndarray = factor_Qms2 * self.int3d_BtB
-        self.Qms2_3d = csr_matrix((data_Qms2.flatten(), (self.ind_rows, self.ind_cols)), shape=self.model.gm_shape)
+        data_Qms1: np.ndarray = factor_Qms1 * self.assembler.int3d_NtN
+        data_Qms2: np.ndarray = factor_Qms2 * self.assembler.int3d_BtB
+
+        self.Qms1_3d = csr_matrix((data_Qms1.ravel(), (rows, cols)), shape=self.model.gm_shape)
+        self.Qms2_3d = csr_matrix((data_Qms2.ravel(), (rows, cols)), shape=self.model.gm_shape)
 
         if self.model.drop_domain:
             acoustic_dofs_indices = self.assembler.acoustic_dofs_indices
@@ -750,10 +765,10 @@ class AcousticExcitationsAssembler:
         """
 
         if self.mass_flow_vector is None:
-            self.mass_flow_vector = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=complex)
+            self.mass_flow_vector = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=np.complex128)
 
         acoustic_excitation = defaultdict(float)
-        aux_ones = np.ones((self.assembler.number_frequencies), dtype=complex)
+        aux_ones = np.ones((self.assembler.number_frequencies), dtype=np.complex128)
 
         for (property, surface_id), data in self.properties.surface_properties.items():
             if property in ["surface_velocity", "reciprocating_compressor_excitation"]:
@@ -802,7 +817,7 @@ class AcousticExcitationsAssembler:
         """
 
         if self.mass_flow_vector is None:
-            self.mass_flow_vector = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=complex)
+            self.mass_flow_vector = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=np.complex128)
 
         prop_labels = [
             "surface_velocity",
@@ -819,10 +834,6 @@ class AcousticExcitationsAssembler:
 
             connectivities_sv = integration_data_sv.connectivities
             surface_data_sv = integration_data_sv.surface_data
-
-            # from vibra import app
-            # surf_connect = self.model.mesh.get_connectivity_from_surface(4)
-            # app().main_window.selection.set_mesh_selection(nodes=surf_connect.flatten())
 
             self.element_2d.reorder_connect(connectivities_sv)
             for i, complex_values in enumerate(surface_data_sv):
@@ -878,8 +889,5 @@ class AcousticExcitationsAssembler:
         if self.model.drop_domain:
             acoustic_dofs_indices = self.assembler.acoustic_dofs_indices
             self.mass_flow_vector = self.mass_flow_vector[acoustic_dofs_indices, :]
-
-        if self.assembler.prescribed_dof_indices:
-            self.mass_flow_vector = self.mass_flow_vector[self.assembler.unprescribed_dof_indices, :]
 
         return self.mass_flow_vector

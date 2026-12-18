@@ -98,8 +98,7 @@ class HarmonicAnalysisSetupInput(HarmonicAnalysisSetupInput_UI):
         self.lineEdit_modes_to_expand.setValidator(QIntValidator(0, 1e5))
 
         # frequency inputs validators
-        fmin_lowest_value = 0 if AnalysisID.is_structural(self.analysis_id) else 1e-6
-        self.lineEdit_fmin.setValidator(StrictDoubleValidator(fmin_lowest_value, 1e8, 8))
+        self.lineEdit_fmin.setValidator(StrictDoubleValidator(1e-12, 1e8, 8))
         self.lineEdit_fmax.setValidator(StrictDoubleValidator(1e-3, 1e8, 8))
         self.lineEdit_fstep.setValidator(StrictDoubleValidator(1e-8, 1e8, 8))
 

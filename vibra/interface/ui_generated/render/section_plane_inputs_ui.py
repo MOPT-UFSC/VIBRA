@@ -23,7 +23,7 @@ class Ui_Form(object):
     def setupUi(self, Form):
         if not Form.objectName():
             Form.setObjectName(u"Form")
-        Form.resize(392, 426)
+        Form.resize(392, 462)
         self.gridLayout = QGridLayout(Form)
         self.gridLayout.setSpacing(4)
         self.gridLayout.setObjectName(u"gridLayout")
@@ -393,6 +393,18 @@ class Ui_Form(object):
         QWidget.setTabOrder(self.pushButton_cancel, self.pushButton_apply)
 
         self.retranslateUi(Form)
+        self.relative_plane_position_x_slider.valueChanged.connect(self.relative_plane_position_x_spinbox.setValue)
+        self.relative_plane_position_x_spinbox.valueChanged.connect(self.relative_plane_position_x_slider.setValue)
+        self.relative_plane_position_y_slider.valueChanged.connect(self.relative_plane_position_y_spinbox.setValue)
+        self.relative_plane_position_y_spinbox.valueChanged.connect(self.relative_plane_position_y_slider.setValue)
+        self.relative_plane_position_z_slider.valueChanged.connect(self.relative_plane_position_z_spinbox.setValue)
+        self.relative_plane_position_z_spinbox.valueChanged.connect(self.relative_plane_position_z_slider.setValue)
+        self.plane_rotation_x_slider.valueChanged.connect(self.plane_rotation_x_spinbox.setValue)
+        self.plane_rotation_x_spinbox.valueChanged.connect(self.plane_rotation_x_slider.setValue)
+        self.plane_rotation_y_slider.valueChanged.connect(self.plane_rotation_y_spinbox.setValue)
+        self.plane_rotation_y_spinbox.valueChanged.connect(self.plane_rotation_y_slider.setValue)
+        self.plane_rotation_z_slider.valueChanged.connect(self.plane_rotation_z_spinbox.setValue)
+        self.plane_rotation_z_spinbox.valueChanged.connect(self.plane_rotation_z_slider.setValue)
 
         self.pushButton_apply.setDefault(True)
 
@@ -418,7 +430,7 @@ class Ui_Form(object):
         self.label_6.setText(QCoreApplication.translate("Form", u"[%]", None))
         self.pushButton_reset.setText(QCoreApplication.translate("Form", u"Reset cut", None))
         self.pushButton_invert.setText(QCoreApplication.translate("Form", u"Invert cut", None))
-        self.check_mesh_field_results.setText(QCoreApplication.translate("Form", u"Show field results on the mesh", None))
+        self.check_mesh_field_results.setText(QCoreApplication.translate("Form", u"Show on section plane", None))
         self.label_15.setText(QCoreApplication.translate("Form", u"Section plane controls", None))
         self.pushButton_apply.setText(QCoreApplication.translate("Form", u"Apply", None))
         self.pushButton_cancel.setText(QCoreApplication.translate("Form", u"Cancel", None))

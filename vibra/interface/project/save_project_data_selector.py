@@ -23,6 +23,10 @@ class SaveProjectDataSelector(SaveProjectDataSelector_UI):
         while self.keep_window_open:
             self.exec()
 
+    @property
+    def project_paths(self):
+        return app().project.project_paths
+
     def _config_window(self):
         self.setWindowFlags(Qt.WindowStaysOnTopHint)
         self.setWindowModality(Qt.WindowModal)
@@ -37,34 +41,54 @@ class SaveProjectDataSelector(SaveProjectDataSelector_UI):
         self.lineEdit_required_memory.setDisabled(True)
 
     def _create_connections(self):
-        #
+
+        # QCheckBox connections
         self.checkBox_mesh_data.stateChanged.connect(self.remove_solution_data)
-        #
+        self.checkBox_solution_data.stateChanged.connect(self.get_required_memory)
+
+        # QPushButton connections
         self.pushButton_exit.clicked.connect(self.close)
         self.pushButton_proceed.clicked.connect(self.proceed_callback)
 
     def get_required_memory(self):
-        if TEMP_PROJECT_DIR.exists():
-            size_of_file = get_folder_size(TEMP_PROJECT_DIR) / 1e6
-            self.lineEdit_required_memory.setText(f"{size_of_file:.4}")
+
+        if not TEMP_PROJECT_DIR.exists():
+            self.lineEdit_required_memory.clear()
+            return
+
+        size_of_file = get_folder_size(TEMP_PROJECT_DIR) / 1024**2
+
+        if not self.checkBox_solution_data.isChecked():
+            results_paths = [
+            self.project_paths.harmonic_solution_filepath,
+            self.project_paths.modal_solution_filepath,
+            self.project_paths.static_solution_filepath,
+            ]
+
+            size_of_file -= sum(f.stat().st_size for f in results_paths if f.is_file()) / 1024**2
+
+        if not self.checkBox_mesh_data.isChecked():
+            mesh_paths = [
+            self.project_paths.mesh_data_filepath,
+            self.project_paths.mesh_quality_data_filepath,
+            ]
+
+            size_of_file -= sum(f.stat().st_size for f in mesh_paths if f.is_file()) / 1024**2
+
+        self.lineEdit_required_memory.setText(f"{size_of_file : .4}")
 
     def remove_solution_data(self):
-        if self.checkBox_mesh_data.isChecked():
-            self.checkBox_solution_data.setDisabled(False)
-        else:
+        save_solution = self.checkBox_mesh_data.isChecked()
+        self.checkBox_solution_data.setEnabled(save_solution)
+
+        if not save_solution:
             self.checkBox_solution_data.setChecked(False)
-            self.checkBox_solution_data.setDisabled(True)
+
+        self.get_required_memory()
 
     def proceed_callback(self):
-
-        self.ignore_results_data = False
-        if not self.checkBox_solution_data.isChecked():
-            self.ignore_results_data = True
-        
-        self.ignore_mesh_data = False
-        if not self.checkBox_mesh_data.isChecked():
-            self.ignore_mesh_data = True
-
+        self.ignore_results_data =  not self.checkBox_solution_data.isChecked()
+        self.ignore_mesh_data = not self.checkBox_mesh_data.isChecked()
         self.complete = True
         self.close()
 

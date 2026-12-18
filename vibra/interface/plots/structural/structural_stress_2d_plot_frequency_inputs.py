@@ -32,6 +32,9 @@ class StructuralStress2dPlotFrequencyInputs(StructuralStress2dPlotFrequencyInput
 
         app().main_window.show_geometry_render_widget()
 
+        if not app().main_window.action_show_structural_domains.isChecked():
+            app().main_window.action_show_structural_domains.trigger()
+
         self._config_window()
         self._initialize()
         self._create_connections()
@@ -163,7 +166,7 @@ class StructuralStress2dPlotFrequencyInputs(StructuralStress2dPlotFrequencyInput
                 dt = perf_counter() - t0
                 print(f"Time to compute all nodal stresses: {dt} s")
 
-            LoadingWindow(recover_stresses).run()
+            LoadingWindow(recover_stresses, delayed=False).run()
 
         self.set_frames_disabled(False)
 
@@ -278,7 +281,7 @@ class StructuralStress2dPlotFrequencyInputs(StructuralStress2dPlotFrequencyInput
                 "title": self.title,
                 "data_type": self.y_label,
                 "legend": legend_label,
-                "unit": self.stress_units,
+                "units": self.stress_units,
                 "color": get_color(i),
                 "linestyle": "-",
             }

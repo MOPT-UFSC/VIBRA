@@ -9,9 +9,10 @@ from matplotlib.figure import Figure
 from molde.colors import Color, color_names
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QKeyEvent
-from PySide6.QtWidgets import QDoubleSpinBox, QTableWidgetItem, QVBoxLayout
+from PySide6.QtWidgets import QDialog, QDoubleSpinBox, QTableWidgetItem, QVBoxLayout
 
 from vibra import app
+from vibra.engine.checkers.analysis_checker import AnalysisChecker
 from vibra.engine.mesher import gmsh_constants
 from vibra.engine.mesher.element_setup import (
     GMSH_HEX8,
@@ -30,6 +31,8 @@ from vibra.interface.formatters.icons import Icon
 from vibra.interface.general.get_user_confirmation_input import GetUserConfirmationInput
 from vibra.interface.general.print_message_input import PrintMessageInput
 from vibra.interface.loading_window import LoadingWindow
+from vibra.interface.model_inputs.general.grouping_assistant_inputs import GroupingAssistantInputs
+from vibra.interface.numeric_checks.unit_utilities import convert_length_unit
 from vibra.interface.ui_generated.model.general.mesher_setup_inputs_ui import MesherSetupInputs_UI
 from vibra.interface.ui_generated.plots.general.mesh_quality_histogram_plot_ui import MeshQualityHistogramPlot_UI
 from vibra.utils.interface_utils import block_signals
@@ -97,11 +100,12 @@ class MesherSetupInputs(MesherSetupInputs_UI):
             self.exec()
 
     def _initialize(self):
+        self.group_assistant = None
         self.complete = False
-
         self.keep_window_open = True
         self.bad_elements_showed = False
         self.synchronize_sizes = False
+
         self.tmp_local_mesh_size_control_parameters: list[LocalMeshSizeControlSetup] = []
         self.last_synced_ids: set[int] = set()
 
@@ -134,12 +138,14 @@ class MesherSetupInputs(MesherSetupInputs_UI):
         self.pushButton_cancel.clicked.connect(self.close)
         self.pushButton_delete.clicked.connect(self.remove_callback)
         self.pushButton_plot_histogram.clicked.connect(self.plot_mesh_parameter_histogram)
+        self.pushButton_select_group.clicked.connect(self.group_assistant_callback)
         self.pushButton_show_bad_elements.clicked.connect(self.plot_bad_elements)
         self.pushButton_syncrhonize.clicked.connect(self.synchronize_button_callback)
+        self.pushButton_small_areas_detection.clicked.connect(self.small_areas_detection_callback)
 
         # QTableWidget connection
         # self.tabWidget_main.currentChanged.connect(self.tab_event_callback)
-        
+
         # QTableWidget connections
         self.tableWidget_local_mesh_size_control_data.itemClicked.connect(self.local_mesh_size_control_item_clicked_callback)
         self.tableWidget_mesh_quality.itemClicked.connect(self.mesh_quality_item_clicked_callback)
@@ -147,6 +153,8 @@ class MesherSetupInputs(MesherSetupInputs_UI):
         app().main_window.selection.selection_changed.connect(self.geometry_selection_callback)
 
     def _config_widgets(self):
+
+        self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 
         self.comboBox_2d_algorithm.setDisabled(True)
         self.comboBox_2d_algorithm.setDisabled(True)
@@ -181,6 +189,56 @@ class MesherSetupInputs(MesherSetupInputs_UI):
 
         minimum_spinbox.stepBy = step_by.__get__(minimum_spinbox)
 
+    def small_areas_detection_callback(self):
+        from vibra.interface.model_inputs.general.small_areas_detection_tool import SmallAreasDetectionTool
+
+        self.hide()
+        SmallAreasDetectionTool(self)
+        self.show()
+        app().main_window.set_input_widget(self)
+
+    def _apply_small_area_refinement_result(self, result: dict):
+        mesh = self.model.mesh
+        surface_ids = result["surface_ids"]
+
+        if mesh is None or not surface_ids:
+            return
+
+        for bin_data in result["bins"]:
+            if not bin_data["surface_ids"]:
+                continue
+
+            element_size = convert_length_unit(bin_data["element_size"], "meter", mesh.length_unit)
+            self.doubleSpinBox_local_mesh_size_control_element_size.setValue(element_size)
+
+            element_size = self.doubleSpinBox_local_mesh_size_control_element_size.value()
+            self._add_local_mesh_size_control("surfaces", element_size, bin_data["surface_ids"])
+
+        first_element_size = convert_length_unit(result["bins"][0]["element_size"], "meter", mesh.length_unit)
+        self.doubleSpinBox_local_mesh_size_control_element_size.setValue(first_element_size)
+        self.comboBox_local_mesh_size_control_entity_type.setCurrentText("Surfaces")
+
+        self.lineEdit_selected_ids.setText("")
+        self.last_synced_ids = set()
+
+        app().main_window.selection.set_geometry_selection(surfaces=surface_ids)
+        app().main_window.entity_visibility.unhide_all()
+
+    def _add_local_mesh_size_control(self, selected_type: str, controlled_size: float, selected_ids: list[int]):
+        remaining_controls = []
+
+        for control in self.tmp_local_mesh_size_control_parameters:
+            control.remove_ids(selected_ids, selected_type)
+
+            if not control.is_empty():
+                remaining_controls.append(control)
+
+        setup = LocalMeshSizeControlSetup(selected_type, controlled_size, selected_ids)
+        remaining_controls.append(setup)
+
+        self.tmp_local_mesh_size_control_parameters = remaining_controls
+        self.update_local_mesh_size_control_table()
+
     @property
     def model(self):
         return app().project.model
@@ -205,7 +263,6 @@ class MesherSetupInputs(MesherSetupInputs_UI):
         self.lineEdit_geometry_tolerance.setText(str(mesh_setup.geometry_tolerance))
         self.comboBox_volumes_interface_behavior.setCurrentIndex(int(mesh_setup.merge_connected_volumes))
         self.comboBox_mesh_quality_metrics.setCurrentIndex(int(mesh_setup.compute_quality_metrics))
-
 
         self.update_local_mesh_size_control_table()
         self.update_mesh_quality_table()
@@ -244,9 +301,11 @@ class MesherSetupInputs(MesherSetupInputs_UI):
         if volumes:
             self.comboBox_local_mesh_size_control_entity_type.setCurrentText("Volumes")
             selection = set(volumes)
+
         elif surfaces:
             self.comboBox_local_mesh_size_control_entity_type.setCurrentText("Surfaces")
             selection = set(surfaces)
+
         else:
             self.lineEdit_selected_ids.setText("")
             self.last_synced_ids = set()
@@ -269,10 +328,25 @@ class MesherSetupInputs(MesherSetupInputs_UI):
         volumes_selection = self.comboBox_local_mesh_size_control_entity_type.currentText() == "Volumes"
         return "volumes" if volumes_selection else "surfaces"
 
+    def group_assistant_callback(self):
+        if self.group_assistant is None:
+            self.group_assistant = GroupingAssistantInputs(selector_mode=True)
+            self.group_assistant.exec()
+            self.group_assistant = None
+            return
+
+        self.group_assistant.raise_()
+        self.group_assistant.activateWindow()
+
     def tab_event_callback(self):
         mesh_quality_tab = self.tabWidget_main.currentIndex() == MeshSetupTabs.MESH_QUALITY
+        local_size_tab = self.tabWidget_main.currentIndex() == MeshSetupTabs.LOCAL_MESH_SIZE_CONTROL
+
         self.pushButton_apply.setDisabled(mesh_quality_tab)
         self.pushButton_apply_and_close.setDisabled(mesh_quality_tab)
+
+        if local_size_tab:
+            self.geometry_selection_callback()
 
     def local_mesh_size_control_item_clicked_callback(self, item: QTableWidgetItem):
         row = item.row()
@@ -356,8 +430,15 @@ class MesherSetupInputs(MesherSetupInputs_UI):
         self.update_local_mesh_size_control_table()
 
     def remove_callback(self):
-        current_row = self.tableWidget_local_mesh_size_control_data.currentRow()
-        self.tmp_local_mesh_size_control_parameters.pop(current_row)
+        selected_rows = self.tableWidget_local_mesh_size_control_data.selectionModel().selectedRows()
+        rows = sorted({index.row() for index in selected_rows}, reverse=True)
+
+        if not rows:
+            return
+
+        for row in rows:
+            self.tmp_local_mesh_size_control_parameters.pop(row)
+
         self.update_local_mesh_size_control_table()
 
     def update_interface_controls(self, element_setup: ElementSetup):
@@ -424,6 +505,10 @@ class MesherSetupInputs(MesherSetupInputs_UI):
         return True
 
     def apply_callback(self, close_window: bool = False):
+
+        if isinstance(self.group_assistant, QDialog):
+            self.group_assistant.close()
+
         def generate_mesh() -> bool:
             self.hide()
 
@@ -451,10 +536,15 @@ class MesherSetupInputs(MesherSetupInputs_UI):
 
         try:
             self.complete = generate_mesh()
+
         except InvalidMeshSetupError as e:
             PrintMessageInput([error_title, "Invalid mesh setup", str(e)])
             self.show()
             return
+
+        if self.complete:
+            checker = AnalysisChecker(self.model)
+            checker.mesh_post_processing_checks()
 
         if close_window:
             self.close()
@@ -886,10 +976,15 @@ class MesherSetupInputs(MesherSetupInputs_UI):
                 self.close()
 
     def closeEvent(self, a0):
+        if isinstance(self.group_assistant, QDialog):
+            self.group_assistant.close()
+
         self.keep_window_open = False
         self.check_unprocessed_local_mesh_size_control()
 
         if self.bad_elements_showed:
             app().main_window.distinguish_mesh_solids([])
+
+        app().main_window.selection.selection_changed.disconnect(self.geometry_selection_callback)
 
         return super().closeEvent(a0)

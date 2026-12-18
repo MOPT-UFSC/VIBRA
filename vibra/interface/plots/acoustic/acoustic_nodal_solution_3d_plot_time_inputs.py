@@ -6,11 +6,11 @@ from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QGridLayout
 
 from vibra import app
-from vibra.engine import AnalysisID
 from vibra.interface.loading_window import LoadingWindow
 from vibra.interface.numeric_checks.double_validator import StrictDoubleValidator
 from vibra.interface.numeric_checks.unit_utilities import convert_pressure_unit
 from vibra.interface.plots.general.animation_widget import AnimationWidget
+from vibra.interface.plots.general.ifft_controls_widget import IfftControlsWidget
 from vibra.interface.plots.general.results_display_widget import ResultsDisplayWidget
 from vibra.interface.ui_generated.plots.acoustic.acoustic_nodal_solution_3d_plot_time_inputs_ui import (
     AcousticNodalSolution3dPlotTimeInputs_UI,
@@ -28,11 +28,25 @@ class AcousticNodalSolution3dPlotTimeInputs(AcousticNodalSolution3dPlotTimeInput
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        self._add_ifft_controls_widget()
         self._add_animation_widget()
         self._add_color_widget()
+
         self._initialize()
         self._create_connections()
         self._configure_validators()
+
+    def showEvent(self, event=None):
+        super().showEvent(event)
+
+        app().main_window.action_unhide_all_callback()
+        app().main_window.render_widget_changed.emit()
+        app().main_window.view_toolbar.disable_selection_tool()
+
+        if self.is_data_cached:
+            app().main_window.show_results_render_widget()
+        else:
+            app().main_window.show_geometry_render_widget()
 
     @property
     def model(self):
@@ -55,14 +69,40 @@ class AcousticNodalSolution3dPlotTimeInputs(AcousticNodalSolution3dPlotTimeInput
         cache_info = self.acoustic_post.compute_multiple_ifft_for_acoustic_nodal_solution.cache_info()
         return cache_info.currsize != 0
 
-    def show_results_render(self):
-        curent_render_widget = app().main_window.get_current_render_widget()
-        results_render_widget = app().main_window.results_widget
+    def _add_ifft_controls_widget(self):
 
-        if curent_render_widget != results_render_widget:
-            app().main_window.render_widgets_stack.setCurrentWidget(results_render_widget)
-            app().main_window.render_widget_changed.emit()
-            app().main_window.view_toolbar.disable_selection_tool()
+        self.grid_layout_ifft = QGridLayout()
+        self.grid_layout_ifft.setContentsMargins(0, 0, 0, 0)
+        self.frame_ifft_controls.setLayout(self.grid_layout_ifft)
+
+        self.ifft_controls_widget = IfftControlsWidget()
+        self.grid_layout_ifft.addWidget(self.ifft_controls_widget)
+        self.frame_ifft_controls.adjustSize()
+
+    def _add_animation_widget(self):
+
+        self.grid_layout = QGridLayout()
+        self.grid_layout.setContentsMargins(0, 0, 0, 0)
+        self.frame_animation.setLayout(self.grid_layout)
+
+        self.animation_widget = AnimationWidget(frame_factor_visible=False)
+        self.grid_layout.addWidget(self.animation_widget)
+        self.frame_animation.setFixedHeight(180)
+
+        self.animation_widget.label_animation_phase.setText("Time step:")
+        self.animation_widget.label_phase_angle.setText(f"{0: .4e}s")
+
+        self.update_slider_configuration()
+
+    def _add_color_widget(self):
+
+        grid_layout = QGridLayout()
+        grid_layout.setContentsMargins(0, 0, 0, 0)
+        self.frame_color.setLayout(grid_layout)
+
+        self.results_display_widget = ResultsDisplayWidget()
+        grid_layout.addWidget(self.results_display_widget)
+        self.frame_color.setFixedHeight(140)
 
     def _configure_validators(self):
         self.lineEdit_animation_time.setValidator(StrictDoubleValidator(1e-5, 1e8, 8))
@@ -96,34 +136,11 @@ class AcousticNodalSolution3dPlotTimeInputs(AcousticNodalSolution3dPlotTimeInput
         # QPushButton connections
         self.pushButton_process_nodal_solution_iffts.clicked.connect(self.plot_data_callback)
 
+        self.ifft_controls_widget.ifft_controls_changed.connect(self.enable_process_ifft_button)
         self.results_display_widget.colormap_changed.connect(self.animation_widget.update_color_and_deformation)
         self.results_display_widget.min_max_value_changed.connect(self.animation_widget.update_color_and_deformation)
 
         self.reduced_loop_time_type_callback()
-
-    def _add_animation_widget(self):
-
-        self.grid_layout = QGridLayout()
-        self.grid_layout.setContentsMargins(0, 0, 0, 0)
-        self.frame_animation.setLayout(self.grid_layout)
-
-        self.animation_widget = AnimationWidget()
-        self.grid_layout.addWidget(self.animation_widget)
-        self.frame_animation.adjustSize()
-
-        self.animation_widget.label_animation_phase.setText("Time step:")
-        self.animation_widget.label_phase_angle.setText(f"{0: .4e}s")
-
-        self.update_slider_configuration()
-
-    def _add_color_widget(self):
-        grid_layout = QGridLayout()
-        grid_layout.setContentsMargins(0, 0, 0, 0)
-        self.frame_color.setLayout(grid_layout)
-
-        self.results_display_widget = ResultsDisplayWidget()
-        grid_layout.addWidget(self.results_display_widget)
-        self.frame_color.adjustSize()
 
     def update_slider_configuration(self):
         frequencies = self.model.frequencies
@@ -179,6 +196,9 @@ class AcousticNodalSolution3dPlotTimeInputs(AcousticNodalSolution3dPlotTimeInput
             case _:
                 return None
 
+    def enable_process_ifft_button(self):
+        self.pushButton_process_nodal_solution_iffts.setEnabled(True)
+
     def plot_data_callback(self):
 
         pressure_units = self.comboBox_pressure_units.currentText()
@@ -189,25 +209,27 @@ class AcousticNodalSolution3dPlotTimeInputs(AcousticNodalSolution3dPlotTimeInput
             plot_type=self.get_plot_type(),
             unit=pressure_units,
             unit_factor=unit_factor,
+            n_div=self.ifft_controls_widget.get_number_of_fstep_divisions(),
+            spectral_lines=self.ifft_controls_widget.get_ifft_number_of_spectral_lines(),
             reduced_loop_time=self.get_reduced_loop_time(),
         )
 
         if plot_setup == self.plot_setup:
+            self.pushButton_process_nodal_solution_iffts.setDisabled(True)
             return
 
         self.plot_setup = plot_setup
 
-        def plot_callback():
+        def update_render():
             self.animation_widget.reset_sliders(plot_setup=plot_setup)
-            app().main_window.results_widget.update_plot(
-                reset_camera=False,
-                plot_setup=self.plot_setup,
-            )
+            rrw = app().main_window.results_render_widget
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
 
-        LoadingWindow(plot_callback).run()
+        LoadingWindow(update_render, delayed=False).run()
 
         self.set_frames_disabled(False)
-        self.show_results_render()
+        self.showEvent()
 
     def get_plot_type(self) -> PressurePlotType:
         plot_types = [

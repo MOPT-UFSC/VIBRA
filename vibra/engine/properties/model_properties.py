@@ -1,7 +1,6 @@
 import json
 from collections import defaultdict
-from collections.abc import Callable, Iterable
-from typing import Optional
+from collections.abc import Callable
 
 import numpy as np
 
@@ -55,10 +54,11 @@ class ModelProperties:
 
     """
 
-    def __init__(self, disable_resume_callback: Optional[Callable] = None):
+    def __init__(self, disable_resume_callback: Callable | None = None):
+        self.updates_counter = 0
         self.disable_resume_callback = disable_resume_callback
         self._reset_variables()
-    
+
     def _reset_variables(self):
         self.material_library = MaterialLibrary.default()
         self.fluid_library = FluidLibrary.default()
@@ -97,9 +97,11 @@ class ModelProperties:
             "surface_thickness",
             "prescribed_dof",
             "nodal_loads",
+            "normal_pressure_load",
             "distributed_loads",
             "distributed_mass",
-            "normal_pressure_load",
+            "distributed_stiffness",
+            "distributed_damping",
         ]
 
         # self.global_properties["material", "global"] = DEFAULT_MATERIAL
@@ -138,28 +140,26 @@ class ModelProperties:
         if any of these exists. Otherwise sets the property as global.
 
         """
+        self.updates_counter += 1
         if isinstance(data, dict):
-
             values_list = []
             data_keys = list(data)
             group_label = self.get_data_group_label(property)
 
             if "real_values" in data_keys and "imag_values" in data_keys:
                 for i, a in enumerate(data.get("real_values")):
-
                     if a is None:
                         values_list.append(None)
 
                     else:
-                        b = data["imag_values"][i]  
+                        b = data["imag_values"][i]
                         if b is None:
                             values_list.append(a)
                         else:
-                            values_list.append(a + 1j*b)
+                            values_list.append(a + 1j * b)
 
             elif "amplitude_values" in data_keys and "phase_values" in data_keys:
                 for i, amp in enumerate(data.get("amplitude_values")):
-
                     if amp is None:
                         values_list.append(None)
 
@@ -199,7 +199,7 @@ class ModelProperties:
             elif "values" in data_keys:
                 values_list = data.get("values")
 
-            data["values"] =  values_list
+            data["values"] = values_list
 
         elif isinstance(data, Material) and (data not in self.material_library):
             self.material_library.add(data)
@@ -289,16 +289,14 @@ class ModelProperties:
         """
         Clears all instances of a specific property from the structure.
         """
+        self.updates_counter += 1
 
         removal_map = defaultdict(list)
         for entity_name, prop_name, tags, _ in self.iterate_properties():
             if prop_name != property_to_reset:
                 continue
 
-            if isinstance(tags, Iterable):
-                removal_map[entity_name].extend(tags)                   
-            else:
-                removal_map[entity_name].append(tags)          
+            removal_map[entity_name].append(tags)
 
         for entity_label, entity_ids in removal_map.items():
             for entity_id in entity_ids:
@@ -324,6 +322,7 @@ class ModelProperties:
             self.disable_resume_callback()
 
     def remove_material(self, material: Material):
+        self.updates_counter += 1
         self.material_library.pop(material)
         to_remove = []
         for entity_name, property_name, tags, prop_data in self.iterate_properties():
@@ -338,6 +337,7 @@ class ModelProperties:
                     self._remove_surface_property("material", tags)
 
     def remove_fluid(self, fluid: Fluid):
+        self.updates_counter += 1
         self.fluid_library.pop(fluid)
         to_remove = []
         for entity_name, property_name, tags, prop_data in self.iterate_properties():
@@ -355,6 +355,7 @@ class ModelProperties:
         """
         This method removes all tables related to a specific property.
         """
+        self.updates_counter += 1
         if not isinstance(prop_data, dict):
             return
 
@@ -368,6 +369,7 @@ class ModelProperties:
 
     def _remove_nodal_property(self, property: str, nodal_id: int):
         """Remove a nodal property at specific nodal_id."""
+        self.updates_counter += 1
         key = (property, nodal_id)
         self._remove_tables_from_current_property(property, self.nodal_properties.get(key))
         if key in self.nodal_properties:
@@ -375,6 +377,7 @@ class ModelProperties:
 
     def _remove_element_property(self, property: str, element_id: int):
         """Remove a element property at specific element_id."""
+        self.updates_counter += 1
         key = (property, element_id)
         self._remove_tables_from_current_property(property, self.element_properties.get(key))
         if key in self.element_properties:
@@ -382,6 +385,7 @@ class ModelProperties:
 
     def _remove_point_property(self, property: str, point_id: int):
         """Remove a point property at specific point_id."""
+        self.updates_counter += 1
         key = (property, point_id)
         self._remove_tables_from_current_property(property, self.point_properties.get(key))
         if key in self.point_properties:
@@ -389,6 +393,7 @@ class ModelProperties:
 
     def _remove_line_property(self, property: str, line_id: int):
         """Remove a line property at specific line_id."""
+        self.updates_counter += 1
         key = (property, line_id)
         self._remove_tables_from_current_property(property, self.line_properties.get(key))
         if key in self.line_properties:
@@ -396,6 +401,7 @@ class ModelProperties:
 
     def _remove_surface_property(self, property: str, surface_id: int):
         """Remove a surface property at specific surface_id."""
+        self.updates_counter += 1
         key = (property, surface_id)
         self._remove_tables_from_current_property(property, self.surface_properties.get(key))
         if key in self.surface_properties:
@@ -403,6 +409,7 @@ class ModelProperties:
 
     def _remove_volume_property(self, property: str, volume_id: int):
         """Remove a volume property at specific volume_id."""
+        self.updates_counter += 1
         key = (property, volume_id)
         self._remove_tables_from_current_property(property, self.volume_properties.get(key))
         if key in self.volume_properties:
@@ -410,6 +417,7 @@ class ModelProperties:
 
     def _remove_group_property(self, property: str, group_id: int):
         """Remove a group property at specific group_id."""
+        self.updates_counter += 1
         key = (property, group_id)
         self._remove_tables_from_current_property(property, self.group_properties.get(key))
         if key in self.group_properties:
@@ -417,6 +425,7 @@ class ModelProperties:
 
     def _remove_global_property(self, property: str):
         """Remove a global property at specific group_id."""
+        self.updates_counter += 1
         key = (property, "global")
         self._remove_tables_from_current_property(property, self.global_properties.get(key))
         if key in self.global_properties:
@@ -426,41 +435,48 @@ class ModelProperties:
         """
         Add an imported table data to the model properties attributes.
         """
+        self.updates_counter += 1
         if group_label == "acoustic":
             self.acoustic_imported_tables[table_name] = data
         elif group_label == "structural":
             self.structural_imported_tables[table_name] = data
 
     def remove_table_files_from_point(self, point_id: int, property_name: str):
+        self.updates_counter += 1
         table_names = self.get_property_related_table_names(property_name, point_id, "points")
         self._remove_table_files(table_names)
 
     def remove_table_files_from_line(self, line_id: int, property_name: str):
+        self.updates_counter += 1
         table_names = self.get_property_related_table_names(property_name, line_id, "lines")
         self._remove_table_files(table_names)
 
     def remove_table_files_from_surface(self, surface_id: int, property_name: str):
+        self.updates_counter += 1
         table_names = self.get_property_related_table_names(property_name, surface_id, "surfaces")
         self._remove_table_files(table_names)
 
     def remove_table_files_from_volume(self, volume_id: int, property_name: str):
+        self.updates_counter += 1
         table_names = self.get_property_related_table_names(property_name, volume_id, "volumes")
         self._remove_table_files(table_names)
 
     def _remove_table_files(self, table_names: list):
+        self.updates_counter += 1
         for table_name in table_names:
             self.remove_imported_tables("", table_name)
 
     # TODO: group_label argument is used on calls across the program. Need to remove later
     def remove_imported_tables(self, group_label: str, table_name: str):
-        #TODO: is it possible both have the same table_names? I am counting with this, need to check for problems
+        # TODO: is it possible both have the same table_names? I am counting with this, need to check for problems
+        self.updates_counter += 1
         if table_name in self.acoustic_imported_tables:
             self.acoustic_imported_tables.pop(table_name)
 
         if table_name in self.structural_imported_tables:
             self.structural_imported_tables.pop(table_name)
 
-    def get_data_group_label(self, property : str) -> str:
+    def get_data_group_label(self, property: str) -> str:
 
         if property in self.acoustic_labels:
             return "acoustic"
@@ -469,7 +485,7 @@ class ModelProperties:
         else:
             return "general"
 
-    def get_property_related_table_names(self, property : str, selected_ids : int | list | tuple, selection: str) -> list:
+    def get_property_related_table_names(self, property: str, selected_ids: int | list | tuple, selection: str) -> list:
         """
         Returns the table names associated with a particular property and selected IDs.
         """
@@ -503,7 +519,7 @@ class ModelProperties:
                     table_names.append(table_name)
 
         return table_names
-    
+
     def process_all_tables_frequencies_vectors(self) -> list:
         """
         This method process the frequencies vectors from all imported tables.
@@ -512,7 +528,6 @@ class ModelProperties:
         frequencies_from_tables = []
 
         for _, _, _, prop_data in self.iterate_properties():
-
             if not isinstance(prop_data, dict):
                 continue
 
@@ -533,7 +548,7 @@ class ModelProperties:
 
     def is_the_volume_property_present_in_the_model(self, property_to_check: str):
 
-        for (property, _) in self.volume_properties:
+        for property, _ in self.volume_properties:
             if property == property_to_check:
                 return True
 
@@ -541,12 +556,12 @@ class ModelProperties:
 
     def is_the_surface_property_present_in_the_model(self, property_to_check: str):
 
-        for (property, _) in self.surface_properties:
+        for property, _ in self.surface_properties:
             if property == property_to_check:
                 return True
 
         return False
-    
+
     def is_there_a_prescribed_velocity_or_acceleration_in_the_model(self) -> bool:
         for _, property_name, _, data in self.iterate_properties():
             if property_name != "prescribed_dof":
@@ -556,7 +571,7 @@ class ModelProperties:
                 return True
 
         return False
-    
+
     def get_entities_with_and_without_property(self, property: str, **kwargs):
 
         entities_with_property = []
@@ -583,9 +598,9 @@ class ModelProperties:
 
         entities_without_property.sort()
         entities_with_property.sort()
-    
+
         return entities_with_property, entities_without_property
-    
+
     def iterate_properties(self):
         property_dicts = {
             "volume": self.volume_properties,
@@ -605,7 +620,7 @@ class ModelProperties:
 
     def get_properties_from_points(self, point_ids: set[int]) -> list[tuple[str, int]]:
         return self._get_properties_from_entities(point_ids, self.point_properties)
-    
+
     def get_properties_from_lines(self, line_ids: set[int]) -> list[tuple[str, int]]:
         return self._get_properties_from_entities(line_ids, self.line_properties)
 
@@ -621,8 +636,9 @@ class ModelProperties:
         for property_name, entity_id in entity_properties:
             if entity_id in entity_ids:
                 properties_found.append((property_name, entity_id))
-        
+
         return properties_found
+
 
 if __name__ == "__main__":
     p = ModelProperties()

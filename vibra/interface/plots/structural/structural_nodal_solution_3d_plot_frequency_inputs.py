@@ -27,10 +27,8 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
     def showEvent(self, event):
         super().showEvent(event)
 
-        render_widget = app().main_window.results_widget
-        app().main_window.render_widgets_stack.setCurrentWidget(render_widget)
-        app().main_window.render_widget_changed.emit()
-        app().main_window.view_toolbar.disable_selection_tool()
+        app().main_window.action_unhide_all_callback()
+        app().main_window.show_results_render_widget()
 
     def _initialize(self):
         self.selected_frequency_index = None
@@ -47,15 +45,17 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
     def _create_connections(self):
 
         # QComboBox connections
-        self.comboBox_plot_type.currentIndexChanged.connect(self.update_plot)
+        self.comboBox_plot_type.currentIndexChanged.connect(self.plot_data_callback)
         self.comboBox_plotting_results.currentIndexChanged.connect(self.update_plotting_results_combo_box_items)
 
         # QTreeWidget connections
         self.treeWidget_frequencies.itemClicked.connect(self.on_click_item)
         self.treeWidget_frequencies.itemDoubleClicked.connect(self.on_click_item)
 
+        self.animation_widget.comboBox_multiplification_factor.currentIndexChanged.connect(self.plot_data_callback)
         self.results_display_widget.colormap_changed.connect(self.animation_widget.update_color_and_deformation)
         self.results_display_widget.min_max_value_changed.connect(self.animation_widget.update_color_and_deformation)
+
         self.update_animation_widget_visibility()
 
     def _add_animation_widget(self):
@@ -65,7 +65,7 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
 
         self.animation_widget = AnimationWidget()
         self.grid_layout.addWidget(self.animation_widget)
-        self.frame_animation.adjustSize()
+        self.frame_animation.setFixedHeight(230)
 
     def _add_color_widget(self):
         grid_layout = QGridLayout()
@@ -74,7 +74,7 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
 
         self.results_display_widget = ResultsDisplayWidget()
         grid_layout.addWidget(self.results_display_widget)
-        self.frame_color.adjustSize()
+        self.frame_color.setFixedHeight(140)
 
     def update_plotting_results_combo_box_items(self):
         prefixes = ["u", "v", "a"]
@@ -88,7 +88,7 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
             self.comboBox_plot_type.addItem(f"{prefix}_{suffix}")
 
         self.comboBox_plot_type.blockSignals(False)
-        self.update_plot()
+        self.plot_data_callback()
 
     def update_animation_widget_visibility(self):
         return
@@ -115,7 +115,7 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
         unit_factors = [1.0, 1e3, 1e6]
         return unit_factors[self.comboBox_plotting_results.currentIndex() // 3]
 
-    def update_plot(self):
+    def plot_data_callback(self):
         self.update_animation_widget_visibility()
         if self.lineEdit_selected_frequency.text() == "":
             return
@@ -142,10 +142,14 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
             unit_factor=self.get_unit_factor()
         )
 
-        LoadingWindow(app().main_window.results_widget.update_plot).run(
-            reset_camera=False,
-            plot_setup=plot_setup,
-        )
+        self.animation_widget.stop_animation()
+
+        def update_render():
+            rrw = app().main_window.results_render_widget
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
+
+        LoadingWindow(update_render, delayed=False).run()
 
     def get_selected_frequency_index(self):
         if self.selected_frequency_index is not None:
@@ -183,10 +187,10 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
 
     def on_click_item(self, item: QTreeWidgetItem):
         self.lineEdit_selected_frequency.setText(item.text(1))
-        self.update_plot()
+        self.plot_data_callback()
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Enter or event.key() == Qt.Key_Return:
-            self.update_plot()
+            self.plot_data_callback()
         elif event.key() == Qt.Key_Escape:
             self.close()

@@ -101,7 +101,7 @@ class NoPlotSetup:
 class DisplacementFieldPlotSetupFrequency:
     phase: float
     index: int
-    magnification_factor: float
+    magnification_factor: float | None
     plot_type: DisplacementDataType
     unit: str = "--"
     n_diff: int = 0
@@ -111,11 +111,13 @@ class DisplacementFieldPlotSetupFrequency:
 @dataclass(slots=True)
 class DisplacementFieldPlotSetupTime:
     time_index: int
-    magnification_factor: float
+    magnification_factor: float | None
     plot_type: DisplacementDataType
+    n_diff: int = 0
+    n_div: int | None = None
+    spectral_lines: int | None = None
     unit: str = "--"
     unit_factor: float = 1.0
-    n_diff: int = 0
     reduced_loop_time: float | None = None
 
 
@@ -123,7 +125,7 @@ class DisplacementFieldPlotSetupTime:
 class StressFieldPlotSetupFrequency:
     phase: float
     index: int
-    magnification_factor: float
+    magnification_factor: float | None
     stress_type: StressType
     plot_type: StressDataType
     unit: str = "--"
@@ -134,11 +136,13 @@ class StressFieldPlotSetupFrequency:
 @dataclass(slots=True)
 class StressFieldPlotSetupTime:
     time_index: int
-    magnification_factor: float
+    magnification_factor: float | None
     stress_type: StressType
     plot_type: StressDataType
-    unit: str = "--"
     n_diff: int = 0
+    n_div: int | None = None
+    spectral_lines: int | None = None
+    unit: str = "--"
     unit_factor: float = 1.0
     reduced_loop_time: float | None = None
 
@@ -156,6 +160,8 @@ class PressureFieldPlotSetupFrequency:
 class PressureFieldPlotSetupTime:
     time_index: int
     plot_type: PressurePlotType
+    n_div: int | None = None
+    spectral_lines: int | None = None
     unit: str = "--"
     unit_factor: float = 1.0
     reduced_loop_time: float | None = None
@@ -165,11 +171,34 @@ class PressureFieldPlotSetupTime:
 class AllowablePulsationForScrewCompressorsPlotSetup:
     plot_type: PressurePlotType
     unit: str = "--"
+    n_div: int | None = None
+    spectral_lines: int | None = None
     penalization_factor: int = 0
 
 
+@dataclass(slots=True)
+class DisplacementFieldPlotSetupStatic:
+    phase: float
+    magnification_factor: float | None
+    plot_type: DisplacementDataType
+    unit: str = "--"
+    n_diff: int = 0
+    unit_factor: float = 1.0
+
+
+@dataclass(slots=True)
+class StressFieldPlotSetupStatic:
+    phase: float
+    magnification_factor: float | None
+    stress_type: StressType
+    plot_type: StressDataType
+    unit: str = "--"
+    n_diff: int = 0
+    unit_factor: float = 1.0
+
+
 # Do not forget to add the type here
-PlotSetup = Union[
+PlotSetup = Union[  # noqa: UP007
     NoPlotSetup,
     DisplacementFieldPlotSetupFrequency,
     DisplacementFieldPlotSetupTime,
@@ -178,17 +207,38 @@ PlotSetup = Union[
     PressureFieldPlotSetupFrequency,
     PressureFieldPlotSetupTime,
     AllowablePulsationForScrewCompressorsPlotSetup,
+    DisplacementFieldPlotSetupStatic,
+    StressFieldPlotSetupStatic,
 ]
 
-AcousticPlotSetups = Union[
+AcousticPlotSetups = Union[  # noqa: UP007
     PressureFieldPlotSetupFrequency,
     PressureFieldPlotSetupTime,
     AllowablePulsationForScrewCompressorsPlotSetup,
 ]
 
-StructuralPlotSetups = Union[
+StructuralPlotSetups = Union[  # noqa: UP007
     DisplacementFieldPlotSetupFrequency,
     DisplacementFieldPlotSetupTime,
     StressFieldPlotSetupFrequency,
     StressFieldPlotSetupTime,
+    DisplacementFieldPlotSetupStatic,
+    StressFieldPlotSetupStatic,
+]
+
+FrequencyPlotSetups = Union[  # noqa: UP007
+    DisplacementFieldPlotSetupFrequency,
+    StressFieldPlotSetupFrequency,
+    PressureFieldPlotSetupFrequency,
+]
+
+TimePlotSetups = Union[  # noqa: UP007
+    DisplacementFieldPlotSetupTime,
+    StressFieldPlotSetupTime,
+    PressureFieldPlotSetupTime,
+]
+
+StaticPlotSetups = Union[  # noqa: UP007
+    DisplacementFieldPlotSetupStatic,
+    StressFieldPlotSetupStatic,
 ]

@@ -7,6 +7,7 @@
         <file alias="cursors/zoom_cursor.png">../cursors/zoom_cursor.png</file>
         <file alias="figures/effective_acoustic_impedance_for_DBM_porous_material_models.png">../figures/effective_acoustic_impedance_for_DBM_porous_material_models.png</file>
         <file alias="figures/effective_wavenumber_for_DBM_porous_material_models.png">../figures/effective_wavenumber_for_DBM_porous_material_models.png</file>
+        <file alias="acoustic_domains.png">acoustic_domains.png</file>
         <file alias="add_narrow.png">add_narrow.png</file>
         <file alias="add_notes.png">add_notes.png</file>
         <file alias="add_row_below.png">add_row_below.png</file>
@@ -66,9 +67,11 @@
         <file alias="settings_applications.png">settings_applications.png</file>
         <file alias="settings_b_roll.png">settings_b_roll.png</file>
         <file alias="start_solution.png">start_solution.png</file>
+        <file alias="structural_domains.png">structural_domains.png</file>
         <file alias="sun_icon.png">sun_icon.png</file>
         <file alias="sync_disabled.png">sync_disabled.png</file>
         <file alias="sync_enabled.png">sync_enabled.png</file>
+        <file alias="undefined_domains.png">undefined_domains.png</file>
         <file alias="user_preferences_icon.png">user_preferences_icon.png</file>
         <file alias="visibility.png">visibility.png</file>
         <file alias="visibility_off.png">visibility_off.png</file>
@@ -86,10 +89,12 @@
         <file alias="model_setup_items/damping.png">../model_setup_items/damping.png</file>
         <file alias="model_setup_items/degrees_of_freedom_decoupling.png">../model_setup_items/degrees_of_freedom_decoupling.png</file>
         <file alias="model_setup_items/deployed_code.png">../model_setup_items/deployed_code.png</file>
+        <file alias="model_setup_items/distributed_damping.png">../model_setup_items/distributed_damping.png</file>
         <file alias="model_setup_items/distributed_loads.png">../model_setup_items/distributed_loads.png</file>
         <file alias="model_setup_items/distributed_loads3.png">../model_setup_items/distributed_loads3.png</file>
         <file alias="model_setup_items/distributed_loads4.png">../model_setup_items/distributed_loads4.png</file>
         <file alias="model_setup_items/distributed_mass.png">../model_setup_items/distributed_mass.png</file>
+        <file alias="model_setup_items/distributed_stiffness.png">../model_setup_items/distributed_stiffness.png</file>
         <file alias="model_setup_items/error_red.png">../model_setup_items/error_red.png</file>
         <file alias="model_setup_items/fluid.png">../model_setup_items/fluid.png</file>
         <file alias="model_setup_items/incident_plane_wave.png">../model_setup_items/incident_plane_wave.png</file>

@@ -199,20 +199,6 @@ wheels = [
 ]
 
 [[package]]
-name = "fileboxes"
-version = "0.1.4"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "numpy" },
-    { name = "pillow" },
-    { name = "treelib" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/0a/c6/5373112c57783bafa154e01f54c83ef3f12cb59dd5108c633dac3998b2d7/fileboxes-0.1.4.tar.gz", hash = "sha256:ff6c42ae07b23a983973b4e123d8061610fdd72899ba8ac10ab739f9fdaa0896", size = 5266, upload-time = "2024-12-17T19:08:18.183Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/e2/35/e03698bf45ff058c13bcbb61cfab15ee720acd7243a105d519267b3bf34d/fileboxes-0.1.4-py3-none-any.whl", hash = "sha256:808a03c281def30d5457102b58dd8d557c76a1f5322a30d4ab8ac6ec32cc3286", size = 6804, upload-time = "2024-12-17T19:08:16.928Z" },
-]
-
-[[package]]
 name = "flexcache"
 version = "0.3"
 source = { registry = "https://pypi.org/simple" }
@@ -491,7 +477,7 @@ wheels = [
 
 [[package]]
 name = "molde"
-version = "0.1.20"
+version = "0.1.22"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "moviepy" },
@@ -499,9 +485,9 @@ dependencies = [
     { name = "qtpy" },
     { name = "vtk" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/72/36/35ab9285965cdca9f2fce82bf4940154691b50fa5f86e8223fc37e64f17a/molde-0.1.20.tar.gz", hash = "sha256:a0a85b8141e21bb6b051f3a5a00e39d5040a05105ec649866306a24e2f08ac13", size = 5427179, upload-time = "2026-09-29T22:18:36.122Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3b/16/7a18557ba875e7d939d224dfbc9fd376ce47528d3ec9f30f43675dc21791/molde-0.1.22.tar.gz", hash = "sha256:5cbfec23cafe61f25c81a4f3fde0fc9db05d3324fe8ce6a843ffb64976bf64f8", size = 5728450, upload-time = "2026-12-10T19:48:15.842Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6b/3e/54159bbc93da9202ce02ed02959cfb8895dddd920cc9690c6413ffbbe0e3/molde-0.1.20-py3-none-any.whl", hash = "sha256:99e29c9d9ae331ead64be168db5a436e0310420388a096d0d14f70a80b7389c8", size = 181976, upload-time = "2026-09-29T22:18:38.052Z" },
+    { url = "https://files.pythonhosted.org/packages/02/f7/e5ac5c669db2448ff854aca8169a7ff71326821925591fc6ac3add82cab6/molde-0.1.22-py3-none-any.whl", hash = "sha256:f495ec3f397f6b48e59b9a4702b9726b99d1213e941489395d582956401c8098", size = 483274, upload-time = "2026-12-10T19:48:17.252Z" },
 ]
 
 [[package]]
@@ -518,6 +504,15 @@ dependencies = [
     { name = "tqdm" },
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/18/54/01a8c4e35c75ca9724d19a7e4de9dc23f0ceb8769102c7de056113af61c3/moviepy-1.0.3.tar.gz", hash = "sha256:2884e35d1788077db3ff89e763c5ba7bfddbd7ae9108c9bc809e7ba58fa433f5", size = 388311, upload-time = "2020-05-07T16:27:46.856Z" }
+
+[[package]]
+name = "nodeenv"
+version = "1.10.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/24/bf/d1bda4f6168e0b2e9e5958945e01910052158313224ada5ce1fb2e1113b8/nodeenv-1.10.0.tar.gz", hash = "sha256:996c191ad80897d076bdfba80a41994c2b47c68e224c542b48feba42ba00f8bb", size = 55611, upload-time = "2025-12-20T14:08:54.006Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/88/b2/d0896bdcdc8d28a7fc5717c305f1a861c26e18c05047949fb371034d98bd/nodeenv-1.10.0-py2.py3-none-any.whl", hash = "sha256:5bb13e3eed2923615535339b3c620e76779af4cb4c6a90deccc9e36b274d3827", size = 23438, upload-time = "2025-12-20T14:08:52.782Z" },
+]
 
 [[package]]
 name = "numpy"
@@ -884,6 +879,19 @@ wheels = [
 ]
 
 [[package]]
+name = "pyright"
+version = "1.1.411"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "nodeenv" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/7e/ab/265f7dc69d28113ebba19092e57b075f41543b2ed048429c5f56e2b88eac/pyright-1.1.411.tar.gz", hash = "sha256:d885a0551f2e763b089a02702174e7f4ba77548cddabc972ab86d1f7f1b0f998", size = 4112861, upload-time = "2026-06-25T02:14:06.37Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0a/49/385be530a6a5b78d1cbcd5c2e38debc8959a2fc6bdb716f4e581002979fc/pyright-1.1.411-py3-none-any.whl", hash = "sha256:dc7c72a8e2700c55baa127554040e067041ea53ccfd50bf96308cc4291c7d5d9", size = 6181526, upload-time = "2026-06-25T02:14:04.691Z" },
+]
+
+[[package]]
 name = "pyside6"
 version = "6.9.2"
 source = { registry = "https://pypi.org/simple" }
@@ -1136,18 +1144,6 @@ wheels = [
 ]
 
 [[package]]
-name = "treelib"
-version = "1.8.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "six" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/7a/31/145bdbee73d7ee4ac4e879c37faa196a32208b288ca4f308c1ad8db3f010/treelib-1.8.0.tar.gz", hash = "sha256:e1be2c6b66ffbfae85079fc4c76fb4909946d01d915ee29ff6795de53aed5d55", size = 28607, upload-time = "2025-06-29T15:06:49.293Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/2e/24/32361f5d0e2eff7ff1881ac6833b6b090cfe34515b1ee9082636cbe69442/treelib-1.8.0-py3-none-any.whl", hash = "sha256:5235d1ebf988c5026f26ce6e5e0cd470007f16d4978185f5c9b3eee8a25aef81", size = 30728, upload-time = "2025-06-29T15:06:48.248Z" },
-]
-
-[[package]]
 name = "tuna"
 version = "0.5.15"
 source = { registry = "https://pypi.org/simple" }
@@ -1197,12 +1193,11 @@ wheels = [
 
 [[package]]
 name = "vibra"
-version = "0.7.0"
+version = "0.8.0"
 source = { editable = "." }
 dependencies = [
     { name = "ctrefprop" },
     { name = "fastexcel" },
-    { name = "fileboxes" },
     { name = "gmsh" },
     { name = "h5py" },
     { name = "intel-openmp" },
@@ -1229,6 +1224,7 @@ dependencies = [
 dev = [
     { name = "invoke" },
     { name = "pyinstaller" },
+    { name = "pyright" },
     { name = "pytest" },
     { name = "pytest-datadir" },
     { name = "tuna" },
@@ -1238,12 +1234,11 @@ dev = [
 requires-dist = [
     { name = "ctrefprop", specifier = ">=0.10.5,<0.11.0" },
     { name = "fastexcel", specifier = ">=0.18.0" },
-    { name = "fileboxes", specifier = ">=0.1.4,<0.2.0" },
     { name = "gmsh", specifier = ">=4.13.1,<5.0.0" },
     { name = "h5py", specifier = ">=3.13.0,<4.0.0" },
     { name = "intel-openmp", specifier = ">=2025.1.1,<2026.0.0" },
     { name = "mkl", specifier = ">=2025.1.0,<2026.0.0" },
-    { name = "molde", specifier = ">=0.1.18,<0.2.0" },
+    { name = "molde", specifier = "==0.1.22" },
     { name = "moviepy", specifier = "==1.0.3" },
     { name = "numpy", specifier = ">=2.2.6,<3.0.0" },
     { name = "openpyxl", specifier = ">=3.1.5,<4.0.0" },
@@ -1265,6 +1260,7 @@ requires-dist = [
 dev = [
     { name = "invoke", specifier = ">=2.2.0,<3" },
     { name = "pyinstaller", specifier = ">=6.20.0" },
+    { name = "pyright", specifier = ">=1.1.411" },
     { name = "pytest", specifier = ">=8.3.5,<9" },
     { name = "pytest-datadir", specifier = ">=1.7.2,<2" },
     { name = "tuna", specifier = ">=0.5.15" },

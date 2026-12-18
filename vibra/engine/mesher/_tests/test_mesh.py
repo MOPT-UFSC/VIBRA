@@ -11,7 +11,7 @@ from vibra.engine.mesher.mesh_setup import ElementTopology, LocalMeshSizeControl
 
 
 def test_tetrahedron_4_mesh():
-    geometry_path = str(PROJECT_DIR / "data/examples/geometry_files/cylinder.step")
+    geometry_path = str(PROJECT_DIR / "examples/geometry_files/cylinder.step")
     mesh_test_path = str(PROJECT_DIR / "validation_files/data/mesh_info/cilinder_tet4/")
 
     mesh_setup = MeshSetup(
@@ -29,7 +29,7 @@ def test_tetrahedron_4_mesh():
 
 
 def test_tetrahedron_10_mesh():
-    geometry_path = str(PROJECT_DIR / "data/examples/geometry_files/tetrahedron.step")
+    geometry_path = str(PROJECT_DIR / "examples/geometry_files/tetrahedron.step")
     mesh_test_path = str(PROJECT_DIR / "validation_files/data/mesh_info/tetrahedron_tet10/")
 
     mesh_setup = MeshSetup(
@@ -47,7 +47,7 @@ def test_tetrahedron_10_mesh():
 
 
 def test_hexahedron_8_mesh():
-    geometry_path = str(PROJECT_DIR / "data/examples/geometry_files/cylinder.step")
+    geometry_path = str(PROJECT_DIR / "examples/geometry_files/cylinder.step")
 
     mesh_setup = MeshSetup(
         minimum_element_size=30,
@@ -59,7 +59,7 @@ def test_hexahedron_8_mesh():
 
 
 def test_hexahedron_20_mesh():
-    geometry_path = str(PROJECT_DIR / "data/examples/geometry_files/parallelepiped.step")
+    geometry_path = str(PROJECT_DIR / "examples/geometry_files/parallelepiped.step")
 
     mesh_setup = MeshSetup(
         minimum_element_size=300,
@@ -71,7 +71,7 @@ def test_hexahedron_20_mesh():
 
 
 def test_local_mesh_size_control_coarsening():
-    geometry_path = str(PROJECT_DIR / "data/examples/geometry_files/tetrahedron_double_volume.step")
+    geometry_path = str(PROJECT_DIR / "examples/geometry_files/tetrahedron_double_volume.step")
 
     mesh_setup = MeshSetup(
         maximum_element_size=20,
@@ -87,7 +87,7 @@ def test_local_mesh_size_control_coarsening():
 
 
 def test_local_mesh_size_control_coarsening_connected():
-    geometry_path = str(PROJECT_DIR / "data/examples/geometry_files/tetrahedron_double_volume.step")
+    geometry_path = str(PROJECT_DIR / "examples/geometry_files/tetrahedron_double_volume.step")
 
     mesh_setup = MeshSetup(
         maximum_element_size=20,
@@ -102,7 +102,7 @@ def test_local_mesh_size_control_coarsening_connected():
 
 
 def test_local_mesh_size_control_refines():
-    geometry_path = str(PROJECT_DIR / "data/examples/geometry_files/tetrahedron_double_volume.step")
+    geometry_path = str(PROJECT_DIR / "examples/geometry_files/tetrahedron_double_volume.step")
 
     mesh_setup = MeshSetup(
         maximum_element_size=20,
@@ -114,6 +114,66 @@ def test_local_mesh_size_control_refines():
 
     mean_edges = _mean_edge_length_per_volume(mesh)
     assert mean_edges[2] < mean_edges[1] * 0.9
+
+
+def test_local_mesh_size_control_refines_connected():
+    geometry_path = str(PROJECT_DIR / "examples/geometry_files/tetrahedron_double_volume.step")
+
+    for element_setup in (GMSH_TET4, GMSH_TET10):
+        mesh_setup = MeshSetup(
+            maximum_element_size=20,
+            merge_connected_volumes=True,
+            local_mesh_size_control_parameters=[LocalMeshSizeControlSetup("volumes", 5, [2])],
+            custom_element_setup=element_setup,
+        )
+        mesh = Mesh().load_cad(geometry_path, mesh_setup, threads=1)
+
+        coarse_elements = int((mesh.solids_connectivity[:, 1] == 1).sum())
+        refined_elements = int((mesh.solids_connectivity[:, 1] == 2).sum())
+
+        assert coarse_elements * 5 < refined_elements
+
+
+def test_detect_small_areas():
+    mesh = Mesh(length_unit="millimeter")
+    mesh.area_from_surfaces = {10: 1e-6, 11: 2e-6, 12: 5e-6, 13: 0.0}
+
+    result = mesh.detect_small_areas(1.0, area_factor=2.0)
+
+    assert result["surface_ids"] == [10, 11]
+    assert result["surface_areas"] == {10: 1e-6, 11: 2e-6}
+    assert result["threshold_area"] == 2e-6
+
+
+def test_detect_small_areas_with_custom_threshold():
+    mesh = Mesh(length_unit="millimeter")
+    mesh.area_from_surfaces = {10: 1e-6, 11: 2e-6, 12: 5e-6}
+
+    result = mesh.detect_small_areas(1.0, area_threshold=3e-6)
+
+    assert result["surface_ids"] == [10, 11]
+    assert result["threshold_area"] == 3e-6
+
+
+def test_group_small_areas():
+    mesh = Mesh(length_unit="millimeter")
+    mesh.area_from_surfaces = {10: 1e-6, 11: 4e-6, 12: 9e-6, 13: 16e-6}
+
+    bins = mesh.group_small_areas([13, 11, 10, 12], max_groups=2)
+
+    assert len(bins) == 2
+    assert bins[0]["surface_ids"] == [10, 11]
+    assert bins[1]["surface_ids"] == [12, 13]
+    assert np.isclose(bins[0]["element_size"], 1.5e-3)
+    assert np.isclose(bins[1]["element_size"], 3.5e-3)
+
+    multiplied_bins = mesh.group_small_areas([10, 11], max_groups=2, size_multiplier=0.5)
+
+    assert len(multiplied_bins) == 2
+    assert np.isclose(multiplied_bins[0]["element_size"], 5e-4)
+    assert np.isclose(multiplied_bins[1]["element_size"], 1e-3)
+
+    assert mesh.group_small_areas([]) == []
 
 
 def _mean_edge_length_per_volume(mesh: Mesh) -> dict[int, float]:
@@ -134,6 +194,8 @@ def _mean_edge_length_per_volume(mesh: Mesh) -> dict[int, float]:
 
 def _compare_mesh(mesh: Mesh, mesh_path: Path | str):
     mesh_path = Path(mesh_path)
+    mesh.map_face_elements_to_solid_elements()
+
     mappings = dict(
         face_to_solid_element=mesh.face_to_solid_element.items(),
         # line_from_element=mesh.line_from_element.items(),

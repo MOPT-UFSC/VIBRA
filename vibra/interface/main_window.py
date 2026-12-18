@@ -1,5 +1,6 @@
 import logging
 import sys
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 from shutil import rmtree
@@ -42,9 +43,13 @@ from vibra.interface.user_input.about_vibra import AboutVibraInput
 from vibra.interface.user_input.data_handler.file_dialog_service import FileDialogService
 from vibra.interface.user_input.input_ui import InputUi
 from vibra.interface.user_input.user_preferences_window import UserPreferencesInput
-from vibra.interface.viewer_3d.render_widgets import GeometryRenderWidget, MeshRenderWidget, ResultsRenderWidget
+from vibra.interface.viewer_3d.render_widgets import NewGeometryRenderWidget
+from vibra.interface.viewer_3d.render_widgets.new_mesh_render_widget import NewMeshRenderWidget
+from vibra.interface.viewer_3d.render_widgets.new_results_render_widget import NewResultsRenderWidget
 from vibra.interface.welcome_widget import WelcomeWidget
-from vibra.utils.interface_utils import GeometryColorMode, VisualizationFilter, block_signals
+from vibra.utils.interface_utils import ColorMode, SectionPlaneMode, VisualizationFilter, block_signals
+
+logger = logging.getLogger(__name__)
 
 
 class MainWindow(MainWindow_UI):
@@ -55,10 +60,13 @@ class MainWindow(MainWindow_UI):
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        self.selection = SelectionHandler(app().project)
-        self.entity_visibility = EntityVisibilityHandler(app().project)
+        self.selection = SelectionHandler(app().project.model)
+        self.entity_visibility = EntityVisibilityHandler(app().project.model)
 
-        self.selection.selection_changed.connect(self.selection_changed_callback)
+        self.selection.selection_changed.connect(
+            self.selection_changed_callback,
+            type=Qt.ConnectionType.QueuedConnection,
+        )
         self.entity_visibility.changed.connect(self.update_hidden_plots)
 
         self.hidden_mesh_faces = set()
@@ -101,10 +109,11 @@ class MainWindow(MainWindow_UI):
         self.create_status_bar()
 
         self.clear_render_widgets_stack()
-        self.render_widgets_stack.addWidget(self.geometry_widget)
-        self.render_widgets_stack.addWidget(self.mesh_widget)
-        self.render_widgets_stack.addWidget(self.results_widget)
+
         self.render_widgets_stack.addWidget(self.welcome_widget)
+        self.render_widgets_stack.addWidget(self.geometry_render_widget)
+        self.render_widgets_stack.addWidget(self.mesh_render_widget)
+        self.render_widgets_stack.addWidget(self.results_render_widget)
         self.view_toolbar = ViewToolbar(self.render_widgets_stack)
 
         self.set_toolbars_visible(False)
@@ -112,6 +121,7 @@ class MainWindow(MainWindow_UI):
         self.render_widgets_stack.currentChanged.connect(self.render_changed_callback)
         self.visualization_changed.connect(self.reload_visualization_filter)
         self.render_widget_changed.connect(self.reload_visualization_filter)
+        self.visualization_changed.connect(self.update_visualization_callback)
 
         self.stacked_setup.addWidget(self.model_setup_widget)
         self.stacked_setup.addWidget(self.results_viewer_widget)
@@ -128,13 +138,11 @@ class MainWindow(MainWindow_UI):
         # self.update_toolbars_stylesheets()
         self.action_export_element_transfer_data.setDisabled(True)
 
-        self.splitter.setSizes([100, 400])
+        self.splitter.setSizes([104, 400])
         self.splitter.widget(0).setVisible(False)
-        self.splitter.widget(0).setMinimumWidth(360)
 
     def _config_window(self):
         self.setMinimumHeight(768)
-        self.showMinimized()
         self.vibra_icon = get_vibra_icon()
         self.setWindowIcon(self.vibra_icon)
         self.setWindowTitle("Vibra")
@@ -247,6 +255,7 @@ class MainWindow(MainWindow_UI):
         set_icon_theme(theme)
 
         self.theme_changed.emit(theme)
+        self.update_plots()
 
     def update_mesh_information(self):
         self.status_bar.update_mesh_information()
@@ -269,9 +278,14 @@ class MainWindow(MainWindow_UI):
 
     def _load_render_widgets(self):
         self.section_plane = SectionPlaneWidget(self)
-        self.geometry_widget = GeometryRenderWidget()
-        self.mesh_widget = MeshRenderWidget()
-        self.results_widget = ResultsRenderWidget()
+        self.section_plane.value_changed.connect(
+            self.section_plane_modified_callback,
+            type=Qt.ConnectionType.QueuedConnection,
+        )
+
+        self.geometry_render_widget = NewGeometryRenderWidget()
+        self.mesh_render_widget = NewMeshRenderWidget()
+        self.results_render_widget = NewResultsRenderWidget()
 
         self.welcome_widget = WelcomeWidget()
 
@@ -320,6 +334,8 @@ class MainWindow(MainWindow_UI):
         self.last_render_index = new_index
 
     def selection_changed_callback(self):
+        self.update_visualization_callback()
+
         self.status_bar.set_selection(
             self.selection.geometry_points,
             self.selection.geometry_lines,
@@ -335,6 +351,24 @@ class MainWindow(MainWindow_UI):
             self.section_plane.keep_section_plane = False
             self.section_plane.close()
             self.section_plane.value_changed.emit()
+
+    def section_plane_modified_callback(self):
+        mesh = app().project.model.mesh
+        if mesh is None:
+            return
+
+        bounding_box = mesh.get_bounding_box()
+        section_plane = self.section_plane.get_section_plane(bounding_box)
+
+        if mesh.is_small() and section_plane.mode == SectionPlaneMode.PREVIEWING:
+            section_plane = replace(section_plane, mode=SectionPlaneMode.CUTTING)
+
+        self.geometry_render_widget.set_section_plane(section_plane)
+        self.mesh_render_widget.set_section_plane(section_plane)
+        self.results_render_widget.set_section_plane(section_plane)
+
+        if section_plane.mode != SectionPlaneMode.PREVIEWING:
+            self.update_plots()
 
     def action_theme_callback(self):
         self.theme_sun_icon = Icon(":/icons/sun_icon.png")
@@ -358,15 +392,22 @@ class MainWindow(MainWindow_UI):
 
         app().config.update_config_file()
 
-    def action_show_empty_callback(self, condition: bool):
+    def action_geometry_colors_callback(self, condition: bool):
         if condition:
-            self.geometry_widget.visualization_filter.color_mode = GeometryColorMode.EMPTY
+            self.geometry_render_widget.visualization_filter.color_mode = ColorMode.COLORED
         else:
-            self.geometry_widget.visualization_filter.color_mode = GeometryColorMode.COLORED
+            self.geometry_render_widget.visualization_filter.color_mode = ColorMode.EMPTY
+        self.visualization_changed.emit()
+
+    def action_mesh_colors_callback(self, condition: bool):
+        if condition:
+            self.mesh_render_widget.visualization_filter.color_mode = ColorMode.COLORED
+        else:
+            self.mesh_render_widget.visualization_filter.color_mode = ColorMode.EMPTY
         self.visualization_changed.emit()
 
     def get_renderer_widgets(self) -> list[CommonRenderWidget]:
-        return [self.geometry_widget, self.mesh_widget, self.results_widget]
+        return [self.geometry_render_widget, self.mesh_render_widget, self.results_render_widget]
 
     def action_user_preferences_callback(self):
         self.close_dialogs()
@@ -418,7 +459,7 @@ class MainWindow(MainWindow_UI):
         self.stacked_setup.setCurrentWidget(self.results_viewer_widget)
         self.results_viewer_widget.hide_bottom_widget()
         self.results_viewer_widget.results_viewer_items.clear_last_item()
-        self.render_widgets_stack.setCurrentWidget(self.geometry_widget)
+        self.render_widgets_stack.setCurrentWidget(self.geometry_render_widget)
 
         self.action_results_workspace.setEnabled(True)
         self.action_results_workspace.setChecked(True)
@@ -427,33 +468,92 @@ class MainWindow(MainWindow_UI):
         self.reload_visualization_filter()
 
     def show_geometry_render_widget(self):
-        self.render_widgets_stack.setCurrentWidget(self.geometry_widget)
+        self.render_widgets_stack.setCurrentWidget(self.geometry_render_widget)
         self.view_toolbar.enable_selection_tool()
 
     def show_mesh_render_widget(self):
-        self.render_widgets_stack.setCurrentWidget(self.mesh_widget)
+        self.render_widgets_stack.setCurrentWidget(self.mesh_render_widget)
         self.view_toolbar.enable_selection_tool()
+
+    def show_results_render_widget(self):
+        current = self.render_widgets_stack.currentWidget()
+        if current == self.results_render_widget:
+            return
+
+        self.render_widgets_stack.setCurrentWidget(self.results_render_widget)
+        self.render_widget_changed.emit()
+        self.view_toolbar.disable_selection_tool()
 
     def clear_render_widgets_stack(self):
         for _ in range(self.render_widgets_stack.count()):
             widget = self.render_widgets_stack.widget(0)
             self.render_widgets_stack.removeWidget(widget)
 
-    def update_plots(self, reset_camera=True):
+    def update_dependency_injection(self):
+        model = app().project.model
+        self.selection.set_model(model)
+        self.entity_visibility.set_model(model)
+        self.geometry_render_widget.set_model(model)
+        self.mesh_render_widget.set_model(model)
+        self.results_render_widget.set_model(model)
+
+        self.geometry_render_widget.set_project(app().project)
+        self.mesh_render_widget.set_project(app().project)
+        self.results_render_widget.set_project(app().project)
+
+        self.geometry_render_widget.set_selection_handler(self.selection)
+        self.mesh_render_widget.set_selection_handler(self.selection)
+        self.results_render_widget.set_selection_handler(self.selection)
+
+        self.geometry_render_widget.set_entity_visibility_handler(self.entity_visibility)
+        self.mesh_render_widget.set_entity_visibility_handler(self.entity_visibility)
+        self.results_render_widget.set_entity_visibility_handler(self.entity_visibility)
+
+        self.geometry_render_widget.set_user_preferences(app().config.user_preferences)
+        self.mesh_render_widget.set_user_preferences(app().config.user_preferences)
+        self.results_render_widget.set_user_preferences(app().config.user_preferences)
+
+        geometry_visualization_filter = app().config.get_visualization_filter(Workspaces.GEOMETRY)
+        self.geometry_render_widget.set_visualization_filter(geometry_visualization_filter)
+
+        mesh_visualization_filter = app().config.get_visualization_filter(Workspaces.MESH)
+        self.mesh_render_widget.set_visualization_filter(mesh_visualization_filter)
+
+        results_visualization_filter = app().config.get_visualization_filter(Workspaces.RESULTS)
+        self.results_render_widget.set_visualization_filter(results_visualization_filter)
+
+    def update_plots(self, reset_camera=False):
         self.model_setup_widget.model_setup_items.update_items_appearance()
-        renders_number = self.render_widgets_stack.count()
-        for i in range(renders_number):
-            logging.info(f"Updating renders... [{i + 1}/{renders_number}]")
-            widget = self.render_widgets_stack.widget(i)
-            if isinstance(widget, CommonRenderWidget):
-                widget.update_plot(reset_camera)
+
+        logger.info("Updating geometry renderer [1/3]")
+        self.geometry_render_widget.update_plot(reset_camera)
+
+        logger.info("Updating mesh renderer [2/3]")
+        self.mesh_render_widget.update_plot(reset_camera)
+
+        logger.info("Updating results renderer [3/3]")
+        self.results_render_widget.update_plot(reset_camera)
+
+        # renders_number = self.render_widgets_stack.count()
+        # for i in range(renders_number):
+        #     logger.info(f"Updating renders... [{i + 1}/{renders_number}]")
+        #     widget = self.render_widgets_stack.widget(i)
+        #     if isinstance(widget, CommonRenderWidget):
+        #         widget.update_plot(reset_camera)
+
+    def update_visualization_callback(self):
+        self.update_plots()
+        # self.geometry_render_widget.update_visualization()
+        # self.mesh_render_widget.update_visualization()
 
     def update_symbols(self):
-        self.model_setup_widget.model_setup_items.update_items_appearance()
-        for i in range(self.render_widgets_stack.count()):
-            widget = self.render_widgets_stack.widget(i)
-            if hasattr(widget, "update_symbols"):
-                widget.update_symbols()
+        self.update_plots()
+
+        # self.model_setup_widget.model_setup_items.update_items_appearance()
+        # for i in range(self.render_widgets_stack.count()):
+        #     widget = self.render_widgets_stack.widget(i)
+        #     if hasattr(widget, "update_symbols"):
+        #         widget.update_symbols()
 
     def update_info_text(self):
         for i in range(self.render_widgets_stack.count()):
@@ -483,6 +583,7 @@ class MainWindow(MainWindow_UI):
         self.action_model_workspace.setChecked(True)
         self.action_mesh_workspace.setChecked(False)
         self.action_results_workspace.setChecked(False)
+        self.set_all_show_domains_actions_disabled(False)
 
         self.view_toolbar.enable_selection_tool()
 
@@ -490,25 +591,24 @@ class MainWindow(MainWindow_UI):
         self.action_results_workspace.setEnabled(valid_solution)
 
         self.stacked_setup.setCurrentWidget(self.model_setup_widget)
-        self.render_widgets_stack.setCurrentWidget(self.geometry_widget)
+        self.render_widgets_stack.setCurrentWidget(self.geometry_render_widget)
         self.model_setup_widget.model_setup_items.expand_menu_items()
 
         self.splitter.widget(0).setVisible(True)
 
         self.reload_visualization_filter()
 
-        nodal_normals = self.results_widget.visualization_filter.nodal_normal_symbols
-        element_normals = self.results_widget.visualization_filter.element_normal_symbols
+        nodal_normals = self.results_render_widget.visualization_filter.nodal_normal_symbols
+        element_normals = self.results_render_widget.visualization_filter.element_normal_symbols
         if nodal_normals or element_normals:
-            self.results_widget.visualization_filter.nodal_normal_symbols = False
-            self.results_widget.visualization_filter.element_normal_symbols = False
-            self.update_symbols()
+            self.update_plots()
 
     def action_mesh_workspace_callback(self):
         self.action_node_view.setToolTip("Nodes view")
         self.action_mesh_workspace.setChecked(True)
         self.action_model_workspace.setChecked(False)
         self.action_results_workspace.setChecked(False)
+        self.set_all_show_domains_actions_disabled(False)
 
         self.view_toolbar.enable_selection_tool()
 
@@ -523,7 +623,7 @@ class MainWindow(MainWindow_UI):
 
         self.update_mesh_information()
         self.stacked_setup.setCurrentWidget(self.model_setup_widget)
-        self.render_widgets_stack.setCurrentWidget(self.mesh_widget)
+        self.render_widgets_stack.setCurrentWidget(self.mesh_render_widget)
         self.model_setup_widget.model_setup_items.expand_menu_items()
 
         self.splitter.widget(0).setVisible(True)
@@ -539,12 +639,21 @@ class MainWindow(MainWindow_UI):
         self.action_model_workspace.setChecked(False)
         self.action_mesh_workspace.setChecked(False)
 
-        self.render_widgets_stack.setCurrentWidget(self.geometry_widget)
+        self.render_widgets_stack.setCurrentWidget(self.geometry_render_widget)
         self.stacked_setup.setCurrentWidget(self.results_viewer_widget)
+
+        is_plot_3d = self.results_viewer_widget.current_widget_is_3d_plot()
+        self.set_all_show_domains_actions_disabled(is_plot_3d)
+
         self.results_viewer_widget.results_viewer_items.update_items()
         self.analysis_toolbar.update_analysis_combo_boxes()
 
         self.reload_visualization_filter()
+
+        nodal_normals = self.results_render_widget.visualization_filter.nodal_normal_symbols
+        element_normals = self.results_render_widget.visualization_filter.element_normal_symbols
+        if nodal_normals or element_normals:
+            self.update_plots()
 
     def action_new_project_callback(self):
         self.new_project_dialog()
@@ -566,9 +675,7 @@ class MainWindow(MainWindow_UI):
         self.render_widgets_stack.setCurrentWidget(self.welcome_widget)
 
         self.selection.clear_selection()
-        self.results_widget.remove_all_actors()
-        self.mesh_widget.remove_all_actors()
-        self.geometry_widget.remove_all_actors()
+
         app().project.reset_variables()
         app().project.clear_working_directory()
         self.action_unhide_all_callback()
@@ -621,8 +728,68 @@ class MainWindow(MainWindow_UI):
         self.reload_visualization_filter()
         self.visualization_changed.emit()
 
+    def set_all_show_domains_actions_disabled(self, disable: bool):
+        self.action_show_acoustic_domains.setDisabled(disable)
+        self.action_show_structural_domains.setDisabled(disable)
+        self.action_show_undefined_domains.setDisabled(disable)
+
     def action_unhide_all_callback(self):
+        self.action_show_acoustic_domains.setChecked(False)
+        self.action_show_structural_domains.setChecked(False)
+        self.action_show_undefined_domains.setChecked(False)
         self.entity_visibility.unhide_all()
+
+    def action_show_acoustic_domains_callback(self):
+        self.action_show_structural_domains.setChecked(False)
+        self.action_show_undefined_domains.setChecked(False)
+        if not self.action_show_acoustic_domains.isChecked():
+            self.entity_visibility.unhide_all()
+            return
+
+        self.set_domain_visible("acoustic")
+
+    def action_show_structural_domains_callback(self):
+        self.action_show_acoustic_domains.setChecked(False)
+        self.action_show_undefined_domains.setChecked(False)
+        if not self.action_show_structural_domains.isChecked():
+            self.entity_visibility.unhide_all()
+            return
+
+        self.set_domain_visible("structural")
+
+    def action_show_undefined_domains_callback(self):
+        self.action_show_acoustic_domains.setChecked(False)
+        self.action_show_structural_domains.setChecked(False)
+        if not self.action_show_undefined_domains.isChecked():
+            self.entity_visibility.unhide_all()
+            return
+
+        self.set_domain_visible("undefined")
+
+    def set_domain_visible(self, domain_to_show: str):
+
+        if domain_to_show == "acoustic":
+            domain_to_hide = "structural"
+        elif domain_to_show == "structural":
+            domain_to_hide = "acoustic"
+        elif domain_to_show != "undefined":
+            return
+
+        hidden_volumes = self.entity_visibility._volumes_to_hide
+        undefined_domains = app().project.model.volumes_of_domain.get("undefined", [])
+
+        if domain_to_show == "undefined":
+            all_volumes = app().project.model.mesh.all_volume_ids()
+            volumes_to_hide = all_volumes ^ set(undefined_domains)
+
+        else:
+            ambiguous_volumes = app().project.model.volumes_of_domain.get("ambiguous", [])
+            volumes = app().project.model.volumes_of_domain.get(domain_to_hide, [])
+            volumes_to_hide = set(volumes) ^ set(ambiguous_volumes) ^ set(undefined_domains)
+
+        if volumes_to_hide ^ set(hidden_volumes):
+            hidden_volumes.clear()
+            self.entity_visibility.hide_volumes(volumes_to_hide)
 
     def action_save_callback(self):
         self.save_project_dialog()
@@ -670,21 +837,29 @@ class MainWindow(MainWindow_UI):
 
         extensions = SUPPORTED_GEOMETRY_EXTENSIONS + SUPPORTED_MESH_EXTENSIONS
 
-        imported_path = FileDialogService.open_file(file_extensions=extensions, 
-                                    caption="Select a geometry or mesh file to start your project.", 
-                                    last_folder="geometry_mesh_folder")
+        imported_path = FileDialogService.open_file(
+            file_extensions=extensions,
+            caption="Select a geometry or mesh file to start your project.",
+            last_folder="geometry_mesh_folder",
+        )
 
         if imported_path is None:
             return True
 
-        app().config.write_last_folder_path_in_file(
-            "geometry_mesh_folder",
-            imported_path,
-        )
+        def import_callback():
+            app().config.write_last_folder_path_in_file("geometry_mesh_folder", imported_path)
 
-        self.setWindowTitle("New project")
-        self.reset_temporary_vibra_folder()
-        self._import_geometry_or_mesh(imported_path)
+            file_extension = Path(imported_path).suffix.strip(".").lower()
+            import_label = "geometry" if file_extension in SUPPORTED_GEOMETRY_EXTENSIONS else "mesh"
+            logger.info(f"Importing the {import_label} file... (10%)")
+
+            self.setWindowTitle("New project")
+            self.reset_temporary_vibra_folder()
+
+            logger.info(f"Importing the {import_label} file... (20%)")
+            self._import_geometry_or_mesh(imported_path)
+
+        LoadingWindow(import_callback, delayed=False).run()
 
     def _import_geometry_or_mesh(self, load_path: Path):
         self.entity_visibility.unhide_all()
@@ -702,9 +877,11 @@ class MainWindow(MainWindow_UI):
             raise ValueError(f"File extension {ext} not supported")
 
     def import_geometry_dialog(self):
-        imported_path = FileDialogService.open_file(file_extensions=SUPPORTED_GEOMETRY_EXTENSIONS,
-                                                    caption="Select a geometry file to import.",
-                                                    last_folder="geometry_mesh_folder")
+        imported_path = FileDialogService.open_file(
+            file_extensions=SUPPORTED_GEOMETRY_EXTENSIONS,
+            caption="Select a geometry file to import.",
+            last_folder="geometry_mesh_folder",
+        )
 
         if imported_path is None:
             return
@@ -716,12 +893,18 @@ class MainWindow(MainWindow_UI):
         app().project.model.properties.fluid_library = current_fluid_library
         app().project.model.properties.material_library = current_material_library
 
-        self.import_geometry(imported_path)
+        def import_callback():
+            logger.info("Importing the geometry file... (25%)")
+            self.import_geometry(imported_path)
+
+        LoadingWindow(import_callback, delayed=False).run()
 
     def import_mesh_dialog(self):
-        imported_path = FileDialogService.open_file(file_extensions=SUPPORTED_MESH_EXTENSIONS,
-                                    caption="Select a mesh file to import.",
-                                    last_folder="geometry_mesh_folder")
+        imported_path = FileDialogService.open_file(
+            file_extensions=SUPPORTED_MESH_EXTENSIONS,
+            caption="Select a mesh file to import.",
+            last_folder="geometry_mesh_folder",
+        )
 
         if imported_path is None:
             return
@@ -733,7 +916,11 @@ class MainWindow(MainWindow_UI):
         app().project.model.properties.fluid_library = current_fluid_library
         app().project.model.properties.material_library = current_material_library
 
-        self.import_mesh(imported_path)
+        def import_callback():
+            logger.info("Importing the mesh file... (25%)")
+            self.import_mesh(imported_path)
+
+        LoadingWindow(import_callback, delayed=False).run()
 
     def save_project_dialog(self):
         save_path = app().project.save_path
@@ -744,44 +931,52 @@ class MainWindow(MainWindow_UI):
             return True
 
     def save_project_as_dialog(self):
+
         obj = SaveProjectDataSelector()
         if not obj.complete:
             return False
 
-        file_path = FileDialogService.save_file(file_extensions=["vibra", "vibra.zip"],
-                                    caption="Save As",
-                                    last_folder="project_folder")
+        file_path = FileDialogService.save_file(
+            file_extensions=["vibra"],
+            caption="Save As",
+            last_folder="project_folder",
+        )
 
         if file_path is None:
             return False
 
-        if obj.ignore_results_data:
-            # TODO: check if app().new_project.reset_solution() makes more sense
-            app().project.project_writer.delete_results_data()
-
-        if obj.ignore_mesh_data:
-            app().project.project_writer.delete_mesh_data()
-
-        self.save_project_as(file_path)
+        self.save_project_as(
+            file_path,
+            ignore_results_data=obj.ignore_results_data,
+            ignore_mesh_data=obj.ignore_mesh_data,
+        )
 
         return True
 
-    def save_project_as(self, path: str):
-        def save_data(path):
-            project = app().project
+    def save_project_as(self, path: str, ignore_results_data: bool = False, ignore_mesh_data: bool = False):
 
+        def save_data(path):
+            logger.info("Saving project data... [10/100]")
             path = Path(path)
+            project = app().project
+            project.model.thumbnail = self.geometry_render_widget.get_thumbnail_without_background()
+
             app().config.add_recent_file(path)
             app().config.write_last_folder_path_in_file("project_folder", path)
-            logging.info("Saving project data... [30/100]")
+            logger.info("Saving project data... [30/100]")
 
-            project.save_project(path, name=path.stem)
-            logging.info("Saving project data... [75/100]")
+            project.save_project(
+                path,
+                name=path.stem,
+                ignore_results_data=ignore_results_data,
+                ignore_mesh_data=ignore_mesh_data,
+            )
+            logger.info("Saving project data... [75/100]")
 
             # Update interface
             self.update_recents_menu()
             self.setWindowTitle(project.model.name)
-            logging.info("The project data has been saved. [100/100]")
+            logger.info("The project data has been saved. [100/100]")
 
         LoadingWindow(save_data, delayed=False).run(path)
 
@@ -791,46 +986,50 @@ class MainWindow(MainWindow_UI):
         print(message)
 
     def open_project_dialog(self):
-        project_path = FileDialogService.open_file(file_extensions=["vibra", "vibra.zip"],
-                                    caption="Open Project", 
-                                    last_folder="project_folder")
-        
+        project_path = FileDialogService.open_file(file_extensions=["vibra", "vibra.zip"], caption="Open Project", last_folder="project_folder")
+
         if project_path is None:
             return
 
         self.open_project(project_path)
 
     def import_geometry(self, path: Path | str):
-        app().config.write_last_folder_path_in_file(
-            "geometry_mesh_folder",
-            path,
-        )
+        logger.info("Importing geometry [1/100]")
+        app().config.write_last_folder_path_in_file("geometry_mesh_folder", path)
 
+        logger.info("Importing geometry [20/100]")
         path = Path(path)
-        LoadingWindow(app().project.import_geometry).run(path)
-        LoadingWindow(app().project.generate_visual_mesh).run()
+        app().project.import_geometry(path)
+        
+        logger.info("Importing geometry [30/100]")
+        app().project.generate_visual_mesh()
+        logger.info("Importing geometry [80/100]")
 
         # Interface update
-        LoadingWindow(self.geometry_widget.update_plot).run()
+        self.action_section_plane_callback(False)
+        self.update_dependency_injection()
+        self.update_plots(reset_camera=True)
+        logger.info("Importing geometry [90/100]")
+
         self.update_geometry_information()
         self.update_toolbar_and_menu_items_after_load_project()
         self.set_toolbars_visible(True)
         self.view_toolbar.show_render_tools()
         self.set_toolbars_enabled(True)
         self.action_model_workspace_callback()
+        logger.info("Importing geometry [100/100]")
 
     def import_mesh(self, path: Path | str):
-        app().config.write_last_folder_path_in_file(
-            "geometry_mesh_folder",
-            path,
-        )
+        app().config.write_last_folder_path_in_file("geometry_mesh_folder", path)
 
         path = Path(path)
-        LoadingWindow(app().project.import_mesh).run(path)
+        app().project.import_mesh(path)
 
         # Interface update
-        LoadingWindow(self.geometry_widget.update_plot).run()
-        LoadingWindow(self.mesh_widget.update_plot).run()
+        self.action_section_plane_callback(False)
+        self.update_dependency_injection()
+        self.update_plots(reset_camera=True)
+
         self.update_geometry_information()
         self.update_toolbar_and_menu_items_after_load_project()
         self.set_toolbars_visible(True)
@@ -852,7 +1051,7 @@ class MainWindow(MainWindow_UI):
             else:
                 project_name = "Recover project"
 
-            logging.info(f"Opening the project {project_name}... [1/4]")
+            logger.info(f"Opening the project {project_name}... [1/4]")
 
             self.entity_visibility.unhide_all()
             self.selection.clear_selection()
@@ -870,7 +1069,11 @@ class MainWindow(MainWindow_UI):
                 config.add_recent_file(project_path)
                 config.write_last_folder_path_in_file("project_folder", project_path)
 
+            if project.mesh is None:
+                project.generate_visual_mesh()
+
             # Interface update
+            self.action_section_plane_callback(False)
             self.update_recents_menu()
             self.setWindowTitle(project.model.name)
             self.view_toolbar.set_front_view()
@@ -885,7 +1088,8 @@ class MainWindow(MainWindow_UI):
             self.analysis_toolbar.check_analysis_setup_callback()
             self.analysis_toolbar.update_reset_solution_button_accessibility()
 
-            self.update_plots()
+            self.update_dependency_injection()
+            self.update_plots(reset_camera=True)
 
             self.action_model_workspace_callback()
 
@@ -927,7 +1131,13 @@ class MainWindow(MainWindow_UI):
         self.analysis_toolbar.update_resume_soluton_button_visibility()
 
     def action_save_as_callback(self):
+        self.action_save.blockSignals(True)
+        self.action_save_as.blockSignals(True)
+
         self.save_project_as_dialog()
+
+        self.action_save.blockSignals(False)
+        self.action_save_as.blockSignals(False)
 
     def action_export_mesh_callback(self):
         self.export_mesh()
@@ -1008,7 +1218,7 @@ class MainWindow(MainWindow_UI):
         self.capture_image()
 
     def capture_image(self):
-        path = FileDialogService.save_file(file_extensions=["png"], caption="PNG")
+        path = FileDialogService.save_file(file_extensions=["png"], caption="PNG", last_folder="exported_image_folder")
 
         if path is None:
             return
@@ -1043,10 +1253,10 @@ class MainWindow(MainWindow_UI):
 
         if "Show" in current_name:
             new_name = current_name.replace("Show", "Hide")
-            self.results_widget.visualization_filter.element_normal_symbols = True
+            self.results_render_widget.visualization_filter.element_normal_symbols = True
         else:
             new_name = current_name.replace("Hide", "Show")
-            self.results_widget.visualization_filter.element_normal_symbols = False
+            self.results_render_widget.visualization_filter.element_normal_symbols = False
 
         self.action_show_fluid_structure_interface_normals.setText(new_name)
 
@@ -1054,7 +1264,8 @@ class MainWindow(MainWindow_UI):
             if not app().project.model.mesh.element_normals_data:
                 app().project.model.process_connectivities_at_fluid_structure_interfaces(plot_element_normals=True)
 
-            self.update_symbols()
+            # self.update_plots()
+            self.geometry_render_widget.update_normal_symbols()
 
         LoadingWindow(function_callback).run()
 
@@ -1070,12 +1281,13 @@ class MainWindow(MainWindow_UI):
     def get_current_workspace(self) -> Workspaces | None:
         render_widget = self.get_current_render_widget()
 
-        if isinstance(render_widget, GeometryRenderWidget):
+        if isinstance(render_widget, NewGeometryRenderWidget):
             return Workspaces.GEOMETRY
-        elif isinstance(render_widget, MeshRenderWidget):
+        elif isinstance(render_widget, NewMeshRenderWidget):
             return Workspaces.MESH
-        elif isinstance(render_widget, ResultsRenderWidget):
+        elif isinstance(render_widget, NewResultsRenderWidget):
             return Workspaces.RESULTS
+
         return None
 
     def visualization_changed_callback(self):
@@ -1208,15 +1420,17 @@ class MainWindow(MainWindow_UI):
         ExportElementTransferDataInputs()
 
     def update_hidden_plots(self):
+        self.update_visualization_callback()
+
         def update_plot_callback():
             N = self.render_widgets_stack.count()
             for i in range(self.render_widgets_stack.count()):
                 widget = self.render_widgets_stack.widget(i)
                 if hasattr(widget, "update_hidden_plot"):
-                    logging.info(f"Updating render... [{i + 1}/{N}]")
+                    logger.info(f"Updating render... [{i + 1}/{N}]")
                     widget.update_hidden_plot()
 
-        LoadingWindow(update_plot_callback).run()
+        LoadingWindow(update_plot_callback, delayed=False).run()
 
     def eventFilter(self, obj, event: QEvent):
         if event.type() == QEvent.Type.ShortcutOverride:

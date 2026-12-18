@@ -39,6 +39,9 @@ class AcousticShakingForcesInputs(AcousticShakingForcesInputs_UI):
 
         app().main_window.show_geometry_render_widget()
 
+        if not app().main_window.action_show_acoustic_domains.isChecked():
+            app().main_window.action_show_acoustic_domains.trigger()
+
         self._initialize()
         self._config_widgets()
         self._configure_validator()
@@ -78,6 +81,8 @@ class AcousticShakingForcesInputs(AcousticShakingForcesInputs_UI):
         self.plotter = None
         self.unit_label = "N"
         self.model_results = {}
+        self.selected_ids = []
+        self.valid_ids = []
 
     def _config_widgets(self):
         #
@@ -118,14 +123,16 @@ class AcousticShakingForcesInputs(AcousticShakingForcesInputs_UI):
 
     def toggle_element_normals_symbols_visibility(self):
         show_normals = (self.comboBox_element_normals.currentText() == "Show")
-        app().main_window.results_widget.visualization_filter.element_normal_symbols = show_normals
-        app().main_window.update_symbols()
+        app().main_window.results_render_widget.visualization_filter.element_normal_symbols = show_normals
+        app().main_window.geometry_render_widget.update_normal_symbols()
 
     def check_inputs(self):
 
+        self.selected_ids.clear()
+
         if self.comboBox_selector_filter.currentIndex() == SelectionType.ALL_SURFACES:
             error_data = None
-            self.selected_ids = np.unique(self.mesh.faces_connectivity[:, 1]).astype(int)
+            self.selected_ids = list(self.mesh.all_surface_ids())
 
         else:
             self.selected_ids, error_data = self.model.check_selected_ids(
@@ -150,14 +157,24 @@ class AcousticShakingForcesInputs(AcousticShakingForcesInputs_UI):
                 return True
 
     def check_selected_surfaces(self):
-        for surface_id in self.selected_ids:
-            if len(self.mesh.volumes_from_surface.get(surface_id)) == 1:
-                return False
 
-        title = "Invalid surfaces selected"
-        message = "Only internal surfaces have been selected. Selected external surfaces to proceed with shaking forces calculations."
-        PrintMessageInput([error_title, title, message])
-        return True
+        # filter surfaces that touch the acoustic domain
+        self.valid_ids = []
+        for surf_id in self.selected_ids:
+            if len(self.model.mesh.volumes_from_surface.get(surf_id)) == 1:
+                self.valid_ids.append(surf_id)
+            # TODO: correct the connectivities for fluid-structure interfaces
+            # elif surf_id in self.model.domains_processor.fluid_structure_interfaces:
+            #     self.valid_ids.append(surf_id)
+            else:
+                continue
+
+        if not self.valid_ids:
+            self.selected_ids.clear()
+            title = "Invalid surfaces selected"
+            message = "Only internal surfaces have been selected. Selected external surfaces to proceed with shaking forces calculations."
+            PrintMessageInput([error_title, title, message])
+            return True
 
     def plot_data_callback(self):
 
@@ -173,9 +190,9 @@ class AcousticShakingForcesInputs(AcousticShakingForcesInputs_UI):
         self.join_model_data()
 
         show_normals = (self.comboBox_element_normals.currentText() == "Show")
-        app().main_window.results_widget.visualization_filter.element_normal_symbols = show_normals
+        app().main_window.results_render_widget.visualization_filter.element_normal_symbols = show_normals
         if show_normals:
-            app().main_window.update_symbols()
+            app().main_window.geometry_render_widget.update_normal_symbols()
 
         self.plotter = FrequencyResponsePlotter(close_dialogs=True)
 
@@ -203,7 +220,7 @@ class AcousticShakingForcesInputs(AcousticShakingForcesInputs_UI):
         if self.comboBox_output_mode.currentIndex() == OutputMode.RESULTING_LOADS:
             acoustic_load = acoustic_postprocessing.calculate_loads_caused_by_acoustic_pressure_field(
                 self.nodal_solution,
-                surface_ids=self.selected_ids,
+                surface_ids=self.valid_ids,
             )
 
             if isinstance(acoustic_load, float):
@@ -212,10 +229,10 @@ class AcousticShakingForcesInputs(AcousticShakingForcesInputs_UI):
             if self.comboBox_selector_filter.currentIndex() == SelectionType.ALL_SURFACES:
                 load_data["all_surfaces"] = acoustic_load
             else:
-                load_data[tuple(self.selected_ids)] = acoustic_load
+                load_data[tuple(self.valid_ids)] = acoustic_load
             
         else:
-            for surface_id in self.selected_ids:
+            for surface_id in self.valid_ids:
                 acoustic_load = acoustic_postprocessing.calculate_loads_caused_by_acoustic_pressure_field(
                     self.nodal_solution,
                     surface_ids=[surface_id],
@@ -345,7 +362,7 @@ class AcousticShakingForcesInputs(AcousticShakingForcesInputs_UI):
                     "title" : self.title,
                     "data_type" : "acoustic loads",
                     "legend" : self.get_legend_label(load_label, surfaces),
-                    "unit" : self.unit_label,
+                    "units" : self.unit_label,
                     "color" : get_color(3 * i + j),
                     "linestyle" : "-",
                     }

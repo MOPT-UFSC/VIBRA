@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>392</width>
-    <height>426</height>
+    <height>462</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -797,7 +797,7 @@
       <item row="3" column="0">
        <widget class="QCheckBox" name="check_mesh_field_results">
         <property name="text">
-         <string>Show field results on the mesh</string>
+         <string>Show on section plane</string>
         </property>
        </widget>
       </item>
@@ -966,12 +966,12 @@
   <tabstop>pushButton_apply</tabstop>
  </tabstops>
  <resources>
-  <include location="../../icons/resources.qrc"/>
+  <include location="../../icons/light_theme/resources.qrc"/>
  </resources>
  <connections>
   <connection>
    <sender>relative_plane_position_x_slider</sender>
-   <signal>sliderMoved(int)</signal>
+   <signal>valueChanged(int)</signal>
    <receiver>relative_plane_position_x_spinbox</receiver>
    <slot>setValue(int)</slot>
    <hints>

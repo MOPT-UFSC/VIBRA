@@ -13,6 +13,7 @@ from vibra.engine.postprocessing import AcousticPostprocessing, StructuralPostpr
 from vibra.extensions import SUPPORTED_ANIMATION_EXTENSIONS, SUPPORTED_VIDEO_EXTENSIONS
 from vibra.interface.enums import Workspaces
 from vibra.interface.loading_window import LoadingWindow
+from vibra.interface.plots.general.animation_widget import AnimationWidget
 from vibra.interface.user_input.data_handler.file_dialog_service import FileDialogService
 from vibra.interface.viewer_3d.plot_setup import (
     AcousticPlotSetups,
@@ -79,10 +80,10 @@ class ResultsRenderWidget(AnimatedRenderWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
 
-        app().main_window.theme_changed.connect(self.update_theme)
-        app().main_window.section_plane.value_changed.connect(self.update_section_plane)
-        app().main_window.section_plane.value_changed.connect(self.update_color_and_deformation)
-        app().main_window.visualization_changed.connect(self.visualization_changed_callback)
+        # app().main_window.theme_changed.connect(self.update_theme)
+        # app().main_window.section_plane.value_changed.connect(self.update_section_plane)
+        # app().main_window.section_plane.value_changed.connect(self.update_color_and_deformation)
+        # app().main_window.visualization_changed.connect(self.visualization_changed_callback)
 
         self.plot_setup: PlotSetup = NoPlotSetup()
         self.visualization_filter = app().config.get_visualization_filter(Workspaces.RESULTS)
@@ -90,6 +91,7 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         self.renderer.SetUseDepthPeeling(True)
 
         self._animation_cache = AnimationCache()
+        self._interrupt_cache = False
 
         self.min_value = 0
         self.max_value = 0
@@ -109,6 +111,10 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         self.create_scale_bar()
         self.colorbar_actor.SetLabelFormat("%+0.1e")
         self.update_plot()
+
+    @property
+    def animation_widget(self) -> AnimationWidget | None:
+        return app().main_window.results_viewer_widget.animation_widget
 
     def showEvent(self, event):
         super().showEvent(event)
@@ -158,7 +164,7 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         *,
         plot_setup: PlotSetup | None = None,
     ):
-        
+
         if plot_setup is None:
             self.reset_plot_setup()
         else:
@@ -364,7 +370,7 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         else:
             phase = self._interpolate_phase(animation_frame)
 
-        data = postprocessing.compute_displacements_for_3d_plot_frequency(
+        data = postprocessing.compute_displacements_for_3d_plot(
             self.plot_setup.index,
             phase,
             self.plot_setup.plot_type,
@@ -391,12 +397,21 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         max_value = max_value if max_value != 0 else 1.0
         magnification_factor = self.plot_setup.magnification_factor
 
+        if magnification_factor is None:
+            mult_factor = 1.0
+        else:
+            mult_factor = magnification_factor / (10 * max_value)
+
+        # update the multiplifcation factor viewer
+        if self.animation_widget is not None:
+            self.animation_widget.update_multiplication_factor(mult_factor)
+
         # filter structural nodes
         model = postprocessing.model
         structural_nodes = model.domains_processor.nodes_of_domain.get("structural")
 
         deformed_coords = model.mesh.nodal_coordinates[:, 1:].copy()
-        deformed_coords[structural_nodes, :] += (magnification_factor / (10 * max_value)) * displacements
+        deformed_coords[structural_nodes, :] += mult_factor * displacements
 
         _color_scalars = np.zeros(len(model.mesh.nodal_coordinates), dtype=float)
         _color_scalars[structural_nodes] = color_scalars
@@ -429,7 +444,7 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         else:
             phase = self._interpolate_phase(animation_frame)
 
-        displacements, max_disp = postprocessing.compute_displacements_for_3d_plot_frequency(
+        displacements, max_disp = postprocessing.compute_displacements_for_3d_plot(
             self.plot_setup.index,
             phase,
             self.plot_setup.plot_type,
@@ -470,12 +485,21 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         max_value = max_value if max_value != 0 else 1.0
         magnification_factor = self.plot_setup.magnification_factor
 
+        if magnification_factor is None:
+            mult_factor = 1.0
+        else:
+            mult_factor = magnification_factor / (10 * max_disp)
+
+        # update the multiplifcation factor viewer
+        if self.animation_widget is not None:
+            self.animation_widget.update_multiplication_factor(mult_factor)
+
         # filter structural nodes
         model = postprocessing.model
         structural_nodes = model.domains_processor.nodes_of_domain.get("structural")
 
         deformed_coords = model.mesh.nodal_coordinates[:, 1:].copy()
-        deformed_coords[structural_nodes, :] += (magnification_factor / (10 * max_disp)) * displacements
+        deformed_coords[structural_nodes, :] += mult_factor * displacements
 
         _color_scalars = np.zeros(len(model.mesh.nodal_coordinates), dtype=float)
         _color_scalars[structural_nodes] = color_scalars
@@ -512,6 +536,8 @@ class ResultsRenderWidget(AnimatedRenderWidget):
             self.plot_setup.plot_type,
             unit_factor=self.plot_setup.unit_factor,
             n_diff=self.plot_setup.n_diff,
+            n_div=self.plot_setup.n_div,
+            spectral_lines=self.plot_setup.spectral_lines,
             reduced_loop_time=self.plot_setup.reduced_loop_time,
             stress_plot=True,
         )
@@ -531,6 +557,8 @@ class ResultsRenderWidget(AnimatedRenderWidget):
                 self.plot_setup.stress_type,
                 self.plot_setup.plot_type,
                 unit_factor=self.plot_setup.unit_factor,
+                n_div=self.plot_setup.n_div,
+                spectral_lines=self.plot_setup.spectral_lines,
             )
 
         else:
@@ -539,6 +567,8 @@ class ResultsRenderWidget(AnimatedRenderWidget):
                 self.plot_setup.stress_type,
                 self.plot_setup.plot_type,
                 unit_factor=self.plot_setup.unit_factor,
+                n_div=self.plot_setup.n_div,
+                spectral_lines=self.plot_setup.spectral_lines,
             )
 
         color_scalars, self.min_value, self.max_value, self.is_animation_symetric = stress_data
@@ -555,12 +585,21 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         max_value = max_value if max_value != 0 else 1.0
         magnification_factor = self.plot_setup.magnification_factor
 
+        if magnification_factor is None:
+            mult_factor = 1.0
+        else:
+            mult_factor = magnification_factor / (10 * max_disp)
+
+        # update the multiplifcation factor viewer
+        if self.animation_widget is not None:
+            self.animation_widget.update_multiplication_factor(mult_factor)
+
         # filter structural nodes
         model = postprocessing.model
         structural_nodes = model.domains_processor.nodes_of_domain.get("structural")
 
         deformed_coords = model.mesh.nodal_coordinates[:, 1:].copy()
-        deformed_coords[structural_nodes, :] += (magnification_factor / (10 * max_disp)) * displacements
+        deformed_coords[structural_nodes, :] += mult_factor * displacements
 
         _color_scalars = np.zeros(len(model.mesh.nodal_coordinates), dtype=float)
         _color_scalars[structural_nodes] = color_scalars
@@ -597,6 +636,8 @@ class ResultsRenderWidget(AnimatedRenderWidget):
             self.plot_setup.plot_type,
             unit_factor=self.plot_setup.unit_factor,
             n_diff=self.plot_setup.n_diff,
+            n_div=self.plot_setup.n_div,
+            spectral_lines=self.plot_setup.spectral_lines,
             reduced_loop_time=self.plot_setup.reduced_loop_time,
         )
 
@@ -622,12 +663,21 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         max_value = max_value if max_value != 0 else 1.0
         magnification_factor = self.plot_setup.magnification_factor
 
+        if magnification_factor is None:
+            mult_factor = 1.0
+        else:
+            mult_factor = magnification_factor / (10 * max_value)
+
+        # update the multiplifcation factor viewer
+        if self.animation_widget is not None:
+            self.animation_widget.update_multiplication_factor(mult_factor)
+
         # filter structural nodes
         model = postprocessing.model
         structural_nodes = model.domains_processor.nodes_of_domain.get("structural")
 
         deformed_coords = model.mesh.nodal_coordinates[:, 1:].copy()
-        deformed_coords[structural_nodes, :] += (magnification_factor / (10 * max_value)) * displacements
+        deformed_coords[structural_nodes, :] += mult_factor * displacements
 
         _color_scalars = np.zeros(len(model.mesh.nodal_coordinates), dtype=float)
         _color_scalars[structural_nodes] = color_scalars
@@ -640,7 +690,6 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         self.analysis_actor.plot_color_bar(_color_scalars, min_value, max_value, colormap)
         self.colorbar_actor.SetLookupTable(self.analysis_actor.color_table)
         self.update()
-
 
     def _plot_pressure_field_time_domain(
         self,
@@ -661,6 +710,8 @@ class ResultsRenderWidget(AnimatedRenderWidget):
             time_index,
             self.plot_setup.plot_type,
             unit_factor=self.plot_setup.unit_factor,
+            n_div=self.plot_setup.n_div,
+            spectral_lines=self.plot_setup.spectral_lines,
             reduced_loop_time=self.plot_setup.reduced_loop_time,
         )
 
@@ -705,7 +756,10 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         postprocessing = app().project.get_acoustic_postprocessing()
         assert isinstance(postprocessing, AcousticPostprocessing)
 
-        data = postprocessing.compute_allowable_pulsation_field_for_screw_compressor()
+        data = postprocessing.compute_allowable_pulsation_field_for_screw_compressor(
+            n_div=self.plot_setup.n_div,
+            spectral_lines=self.plot_setup.spectral_lines,
+        )
 
         if data is None:
             return
@@ -740,13 +794,12 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         self.colorbar_actor.SetLookupTable(self.analysis_actor.color_table)
         self.update()
 
-    def update_animation_parameters(self, time_vector: np.ndarray):   
-        animation_widget = app().main_window.results_viewer_widget.animation_widget
-        if animation_widget is None:
+    def update_animation_parameters(self, time_vector: np.ndarray):
+        if self.animation_widget is None:
             return
 
         sampling_time = time_vector[-1] - time_vector[0]
-        animation_widget.update_animation_parameters(sampling_time, time_vector.size)
+        self.animation_widget.update_animation_parameters(sampling_time, time_vector.size)
 
     def enable_scale_bar(self):
         self.scale_bar_actor.VisibilityOn()
@@ -780,6 +833,11 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         for frame in range(self._animation_total_frames):
             logging.info(f"Caching animation frames [{frame}/{self._animation_total_frames}]")
 
+            if self._interrupt_cache:
+                self.stop_animation()
+                self.clear_cache()
+                break
+
             with self._animation_cache.lock:
                 if self.timestamp != timestamp:
                     break
@@ -788,6 +846,11 @@ class ResultsRenderWidget(AnimatedRenderWidget):
                     continue
 
                 self.cache_frame(frame)
+
+        self._interrupt_cache = False
+
+    def stop_animation_caching(self):
+        self._interrupt_cache = True
 
     @warn_delays
     def cache_frame(self, frame):
@@ -811,10 +874,9 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         super().start_animation(*args, **kwargs)
 
     def stop_animation(self, *args, **kwargs):
-        animation_widget = app().main_window.results_viewer_widget.animation_widget
-        if animation_widget is not None:
-            animation_widget.pushButton_animate.setChecked(False)
-            animation_widget.update_animate_button_icons(False)
+        if self.animation_widget is not None:
+            self.animation_widget.pushButton_animate.setChecked(False)
+            self.animation_widget.update_animate_button_icons()
         super().stop_animation(*args, **kwargs)
 
     def update_animation(self, frame):
@@ -835,7 +897,7 @@ class ResultsRenderWidget(AnimatedRenderWidget):
             return
 
         if not self._animation_cache:
-            LoadingWindow(self.cache_animation_frames).run()
+            LoadingWindow(self.cache_animation_frames, _interrupt=self.stop_animation_caching).run()
 
         cached_color, cached_pos = self._animation_cache.get_frame(frame)
 
@@ -876,16 +938,6 @@ class ResultsRenderWidget(AnimatedRenderWidget):
         self.ghost_actor.SetVisibility(visualization.ghost and app().main_window.has_hidden_part())
 
         self.update()
-
-    def export_animation_to_file(self):
-        extensions = SUPPORTED_VIDEO_EXTENSIONS + SUPPORTED_ANIMATION_EXTENSIONS
-        file_path = FileDialogService.save_file(file_extensions=extensions,
-                                                caption="Save As")
-
-        if file_path is None:
-            return
-
-        self.save_video(file_path)
 
     def actors_exists(self):
         return len(self._widget_actors) > 0
