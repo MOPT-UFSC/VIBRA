@@ -712,11 +712,11 @@ class GeometryActor(vtkPropAssembly):
         section_ids = self._section_volume_ids
         section_colors = vtk_to_numpy(self.section_colors)
 
-        size = surface_ids.max() + 1 if (surface_ids.size > 0) else 0
-        surfaces_lut = np.ones((size, 3), dtype=np.uint8)
+        surfaces_size = surface_ids.max() + 1 if (surface_ids.size > 0) else 0
+        surfaces_lut = np.ones((surfaces_size, 3), dtype=np.uint8)
 
-        size = section_ids.max() + 1 if (section_ids.size > 0) else 0
-        section_lut = np.ones((size, 3), dtype=np.uint8)
+        section_size = section_ids.max() + 1 if (section_ids.size > 0) else 0
+        section_lut = np.ones((section_size, 3), dtype=np.uint8)
 
         for color, volumes in color_to_volumes.items():
             volumes = np.asarray(volumes)
@@ -725,6 +725,7 @@ class GeometryActor(vtkPropAssembly):
 
             for volume in volumes:
                 surfaces = self.mesh.surfaces_from_volume.get(volume, [])
+                surfaces = [i for i in surfaces if 0 <= i < surfaces_size]
                 surfaces_lut[surfaces] = color.to_rgb()
 
         np.take(surfaces_lut, surface_ids, axis=0, out=surface_colors[:, :3])
