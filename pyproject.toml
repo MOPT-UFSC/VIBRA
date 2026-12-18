@@ -17,10 +17,9 @@ dependencies = [
     "h5py (>=3.13.0,<4.0.0)",
     "moviepy==1.0.3",
     "pypardiso-mopt (>=0.1.0,<0.2.0)",
-    "fileboxes (>=0.1.4,<0.2.0)",
     "pyside6 (==6.9.2)",
     "sounddevice (>=0.5.3,<0.6.0)",
-    "molde>=0.1.18,<0.2.0",
+    "molde (==0.1.22)",
     "polars>=1.37.1",
     "pyarrow>=22.0.0",
     "fastexcel>=0.18.0",
@@ -38,6 +37,7 @@ dev = [
     "invoke>=2.2.0,<3",
     "pyinstaller>=6.20.0",
     "tuna>=0.5.15",
+    "pyright>=1.1.411",
 ]
 
 [build-system]
@@ -54,10 +54,12 @@ markers = [
 exclude = ["__pycache__", "vibra/interface/ui_generated"]
 line-length = 150
 
+[tool.ruff.lint]
+ignore = ["BLE001", "SIM102", "S110", "SIM103"]
+
 [tool.ruff.lint.per-file-ignores]
 "vibra/__init__.py" = ["E402"] # Ignore import violations
 "__init__.py" = ["F401"]       # Ignore unused imports on __init__.py files
-
 
 [project.scripts]
 bump = "scripts.bump_version:main"

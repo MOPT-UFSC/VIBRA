@@ -17,7 +17,7 @@ logging.basicConfig(
 )
 
 
-def main(is_resume: bool, working_dir: Path, print_log: bool = False, reduced_memory: bool = False):
+def main(is_resume: bool, working_dir: Path | str, print_log: bool = False, reduced_memory: bool = False):
     project = Project(working_dir)
     project.read_from_working_dir()
 

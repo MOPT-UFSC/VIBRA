@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>340</width>
+    <width>345</width>
     <height>120</height>
    </rect>
   </property>
@@ -39,13 +39,13 @@
      </property>
      <property name="minimumSize">
       <size>
-       <width>100</width>
+       <width>160</width>
        <height>28</height>
       </size>
      </property>
      <property name="maximumSize">
       <size>
-       <width>160</width>
+       <width>180</width>
        <height>28</height>
       </size>
      </property>
@@ -82,13 +82,13 @@
      </property>
      <property name="minimumSize">
       <size>
-       <width>100</width>
+       <width>160</width>
        <height>28</height>
       </size>
      </property>
      <property name="maximumSize">
       <size>
-       <width>160</width>
+       <width>180</width>
        <height>28</height>
       </size>
      </property>
@@ -272,13 +272,13 @@
     <widget class="QSpinBox" name="spinBox_intervals_number">
      <property name="minimumSize">
       <size>
-       <width>100</width>
+       <width>160</width>
        <height>28</height>
       </size>
      </property>
      <property name="maximumSize">
       <size>
-       <width>160</width>
+       <width>180</width>
        <height>28</height>
       </size>
      </property>

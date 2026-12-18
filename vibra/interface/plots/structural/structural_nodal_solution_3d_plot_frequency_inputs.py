@@ -27,10 +27,8 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
     def showEvent(self, event):
         super().showEvent(event)
 
-        render_widget = app().main_window.results_widget
-        app().main_window.render_widgets_stack.setCurrentWidget(render_widget)
-        app().main_window.render_widget_changed.emit()
-        app().main_window.view_toolbar.disable_selection_tool()
+        app().main_window.action_unhide_all_callback()
+        app().main_window.show_results_render_widget()
 
     def _initialize(self):
         self.selected_frequency_index = None
@@ -144,10 +142,14 @@ class StructuralNodalSolution3dPlotFrequencyInputs(StructuralNodalSolution3dPlot
             unit_factor=self.get_unit_factor()
         )
 
-        LoadingWindow(app().main_window.results_widget.update_plot, delayed=False).run(
-            reset_camera=False,
-            plot_setup=plot_setup,
-        )
+        self.animation_widget.stop_animation()
+
+        def update_render():
+            rrw = app().main_window.results_render_widget
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
+
+        LoadingWindow(update_render, delayed=False).run()
 
     def get_selected_frequency_index(self):
         if self.selected_frequency_index is not None:

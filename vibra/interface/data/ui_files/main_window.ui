@@ -172,7 +172,8 @@
     <addaction name="action_line_view"/>
     <addaction name="action_face_view"/>
     <addaction name="separator"/>
-    <addaction name="action_show_empty"/>
+    <addaction name="action_geometry_colors"/>
+    <addaction name="action_mesh_colors"/>
    </widget>
    <widget class="QMenu" name="menu_help">
     <property name="title">
@@ -593,12 +594,15 @@
     <string>Open user preferences dialog</string>
    </property>
   </action>
-  <action name="action_show_empty">
+  <action name="action_geometry_colors">
    <property name="checkable">
     <bool>true</bool>
    </property>
+   <property name="checked">
+    <bool>true</bool>
+   </property>
    <property name="text">
-    <string>Show Empty</string>
+    <string>Geometry Colors</string>
    </property>
   </action>
   <action name="action_import_geometry">
@@ -833,6 +837,17 @@
   <action name="action_show_fluid_structure_interface_normals">
    <property name="text">
     <string>Show FSI normals</string>
+   </property>
+  </action>
+  <action name="action_mesh_colors">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="checked">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Mesh Colors</string>
    </property>
   </action>
   <action name="action_show_acoustic_domains">

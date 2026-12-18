@@ -1,9 +1,8 @@
-
 from molde import Color
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon, QPen
+from PySide6.QtGui import QPen
 
-from vibra import DEVELOPER_MODE, ICON_DIR, app
+from vibra import DEVELOPER_MODE, app
 from vibra.interface.menus.common_menu_items import ChildTreeWidgetItem, CommonMenuItems
 
 
@@ -26,24 +25,24 @@ class ModelSetupItems(CommonMenuItems):
 
     def _create_items(self):
         """Creates all QTreeWidgetItems."""
-        self.item_top_general_settings = self.add_top_item('General Settings')
+        self.item_top_general_settings = self.add_top_item("General Settings")
         self.item_child_grouping_assistant = self.add_item("Grouping Assistant")
         self.item_child_material = self.add_item("Material")
-        self.item_child_fluid = self.add_item('Fluid')
+        self.item_child_fluid = self.add_item("Fluid")
         self.item_child_mesh_setup = self.add_item("Mesh Setup")
         self.item_child_element_options = self.add_item("Element Options")
         self.item_child_degrees_of_freedom_decoupling = self.add_item("DOF Decoupling")
         self.item_child_volume_suppression = self.add_item("Volumes Suppression")
 
-        self.item_top_structural_model_setup = self.add_top_item('Structural Model Setup')
+        self.item_top_structural_model_setup = self.add_top_item("Structural Model Setup")
         self.item_child_surface_thickness = self.add_item("Surface Thickness")
-        
+
         # structural model excitations
         self.item_child_prescribed_dof = self.add_item("Prescribed DOF")
         self.item_child_nodal_loads = self.add_item("Nodal Loads")
         self.item_child_distributed_loads = self.add_item("Distributed Loads")
         self.item_child_normal_pressure_load = self.add_item("Normal Pressure Load")
-        
+
         # structural distributed properties
         self.item_child_distributed_mass = self.add_item("Distributed Mass")
         self.item_child_distributed_stiffness = self.add_item("Distributed Stiffness")
@@ -53,8 +52,8 @@ class ModelSetupItems(CommonMenuItems):
         self.item_child_material_dampings = self.add_item("Material Dampings")
 
         # acoustic model excitations
-        self.item_top_acoustic_model_setup = self.add_top_item('Acoustic Model Setup')
-        self.item_child_acoustic_pressure = self.add_item('Acoustic Pressure')
+        self.item_top_acoustic_model_setup = self.add_top_item("Acoustic Model Setup")
+        self.item_child_acoustic_pressure = self.add_item("Acoustic Pressure")
         self.item_child_mass_source = self.add_item("Mass Source")
         self.item_child_surface_velocity = self.add_item("Surface Velocity")
         self.item_child_incident_plane_wave = self.add_item("Incident Plane Wave")
@@ -177,6 +176,9 @@ class ModelSetupItems(CommonMenuItems):
 
     def _find_qtree_widget_item_name(self, qtree_widet_item) -> str | None:
         for attr_name, attr_value in self.__dict__.items():
+            if attr_name.startswith("_"):
+                continue
+
             if attr_value == qtree_widet_item:
                 return attr_name
 
@@ -210,7 +212,7 @@ class ModelSetupItems(CommonMenuItems):
 
                 if not volumes_without_material:
                     return True
-                
+
                 if volumes_without_material == volume_ids:
                     return False
 
@@ -423,7 +425,6 @@ class ModelSetupItems(CommonMenuItems):
             return
 
         for top_level_items in self.top_level_items:
-
             for index in range(top_level_items.childCount()):
                 item_child: ChildTreeWidgetItem = top_level_items.child(index)
                 item_child_name = self._find_qtree_widget_item_name(item_child)
@@ -515,7 +516,7 @@ class ModelSetupItems(CommonMenuItems):
         app().main_window.input_ui.prescribe_structural_dof()
 
     def item_child_nodal_loads_callback(self):
-       app().main_window.input_ui.set_nodal_loads()
+        app().main_window.input_ui.set_nodal_loads()
 
     def item_child_distributed_loads_callback(self):
         app().main_window.input_ui.set_distributed_loads()

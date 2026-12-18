@@ -25,17 +25,18 @@ class Ui_Form(object):
     def setupUi(self, Form):
         if not Form.objectName():
             Form.setObjectName(u"Form")
-        Form.resize(424, 316)
+        Form.resize(386, 431)
         Form.setMinimumSize(QSize(0, 316))
-        Form.setMaximumSize(QSize(16777215, 316))
+        Form.setMaximumSize(QSize(16777215, 16777215))
         self.gridLayout_4 = QGridLayout(Form)
         self.gridLayout_4.setObjectName(u"gridLayout_4")
+        self.gridLayout_4.setHorizontalSpacing(0)
         self.gridLayout_4.setVerticalSpacing(4)
-        self.gridLayout_4.setContentsMargins(4, 4, 4, 4)
+        self.gridLayout_4.setContentsMargins(0, 2, 0, 2)
         self.frame = QFrame(Form)
         self.frame.setObjectName(u"frame")
         self.frame.setMinimumSize(QSize(0, 40))
-        self.frame.setMaximumSize(QSize(520, 40))
+        self.frame.setMaximumSize(QSize(16777215, 40))
         self.frame.setFrameShape(QFrame.Shape.Box)
         self.frame.setFrameShadow(QFrame.Shadow.Raised)
         self.frame.setLineWidth(1)
@@ -63,8 +64,8 @@ class Ui_Form(object):
 
         self.frame_2 = QFrame(Form)
         self.frame_2.setObjectName(u"frame_2")
-        self.frame_2.setMinimumSize(QSize(0, 0))
-        self.frame_2.setMaximumSize(QSize(520, 460))
+        self.frame_2.setMinimumSize(QSize(0, 268))
+        self.frame_2.setMaximumSize(QSize(16777215, 268))
         self.frame_2.setFrameShape(QFrame.Shape.Box)
         self.frame_2.setFrameShadow(QFrame.Shadow.Raised)
         self.gridLayout_3 = QGridLayout(self.frame_2)
@@ -250,6 +251,10 @@ class Ui_Form(object):
 
 
         self.gridLayout_4.addWidget(self.frame_2, 1, 0, 1, 1)
+
+        self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.gridLayout_4.addItem(self.verticalSpacer, 2, 0, 1, 1)
 
 
         self.retranslateUi(Form)

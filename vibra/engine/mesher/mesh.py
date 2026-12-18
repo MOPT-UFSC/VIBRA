@@ -2,6 +2,7 @@ import logging
 import sys
 from collections import defaultdict
 from copy import deepcopy
+from functools import cache
 from itertools import permutations
 from pathlib import Path
 from typing import Literal, Optional, Self
@@ -14,7 +15,15 @@ from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import VTK_HEXAHEDRON, VTK_QUADRATIC_HEXAHEDRON, VTK_QUADRATIC_TETRA, VTK_TETRA, vtkUnstructuredGrid
 from vtkmodules.vtkIOXML import vtkXMLUnstructuredGridWriter
 
-from vibra.engine.mesher.mesh_setup import Hexahedron8, Hexahedron20, Tetrahedron4, Tetrahedron10, ElementTopology, LocalMeshSizeControlSetup, MeshSetup
+from vibra.engine.mesher.mesh_setup import (
+    ElementTopology,
+    Hexahedron8,
+    Hexahedron20,
+    LocalMeshSizeControlSetup,
+    MeshSetup,
+    Tetrahedron4,
+    Tetrahedron10,
+)
 from vibra.errors import MeshingAlgorithmError
 from vibra.interface.numeric_checks.unit_utilities import convert_length_unit
 
@@ -1529,9 +1538,9 @@ class Mesh:
             return None
 
         rows = np.where(connect_data[:, 1] == surface_id)[0]
-        nodes = np.unique(connect_data[rows, 4:]).astype(int)
+        nodes = np.unique(connect_data[rows, 4:], sorted=True).astype(int)
 
-        return np.sort(nodes)
+        return nodes
 
     def get_nodes_from_volume(self, volume_id: int, from_cache: bool = False):
 
@@ -1547,9 +1556,9 @@ class Mesh:
             return None
 
         rows = np.where(connect_data[:, 1] == volume_id)[0]
-        nodes = np.unique(connect_data[rows, 4:]).astype(int)
+        nodes = np.unique(connect_data[rows, 4:], sorted=True).astype(int)
 
-        return np.sort(nodes)
+        return nodes
 
     def get_connectivity_from_line(self, line_id: int, from_cache: bool = False) -> np.ndarray:
 
@@ -1736,7 +1745,7 @@ class Mesh:
 
     def process_mesh_related_mappings(self, label: str = "Loading"):
 
-        logging.info(f"{label} mesh... [70/100]")
+        logging.info(f"{label} mesh... [75/100]")
         self.map_elements_from_volumes()
 
         logging.info(f"{label} mesh... [85/100]")
@@ -2535,6 +2544,18 @@ class Mesh:
 
         return bb_sides, volume
 
+    @cache
+    def get_bounding_box(self) -> tuple[float, float, float, float, float, float]:
+        x_min, y_min, z_min = np.min(self.nodal_coordinates[:, 1:], axis=0)
+        x_max, y_max, z_max = np.max(self.nodal_coordinates[:, 1:], axis=0)
+        return (x_min, x_max, y_min, y_max, z_min, z_max)
+
+    @cache
+    def get_bounding_box(self) -> tuple[float, float, float, float, float, float]:
+        x_min, y_min, z_min = np.min(self.nodal_coordinates[:, 1:], axis=0)
+        x_max, y_max, z_max = np.max(self.nodal_coordinates[:, 1:], axis=0)
+        return (x_min, x_max, y_min, y_max, z_min, z_max)
+
     def process_geometry_information(self):
         self.clear_geometry_data()
 
@@ -2811,6 +2832,11 @@ class Mesh:
         cross /= norm_cross
 
         if self.solids_connectivity.size:
+
+            # process face-to-solid elements mapping
+            if not self.face_to_solid_element:
+                self.map_face_elements_to_solid_elements()
+
             solid_element_ids = np.array([self.face_to_solid_element[i] for i in face_connectivity[:, 0]])
             if solid_element_ids.shape[1] == 1:
                 solid_element_ids = solid_element_ids.flatten()
@@ -2878,14 +2904,14 @@ class Mesh:
         for element_id, (element_center, e_normal) in normals_data.items():
             self.element_normals_data[surface_id, element_id] = (e_normal, element_center)
 
+    @cache
     def get_principal_diagonal_structure_parallelepiped(self):
         """
         This method updates the principal structure diagonal parallelepiped attribute.
 
         """
-        nodal_coordinates = self.nodal_coordinates.copy()
-        x_min, y_min, z_min = np.min(nodal_coordinates[:, 1:], axis=0)
-        x_max, y_max, z_max = np.max(nodal_coordinates[:, 1:], axis=0)
+        x_min, y_min, z_min = np.min(self.nodal_coordinates[:, 1:], axis=0)
+        x_max, y_max, z_max = np.max(self.nodal_coordinates[:, 1:], axis=0)
         principal_diagonal = np.sqrt((x_max - x_min) ** 2 + (y_max - y_min) ** 2 + (z_max - z_min) ** 2)
         return principal_diagonal
 
@@ -3022,3 +3048,9 @@ class Mesh:
 
     def reset_error_data(self):
         self.error_data.clear()
+
+    def is_large(self) -> bool:
+        return len(self.nodal_coordinates) > 1_000_000
+
+    def is_small(self) -> bool:
+        return not self.is_large()

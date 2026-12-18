@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import logging
+from gc import collect
 from pathlib import Path
 from time import perf_counter
 from typing import Optional
-from gc import collect
 
 import numpy as np
 from PIL.Image import Image
@@ -16,8 +16,8 @@ from vibra.engine.analysis_info import (
     AnalysisType,
     HarmonicAnalysisSetup,
     ModalAnalysisSetup,
-    StaticAnalysisSetup,
     PhysicalDomain,
+    StaticAnalysisSetup,
 )
 from vibra.engine.assemblers import AcousticAssembler, StructuralAssembler
 from vibra.engine.checkers.analysis_checker import AnalysisChecker
@@ -185,7 +185,7 @@ class Project:
         Unpacks the vibra file into the working directory and reads data from it.
         """
         logging.info("Loading the project data... [25%]")
-        path = Path(path)
+        path = Path(path).expanduser()
         self.reset_project()
         self.reset_solution()
         self.project_reader.unpack_into_working_directory(path)
@@ -396,11 +396,11 @@ class Project:
         return self.model.solution
 
     def solve_structural_harmonic_analysis(
-            self,
-            is_resume: bool = False,
-            print_log: bool = False,
-            update_domain_mappings: bool = True,
-            ) -> HarmonicSolution:
+        self,
+        is_resume: bool = False,
+        print_log: bool = False,
+        update_domain_mappings: bool = True,
+    ) -> HarmonicSolution:
 
         self.update_project_setup_file()
 
@@ -563,7 +563,7 @@ class Project:
             is_resume=is_resume,
             print_log=print_log,
             update_domain_mappings=False,
-            )
+        )
 
         return self.model.solution
 

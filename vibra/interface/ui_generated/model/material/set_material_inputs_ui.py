@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 ################################################################################
-## Form generated from reading UI file 'set_material.ui'
+## Form generated from reading UI file 'set_material_inputs.ui'
 ##
 ## Created by: Qt User Interface Compiler version 6.9.2
 ##
@@ -331,7 +331,7 @@ class Ui_Dialog(object):
 
 
 
-class SetMaterial_UI(QDialog, Ui_Dialog):
+class SetMaterialInputs_UI(QDialog, Ui_Dialog):
     """
     Component Hierarchy:
     - Dialog: QDialog

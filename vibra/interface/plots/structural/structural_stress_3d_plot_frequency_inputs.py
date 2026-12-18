@@ -20,8 +20,6 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        app().main_window.show_geometry_render_widget()
-
         self._initialize()
         self._configure_widgets()
         self._add_animation_widget()
@@ -31,12 +29,14 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
     def showEvent(self, event=None):
         super().showEvent(event)
 
+        app().main_window.action_unhide_all_callback()
         app().main_window.render_widget_changed.emit()
         app().main_window.view_toolbar.disable_selection_tool()
 
         if self.is_stress_data_computed:
-            render_widget = app().main_window.results_widget
-            app().main_window.render_widgets_stack.setCurrentWidget(render_widget)
+            app().main_window.show_results_render_widget()
+        else:
+            app().main_window.show_geometry_render_widget()
 
     @property
     def model(self):
@@ -133,7 +133,7 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
     def process_stress_field(self):
 
         # recover the averaged structural stresses
-        if not self.is_stress_data_computed:    
+        if not self.is_stress_data_computed:
             def recover_stresses():
                 t0 = perf_counter()
                 self.structural_post.recover_nodal_averaged_structural_stresses()
@@ -187,10 +187,14 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
         )
 
         self.animation_widget.reset_sliders()
-        LoadingWindow(app().main_window.results_widget.update_plot).run(
-            reset_camera=False,
-            plot_setup=plot_setup,
-        )
+        self.animation_widget.stop_animation()
+
+        def update_render():
+            rrw = app().main_window.results_render_widget
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
+
+        LoadingWindow(update_render, delayed=False).run()
 
         self.showEvent()
 

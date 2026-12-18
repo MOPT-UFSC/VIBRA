@@ -20,7 +20,7 @@ from vibra.interface.general.get_user_confirmation_input import GetUserConfirmat
 from vibra.interface.general.print_message_input import PrintMessageInput
 from vibra.interface.model_inputs.general.grouping_assistant_inputs import GroupingAssistantInputs
 from vibra.interface.model_inputs.material.material_widget import MaterialWidget
-from vibra.interface.ui_generated.model.material.set_material_ui import SetMaterial_UI
+from vibra.interface.ui_generated.model.material.set_material_inputs_ui import SetMaterialInputs_UI
 
 
 class TabType(IntEnum):
@@ -33,7 +33,7 @@ class CrossAssignment(IntEnum):
     KEEP_FLUID = 1
 
 
-class SetMaterialInputs(SetMaterial_UI):
+class SetMaterialInputs(SetMaterialInputs_UI):
     def __init__(self, *args, **kwargs):
         super().__init__()
 

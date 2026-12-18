@@ -22,7 +22,9 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
         super().__init__(*args, **kwargs)
 
         app().main_window.show_geometry_render_widget()
-        # app().main_window.set_domain_visible("structural")
+
+        if not app().main_window.action_show_structural_domains.isChecked():
+            app().main_window.action_show_structural_domains.trigger()
 
         self._config_window()
         self._config_widgets()
@@ -55,7 +57,7 @@ class StructuralNodalSolution2dPlotStatictInputs(StructuralNodalSolution2dPlotSt
         self.setWindowIcon(app().main_window.vibra_icon)
 
     def _config_widgets(self):
-        for i, width in enumerate([120, 60, 160]):
+        for i, width in enumerate([120, 60]):
             self.treeWidget_structural_results.setColumnWidth(i, width)
 
     def _initialize(self):

@@ -8,7 +8,7 @@ from vibra.interface.plots.general.results_display_widget import ResultsDisplayW
 from vibra.interface.ui_generated.plots.structural.structural_nodal_solution_3d_plot_static_inputs_ui import (
     StructuralNodalSolution3dPlotStaticInputs_UI,
 )
-from vibra.interface.viewer_3d.plot_setup import DisplacementDataType, DisplacementFieldPlotSetupFrequency
+from vibra.interface.viewer_3d.plot_setup import DisplacementDataType, DisplacementFieldPlotSetupStatic
 
 
 class StructuralNodalSolution3dPlotStaticInputs(StructuralNodalSolution3dPlotStaticInputs_UI):
@@ -26,8 +26,9 @@ class StructuralNodalSolution3dPlotStaticInputs(StructuralNodalSolution3dPlotSta
     def showEvent(self, event):
         super().showEvent(event)
 
-        render_widget = app().main_window.results_widget
-        app().main_window.render_widgets_stack.setCurrentWidget(render_widget)
+        app().main_window.action_unhide_all_callback()
+        app().main_window.show_results_render_widget()
+
         app().main_window.render_widget_changed.emit()
         app().main_window.view_toolbar.disable_selection_tool()
 
@@ -107,20 +108,23 @@ class StructuralNodalSolution3dPlotStaticInputs(StructuralNodalSolution3dPlotSta
         self.animation_widget.reset_sliders()
         self.results_display_widget.configure_validators(-1e14, 1e14)
 
-        plot_setup = DisplacementFieldPlotSetupFrequency(
+        plot_setup = DisplacementFieldPlotSetupStatic(
             phase=self.animation_widget.phase_in_radians,
             magnification_factor=self.animation_widget.magnification_factor,
-            index=0,
             plot_type=self.get_plot_type(),
             unit=self.get_plot_units(),
             n_diff=0,
-            unit_factor=self.get_unit_factor()
+            unit_factor=self.get_unit_factor(),
         )
 
-        LoadingWindow(app().main_window.results_widget.update_plot, delayed=False).run(
-            reset_camera=False,
-            plot_setup=plot_setup,
-        )
+        self.animation_widget.stop_animation()
+
+        def update_render():
+            rrw = app().main_window.results_render_widget
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
+
+        LoadingWindow(update_render, delayed=False).run()
 
     def configure_results_display_widget(self):
         self.results_display_widget.configure_widget()

@@ -277,7 +277,7 @@ class AnalysisToolbar(QToolBar):
             save_path = app().project.save_path
             app().main_window.save_project_as(save_path)
 
-    def run_analysis_in_current_process(self, is_resume: bool = False, reduced_memory: bool = False):
+    def run_analysis_in_current_process(self, is_resume: bool = False):
         if self.model.analysis_setup is None:
             self.configure_analysis_callback()
             if not self.solve_analysis:

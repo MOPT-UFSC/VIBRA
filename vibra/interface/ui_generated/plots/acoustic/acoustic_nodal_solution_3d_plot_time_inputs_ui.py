@@ -16,8 +16,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QGridLayout,
-    QLabel, QLineEdit, QPushButton, QScrollArea,
-    QSizePolicy, QSpacerItem, QWidget)
+    QLabel, QLineEdit, QPushButton, QSizePolicy,
+    QSpacerItem, QWidget)
 
 class Ui_Form(object):
     def setupUi(self, Form):
@@ -26,31 +26,108 @@ class Ui_Form(object):
         Form.resize(401, 833)
         Form.setMaximumSize(QSize(16777215, 1000))
         self.gridLayout_2 = QGridLayout(Form)
-        self.gridLayout_2.setSpacing(2)
         self.gridLayout_2.setObjectName(u"gridLayout_2")
-        self.gridLayout_2.setContentsMargins(2, 2, 2, 2)
-        self.scrollArea = QScrollArea(Form)
-        self.scrollArea.setObjectName(u"scrollArea")
-        self.scrollArea.setFrameShape(QFrame.Shape.NoFrame)
-        self.scrollArea.setWidgetResizable(True)
-        self.scrollAreaWidgetContents_2 = QWidget()
-        self.scrollAreaWidgetContents_2.setObjectName(u"scrollAreaWidgetContents_2")
-        self.scrollAreaWidgetContents_2.setGeometry(QRect(0, 0, 397, 829))
-        self.gridLayout_6 = QGridLayout(self.scrollAreaWidgetContents_2)
-        self.gridLayout_6.setObjectName(u"gridLayout_6")
-        self.gridLayout_6.setHorizontalSpacing(2)
-        self.gridLayout_6.setVerticalSpacing(4)
-        self.gridLayout_6.setContentsMargins(0, 0, 0, 0)
-        self.frame_color = QFrame(self.scrollAreaWidgetContents_2)
+        self.gridLayout_2.setHorizontalSpacing(0)
+        self.gridLayout_2.setVerticalSpacing(4)
+        self.gridLayout_2.setContentsMargins(0, 2, 0, 2)
+        self.frame_color = QFrame(Form)
         self.frame_color.setObjectName(u"frame_color")
         self.frame_color.setMinimumSize(QSize(0, 168))
         self.frame_color.setMaximumSize(QSize(16777215, 168))
         self.frame_color.setFrameShape(QFrame.Shape.Box)
         self.frame_color.setFrameShadow(QFrame.Shadow.Raised)
 
-        self.gridLayout_6.addWidget(self.frame_color, 4, 0, 1, 1)
+        self.gridLayout_2.addWidget(self.frame_color, 4, 0, 1, 1)
 
-        self.frame_main = QFrame(self.scrollAreaWidgetContents_2)
+        self.frame_signal_processing = QFrame(Form)
+        self.frame_signal_processing.setObjectName(u"frame_signal_processing")
+        self.frame_signal_processing.setMinimumSize(QSize(0, 190))
+        self.frame_signal_processing.setMaximumSize(QSize(16777215, 190))
+        self.frame_signal_processing.setSizeIncrement(QSize(0, 0))
+        self.frame_signal_processing.setBaseSize(QSize(0, 0))
+        self.frame_signal_processing.setFrameShape(QFrame.Shape.Box)
+        self.frame_signal_processing.setFrameShadow(QFrame.Shadow.Raised)
+        self.gridLayout_8 = QGridLayout(self.frame_signal_processing)
+        self.gridLayout_8.setSpacing(4)
+        self.gridLayout_8.setObjectName(u"gridLayout_8")
+        self.gridLayout_8.setContentsMargins(4, 4, 4, 4)
+        self.frame_4 = QFrame(self.frame_signal_processing)
+        self.frame_4.setObjectName(u"frame_4")
+        self.frame_4.setMinimumSize(QSize(0, 52))
+        self.frame_4.setMaximumSize(QSize(16777215, 52))
+        self.frame_4.setFrameShape(QFrame.Shape.NoFrame)
+        self.frame_4.setFrameShadow(QFrame.Shadow.Raised)
+        self.gridLayout_48 = QGridLayout(self.frame_4)
+        self.gridLayout_48.setSpacing(2)
+        self.gridLayout_48.setObjectName(u"gridLayout_48")
+        self.gridLayout_48.setContentsMargins(2, 2, 2, 2)
+        self.pushButton_process_nodal_solution_iffts = QPushButton(self.frame_4)
+        self.pushButton_process_nodal_solution_iffts.setObjectName(u"pushButton_process_nodal_solution_iffts")
+        self.pushButton_process_nodal_solution_iffts.setMinimumSize(QSize(200, 32))
+        self.pushButton_process_nodal_solution_iffts.setMaximumSize(QSize(220, 32))
+        font = QFont()
+        font.setPointSize(10)
+        self.pushButton_process_nodal_solution_iffts.setFont(font)
+        self.pushButton_process_nodal_solution_iffts.setStyleSheet(u"")
+        self.pushButton_process_nodal_solution_iffts.setFlat(False)
+
+        self.gridLayout_48.addWidget(self.pushButton_process_nodal_solution_iffts, 0, 0, 1, 1)
+
+
+        self.gridLayout_8.addWidget(self.frame_4, 1, 0, 1, 1)
+
+        self.frame_ifft_controls = QFrame(self.frame_signal_processing)
+        self.frame_ifft_controls.setObjectName(u"frame_ifft_controls")
+        self.frame_ifft_controls.setMinimumSize(QSize(0, 120))
+        self.frame_ifft_controls.setMaximumSize(QSize(16777215, 120))
+        self.frame_ifft_controls.setFrameShape(QFrame.Shape.NoFrame)
+        self.frame_ifft_controls.setFrameShadow(QFrame.Shadow.Raised)
+
+        self.gridLayout_8.addWidget(self.frame_ifft_controls, 0, 0, 1, 1)
+
+
+        self.gridLayout_2.addWidget(self.frame_signal_processing, 1, 0, 1, 1)
+
+        self.frame = QFrame(Form)
+        self.frame.setObjectName(u"frame")
+        self.frame.setMinimumSize(QSize(0, 40))
+        self.frame.setMaximumSize(QSize(16777215, 40))
+        self.frame.setFrameShape(QFrame.Shape.Box)
+        self.frame.setFrameShadow(QFrame.Shadow.Raised)
+        self.frame.setLineWidth(1)
+        self.gridLayout = QGridLayout(self.frame)
+        self.gridLayout.setSpacing(0)
+        self.gridLayout.setObjectName(u"gridLayout")
+        self.gridLayout.setContentsMargins(10, 0, -1, 0)
+        self.label = QLabel(self.frame)
+        self.label.setObjectName(u"label")
+        self.label.setMinimumSize(QSize(0, 0))
+        self.label.setMaximumSize(QSize(16777215, 16777215))
+        font1 = QFont()
+        font1.setFamilies([u"Segoe UI"])
+        font1.setPointSize(10)
+        font1.setBold(False)
+        font1.setItalic(False)
+        self.label.setFont(font1)
+        self.label.setFrameShape(QFrame.Shape.NoFrame)
+        self.label.setFrameShadow(QFrame.Shadow.Raised)
+        self.label.setTextFormat(Qt.TextFormat.AutoText)
+        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.gridLayout.addWidget(self.label, 0, 0, 1, 1)
+
+
+        self.gridLayout_2.addWidget(self.frame, 0, 0, 1, 1)
+
+        self.frame_animation = QFrame(Form)
+        self.frame_animation.setObjectName(u"frame_animation")
+        self.frame_animation.setMinimumSize(QSize(0, 228))
+        self.frame_animation.setFrameShape(QFrame.Shape.Box)
+        self.frame_animation.setFrameShadow(QFrame.Shadow.Raised)
+
+        self.gridLayout_2.addWidget(self.frame_animation, 3, 0, 1, 1)
+
+        self.frame_main = QFrame(Form)
         self.frame_main.setObjectName(u"frame_main")
         self.frame_main.setMinimumSize(QSize(0, 160))
         self.frame_main.setMaximumSize(QSize(16777215, 160))
@@ -75,8 +152,6 @@ class Ui_Form(object):
         self.label_animation_time.setObjectName(u"label_animation_time")
         self.label_animation_time.setMinimumSize(QSize(0, 28))
         self.label_animation_time.setMaximumSize(QSize(130, 28))
-        font = QFont()
-        font.setPointSize(10)
         self.label_animation_time.setFont(font)
         self.label_animation_time.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
 
@@ -104,10 +179,10 @@ class Ui_Form(object):
         self.label_linear_2.setObjectName(u"label_linear_2")
         self.label_linear_2.setMinimumSize(QSize(0, 28))
         self.label_linear_2.setMaximumSize(QSize(130, 28))
-        font1 = QFont()
-        font1.setPointSize(10)
-        font1.setBold(False)
-        self.label_linear_2.setFont(font1)
+        font2 = QFont()
+        font2.setPointSize(10)
+        font2.setBold(False)
+        self.label_linear_2.setFont(font2)
         self.label_linear_2.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
 
         self.gridLayout_13.addWidget(self.label_linear_2, 0, 1, 1, 1)
@@ -179,97 +254,7 @@ class Ui_Form(object):
         self.gridLayout_5.addWidget(self.frame_plot_controls, 0, 0, 1, 1)
 
 
-        self.gridLayout_6.addWidget(self.frame_main, 2, 0, 1, 1)
-
-        self.frame = QFrame(self.scrollAreaWidgetContents_2)
-        self.frame.setObjectName(u"frame")
-        self.frame.setMinimumSize(QSize(0, 40))
-        self.frame.setMaximumSize(QSize(16777215, 40))
-        self.frame.setFrameShape(QFrame.Shape.Box)
-        self.frame.setFrameShadow(QFrame.Shadow.Raised)
-        self.frame.setLineWidth(1)
-        self.gridLayout = QGridLayout(self.frame)
-        self.gridLayout.setSpacing(0)
-        self.gridLayout.setObjectName(u"gridLayout")
-        self.gridLayout.setContentsMargins(10, 0, -1, 0)
-        self.label = QLabel(self.frame)
-        self.label.setObjectName(u"label")
-        self.label.setMinimumSize(QSize(0, 0))
-        self.label.setMaximumSize(QSize(16777215, 16777215))
-        font2 = QFont()
-        font2.setFamilies([u"Segoe UI"])
-        font2.setPointSize(10)
-        font2.setBold(False)
-        font2.setItalic(False)
-        self.label.setFont(font2)
-        self.label.setFrameShape(QFrame.Shape.NoFrame)
-        self.label.setFrameShadow(QFrame.Shadow.Raised)
-        self.label.setTextFormat(Qt.TextFormat.AutoText)
-        self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        self.gridLayout.addWidget(self.label, 0, 0, 1, 1)
-
-
-        self.gridLayout_6.addWidget(self.frame, 0, 0, 1, 1)
-
-        self.frame_animation = QFrame(self.scrollAreaWidgetContents_2)
-        self.frame_animation.setObjectName(u"frame_animation")
-        self.frame_animation.setMinimumSize(QSize(0, 228))
-        self.frame_animation.setFrameShape(QFrame.Shape.Box)
-        self.frame_animation.setFrameShadow(QFrame.Shadow.Raised)
-
-        self.gridLayout_6.addWidget(self.frame_animation, 3, 0, 1, 1)
-
-        self.frame_signal_processing = QFrame(self.scrollAreaWidgetContents_2)
-        self.frame_signal_processing.setObjectName(u"frame_signal_processing")
-        self.frame_signal_processing.setMinimumSize(QSize(0, 190))
-        self.frame_signal_processing.setMaximumSize(QSize(16777215, 190))
-        self.frame_signal_processing.setSizeIncrement(QSize(0, 0))
-        self.frame_signal_processing.setBaseSize(QSize(0, 0))
-        self.frame_signal_processing.setFrameShape(QFrame.Shape.Box)
-        self.frame_signal_processing.setFrameShadow(QFrame.Shadow.Raised)
-        self.gridLayout_8 = QGridLayout(self.frame_signal_processing)
-        self.gridLayout_8.setSpacing(4)
-        self.gridLayout_8.setObjectName(u"gridLayout_8")
-        self.gridLayout_8.setContentsMargins(4, 4, 4, 4)
-        self.frame_4 = QFrame(self.frame_signal_processing)
-        self.frame_4.setObjectName(u"frame_4")
-        self.frame_4.setMinimumSize(QSize(0, 52))
-        self.frame_4.setMaximumSize(QSize(16777215, 52))
-        self.frame_4.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_4.setFrameShadow(QFrame.Shadow.Raised)
-        self.gridLayout_48 = QGridLayout(self.frame_4)
-        self.gridLayout_48.setSpacing(2)
-        self.gridLayout_48.setObjectName(u"gridLayout_48")
-        self.gridLayout_48.setContentsMargins(2, 2, 2, 2)
-        self.pushButton_process_nodal_solution_iffts = QPushButton(self.frame_4)
-        self.pushButton_process_nodal_solution_iffts.setObjectName(u"pushButton_process_nodal_solution_iffts")
-        self.pushButton_process_nodal_solution_iffts.setMinimumSize(QSize(200, 32))
-        self.pushButton_process_nodal_solution_iffts.setMaximumSize(QSize(220, 32))
-        self.pushButton_process_nodal_solution_iffts.setFont(font)
-        self.pushButton_process_nodal_solution_iffts.setStyleSheet(u"")
-        self.pushButton_process_nodal_solution_iffts.setFlat(False)
-
-        self.gridLayout_48.addWidget(self.pushButton_process_nodal_solution_iffts, 0, 0, 1, 1)
-
-
-        self.gridLayout_8.addWidget(self.frame_4, 1, 0, 1, 1)
-
-        self.frame_ifft_controls = QFrame(self.frame_signal_processing)
-        self.frame_ifft_controls.setObjectName(u"frame_ifft_controls")
-        self.frame_ifft_controls.setMinimumSize(QSize(0, 120))
-        self.frame_ifft_controls.setMaximumSize(QSize(16777215, 120))
-        self.frame_ifft_controls.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_ifft_controls.setFrameShadow(QFrame.Shadow.Raised)
-
-        self.gridLayout_8.addWidget(self.frame_ifft_controls, 0, 0, 1, 1)
-
-
-        self.gridLayout_6.addWidget(self.frame_signal_processing, 1, 0, 1, 1)
-
-        self.scrollArea.setWidget(self.scrollAreaWidgetContents_2)
-
-        self.gridLayout_2.addWidget(self.scrollArea, 0, 0, 1, 1)
+        self.gridLayout_2.addWidget(self.frame_main, 2, 0, 1, 1)
 
 
         self.retranslateUi(Form)
@@ -282,6 +267,8 @@ class Ui_Form(object):
 
     def retranslateUi(self, Form):
         Form.setWindowTitle(QCoreApplication.translate("Form", u"Plot pressure field", None))
+        self.pushButton_process_nodal_solution_iffts.setText(QCoreApplication.translate("Form", u"Process nodal solution (IFFTs)", None))
+        self.label.setText(QCoreApplication.translate("Form", u"Plot the acoustic pressure field (time domain)", None))
         self.label_animation_time.setText(QCoreApplication.translate("Form", u"Animation time:", None))
         self.comboBox_pressure_units.setItemText(0, QCoreApplication.translate("Form", u"Pa", None))
         self.comboBox_pressure_units.setItemText(1, QCoreApplication.translate("Form", u"kPa", None))
@@ -304,8 +291,6 @@ class Ui_Form(object):
         self.comboBox_reduced_time.setItemText(1, QCoreApplication.translate("Form", u"User-defined", None))
         self.comboBox_reduced_time.setItemText(2, QCoreApplication.translate("Form", u"Rotational speed", None))
 
-        self.label.setText(QCoreApplication.translate("Form", u"Plot the acoustic pressure field (time domain)", None))
-        self.pushButton_process_nodal_solution_iffts.setText(QCoreApplication.translate("Form", u"Process nodal solution (IFFTs)", None))
     # retranslateUi
 
 
@@ -315,33 +300,30 @@ class AcousticNodalSolution3dPlotTimeInputs_UI(QWidget, Ui_Form):
     Component Hierarchy:
     - Form: QWidget
         - (Layout): QGridLayout
-                - scrollArea: QScrollArea
-                    - scrollAreaWidgetContents_2: QWidget
-                        - (Layout): QGridLayout
-                                - frame_color: QFrame
-                                - frame_main: QFrame
-                                    - (Layout): QGridLayout
-                                            - frame_plot_controls: QFrame
-                                                - (Layout): QGridLayout
-                                                        - label_animation_time: QLabel
-                                                        - comboBox_pressure_units: QComboBox
-                                                        - label_linear_2: QLabel
-                                                        - label_color_scalling: QLabel
-                                                        - label_reduced_time: QLabel
-                                                        - comboBox_plot_type: QComboBox
-                                                        - label_animation_time_unit: QLabel
-                                                        - comboBox_reduced_time: QComboBox
-                                                        - lineEdit_animation_time: QLineEdit
-                                - frame: QFrame
-                                    - (Layout): QGridLayout
-                                            - label: QLabel
-                                - frame_animation: QFrame
-                                - frame_signal_processing: QFrame
-                                    - (Layout): QGridLayout
-                                            - frame_4: QFrame
-                                                - (Layout): QGridLayout
-                                                        - pushButton_process_nodal_solution_iffts: QPushButton
-                                            - frame_ifft_controls: QFrame
+                - frame_color: QFrame
+                - frame_signal_processing: QFrame
+                    - (Layout): QGridLayout
+                            - frame_4: QFrame
+                                - (Layout): QGridLayout
+                                        - pushButton_process_nodal_solution_iffts: QPushButton
+                            - frame_ifft_controls: QFrame
+                - frame: QFrame
+                    - (Layout): QGridLayout
+                            - label: QLabel
+                - frame_animation: QFrame
+                - frame_main: QFrame
+                    - (Layout): QGridLayout
+                            - frame_plot_controls: QFrame
+                                - (Layout): QGridLayout
+                                        - label_animation_time: QLabel
+                                        - comboBox_pressure_units: QComboBox
+                                        - label_linear_2: QLabel
+                                        - label_color_scalling: QLabel
+                                        - label_reduced_time: QLabel
+                                        - comboBox_plot_type: QComboBox
+                                        - label_animation_time_unit: QLabel
+                                        - comboBox_reduced_time: QComboBox
+                                        - lineEdit_animation_time: QLineEdit
     """
 
     def __init__(self, *args, **kwargs):
