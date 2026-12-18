@@ -77,26 +77,26 @@ def create_plane_source():
     return source.GetOutput()
 
 
-def get_sphere_source(raio: float = 1.0):
-    esfera = vtkSphereSource()
-    esfera.SetRadius(raio)
-    esfera.SetThetaResolution(64)
-    esfera.SetPhiResolution(64)
-    esfera.Update()
-    return esfera
+def get_sphere_source(ratio: float = 1.0, height: float = 1.0):
+    cylinder = vtkCylinderSource()
+    cylinder.SetRadius(ratio)
+    cylinder.SetHeight(height)
+    cylinder.SetResolution(64)
+    cylinder.Update()
+    return cylinder
 
 
 def create_mass_load_first_layer_source():
-    return transform_polydata(get_sphere_source(1).GetOutput(), scale=(0.3, 0.3, 0.3))
+    return transform_polydata(get_sphere_source(1, 1.4).GetOutput(), rotation=(0, 0, 90), scale=(0.3, 0.3, 0.3))
 
 
 def create_mass_load_second_layer_source():
-    return transform_polydata(get_sphere_source(1.5).GetOutput(), scale=(0.3, 0.3, 0.3))
+    return transform_polydata(get_sphere_source(1.5, 1.3).GetOutput(), rotation=(0, 0, 90), scale=(0.3, 0.3, 0.3))
 
 
 def create_mass_load_third_layer_source():
-    return transform_polydata(get_sphere_source(2).GetOutput(), scale=(0.3, 0.3, 0.3))
+    return transform_polydata(get_sphere_source(2, 1.2).GetOutput(), rotation=(0, 0, 90), scale=(0.3, 0.3, 0.3))
 
 
 def create_mass_load_fourth_layer_source():
-    return transform_polydata(get_sphere_source(2.5).GetOutput(), scale=(0.3, 0.3, 0.3))
+    return transform_polydata(get_sphere_source(2.5, 1).GetOutput(), rotation=(0, 0, 90), scale=(0.3, 0.3, 0.3))
