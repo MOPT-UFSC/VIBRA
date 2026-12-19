@@ -42,7 +42,7 @@ class AnalysisActor(SolidsActor):
 
         visible_volumes = set(domain_specific_volumes)
         visible_volumes &= app().main_window.entity_visibility.get_visible_volumes()
-        return mesh.all_surface_ids() - visible_volumes
+        return mesh.all_volume_ids() - visible_volumes
 
     def apply_deformation(self, deformed_coordinates: np.ndarray):
         self.update_coordinates(deformed_coordinates)

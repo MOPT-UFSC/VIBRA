@@ -26,10 +26,8 @@ class StructuralModeShapeInputs(StructuralModeShapeInputs_UI):
     def showEvent(self, event):
         super().showEvent(event)
 
-        render_widget = app().main_window.results_widget
-        app().main_window.render_widgets_stack.setCurrentWidget(render_widget)
-        app().main_window.render_widget_changed.emit()
-        app().main_window.view_toolbar.disable_selection_tool()
+        app().main_window.action_unhide_all_callback()
+        app().main_window.show_results_render_widget()
 
     def _initialize(self):
         self.mode_index = -1
@@ -55,8 +53,10 @@ class StructuralModeShapeInputs(StructuralModeShapeInputs_UI):
         self.frame_animation.setLayout(self.grid_layout)
 
         self.animation_widget = AnimationWidget()
+        self.animation_widget.hide_true_scale_item()
+
         self.grid_layout.addWidget(self.animation_widget)
-        self.frame_animation.adjustSize()
+        self.frame_animation.setFixedHeight(230)
 
     def _add_color_widget(self):
         grid_layout = QGridLayout()
@@ -65,12 +65,12 @@ class StructuralModeShapeInputs(StructuralModeShapeInputs_UI):
 
         self.results_display_widget = ResultsDisplayWidget()
         grid_layout.addWidget(self.results_display_widget)
-        self.frame_color.adjustSize()
+        self.frame_color.setFixedHeight(140)
 
     def _configure_qt_variables(self):
         self.lineEdit_natural_frequency.setDisabled(True)
         self.lineEdit_natural_frequency.setProperty("status", "information")
-        #
+
         if app().project.solver.complex_natural_frequencies.size:
             widths = [60, 170]
             headers = ["Mode", "Damped frequency [Hz]", "Damping ratio [--]"]
@@ -118,10 +118,13 @@ class StructuralModeShapeInputs(StructuralModeShapeInputs_UI):
             index=self.mode_index,
             plot_type=self.get_plot_type(),
         )
-        LoadingWindow(app().main_window.results_widget.update_plot).run(
-            reset_camera=False,
-            plot_setup=plot_setup,
-        )
+
+        def update_render():
+            rrw = app().main_window.results_render_widget
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
+
+        LoadingWindow(update_render, delayed=False).run()
 
     def update_displacements(self):
         pass

@@ -5,6 +5,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QDialog,
     QGridLayout,
     QHeaderView,
     QTableWidget,
@@ -17,8 +18,9 @@ from vibra.interface import error_title
 from vibra.interface.common.common_interface import check_conflicting_model_properties
 from vibra.interface.general.get_user_confirmation_input import GetUserConfirmationInput
 from vibra.interface.general.print_message_input import PrintMessageInput
+from vibra.interface.model_inputs.general.grouping_assistant_inputs import GroupingAssistantInputs
 from vibra.interface.model_inputs.material.material_widget import MaterialWidget
-from vibra.interface.ui_generated.model.material.set_material_ui import SetMaterial_UI
+from vibra.interface.ui_generated.model.material.set_material_inputs_ui import SetMaterialInputs_UI
 
 
 class TabType(IntEnum):
@@ -26,7 +28,12 @@ class TabType(IntEnum):
     LIST = 1
 
 
-class MaterialInputs(SetMaterial_UI):
+class CrossAssignment(IntEnum):
+    REMOVE_FLUID = 0
+    KEEP_FLUID = 1
+
+
+class SetMaterialInputs(SetMaterialInputs_UI):
     def __init__(self, *args, **kwargs):
         super().__init__()
 
@@ -58,8 +65,9 @@ class MaterialInputs(SetMaterial_UI):
         return app().project.model.properties
 
     def _initialize(self):
-        self.keep_window_open = True
         self.material = None
+        self.group_assistant = None
+        self.keep_window_open = True
         self.selected_items = defaultdict(list)
         self.table_model_materials_cell_clicked = False
 
@@ -106,6 +114,7 @@ class MaterialInputs(SetMaterial_UI):
         self.material_widget.pushButton_import_library.clicked.connect(self.import_material_library_callback)
         self.pushButton_remove.clicked.connect(self.remove_callback)
         self.pushButton_reset.clicked.connect(self.reset_callback)
+        self.pushButton_select_group.clicked.connect(self.group_assistant_callback)
 
         # QTableWidget connections
         self.tableWidget_material_data.currentCellChanged.connect(self.current_cell_changed)
@@ -140,12 +149,11 @@ class MaterialInputs(SetMaterial_UI):
 
     def set_selected_items_and_get_selection_text(self) -> str:
         selected_cells = self.tableWidget_model_materials.selectedItems()
-
         if not selected_cells:
-            return str()
+            return ""
 
         selected_items = defaultdict(list)
-        selection_text = str()
+        selection_text = ""
 
         num_of_columns = self.tableWidget_model_materials.columnCount()
 
@@ -203,12 +211,14 @@ class MaterialInputs(SetMaterial_UI):
                 self.comboBox_attribution_type.setCurrentIndex(1)
             elif surfaces and index == 1:
                 self.clear_line_edit_seletction_id()
+
         else:
             if surfaces:
                 selected_ids = surfaces
                 self.comboBox_attribution_type.setCurrentIndex(1)
             elif volumes and index == 1:
                 self.clear_line_edit_seletction_id()
+
         if len(selected_ids):
             text = ", ".join([str(i) for i in selected_ids])
             self.lineEdit_selection_id.setText(text)
@@ -373,16 +383,16 @@ class MaterialInputs(SetMaterial_UI):
                 return
 
             for volume_id in volume_ids:
-
-                # we cannot have two physical domains active on the same volume
-                self.properties._remove_volume_property("fluid", volume_id)
-                for surface_id in self.mesh.surfaces_from_volume.get(volume_id):
-                    if surface_id in app().project.model.domains_processor.fluid_structure_interfaces:
-                        continue
-
-                    self.properties._remove_surface_property("fluid", surface_id)
-
                 self.properties._set_property("material", selected_material, volume=volume_id)
+
+                if self.comboBox_cross_assignment.currentIndex() == CrossAssignment.REMOVE_FLUID:
+                    self.properties._remove_volume_property("fluid", volume_id)
+
+                    for surface_id in self.mesh.surfaces_from_volume.get(volume_id):
+                        if surface_id in app().project.model.domains_processor.fluid_structure_interfaces:
+                            continue
+
+                        self.properties._remove_surface_property("fluid", surface_id)
 
         self.actions_to_finalize(close_window)
 
@@ -424,6 +434,16 @@ class MaterialInputs(SetMaterial_UI):
 
             app().main_window.selection.set_geometry_selection()
 
+    def group_assistant_callback(self):
+        if self.group_assistant is None:
+            self.group_assistant = GroupingAssistantInputs(selector_mode=True)
+            self.group_assistant.exec()
+            self.group_assistant = None
+            return
+
+        self.group_assistant.raise_()
+        self.group_assistant.activateWindow()
+        
     def actions_to_finalize(self, close_window: bool = False):
         self.clear_line_edit_seletction_id()
         self.lineEdit_selected_material_name.clear()
@@ -540,5 +560,10 @@ class MaterialInputs(SetMaterial_UI):
             self.tableWidget_model_materials.setSelectionMode(QAbstractItemView.SingleSelection)
 
     def closeEvent(self, a0: QCloseEvent | None) -> None:
+        if isinstance(self.group_assistant, QDialog):
+            self.group_assistant.close()
+
         self.keep_window_open = False
+        app().main_window.selection.selection_changed.disconnect(self.geometry_selection_callback)
+
         return super().closeEvent(a0)

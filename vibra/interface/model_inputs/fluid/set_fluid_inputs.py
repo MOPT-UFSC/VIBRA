@@ -3,7 +3,7 @@ from enum import IntEnum
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QCloseEvent
-from PySide6.QtWidgets import QAbstractItemView, QGridLayout, QHeaderView, QTableWidgetItem
+from PySide6.QtWidgets import QAbstractItemView, QDialog, QGridLayout, QHeaderView, QTableWidgetItem
 
 from vibra import app
 from vibra.engine.properties.fluid import Fluid
@@ -12,6 +12,7 @@ from vibra.interface.common.common_interface import check_conflicting_model_prop
 from vibra.interface.general.get_user_confirmation_input import GetUserConfirmationInput
 from vibra.interface.general.print_message_input import PrintMessageInput
 from vibra.interface.model_inputs.fluid.fluid_widget import FluidWidget
+from vibra.interface.model_inputs.general.grouping_assistant_inputs import GroupingAssistantInputs
 from vibra.interface.ui_generated.model.fluid.set_fluid_inputs_ui import SetFluidInputs_UI
 
 
@@ -23,6 +24,11 @@ class TabType(IntEnum):
 class AttributionType(IntEnum):
     ALL_BODIES = 0
     SELECTED_BODIES = 1
+
+
+class CrossAssignment(IntEnum):
+    REMOVE_MATERIAL = 0
+    KEEP_MATERIAL = 1
 
 
 class SetFluidInputs(SetFluidInputs_UI):
@@ -61,6 +67,7 @@ class SetFluidInputs(SetFluidInputs_UI):
 
     def _initialize(self):
         self.fluid = None
+        self.group_assistant = None
         self.keep_window_open = True
         self.complete = False
         self.table_model_fluids_cell_clicked = False
@@ -106,6 +113,7 @@ class SetFluidInputs(SetFluidInputs_UI):
         self.fluid_widget.pushButton_import_library.clicked.connect(self.import_fluid_library_callback)
         self.pushButton_remove.clicked.connect(self.remove_callback)
         self.pushButton_reset.clicked.connect(self.reset_callback)
+        self.pushButton_select_group.clicked.connect(self.group_assistant_callback)
 
         # QTableWidget connections
         self.fluid_widget.tableWidget_fluid_data.currentCellChanged.connect(self.current_cell_changed)
@@ -301,12 +309,13 @@ class SetFluidInputs(SetFluidInputs_UI):
             return
 
         for volume_id in volume_ids:
-            # we cannot have two physical domains active on the same volume
-            self.properties._remove_volume_property("material", volume_id)
             self.properties._set_property("fluid", selected_fluid, volume=volume_id)
 
             for surface_id in self.mesh.surfaces_from_volume[volume_id]:
                 self.properties._set_property("fluid", selected_fluid, surface=surface_id)
+
+            if self.comboBox_cross_assignment.currentIndex() == CrossAssignment.REMOVE_MATERIAL:
+                self.properties._remove_volume_property("material", volume_id)
 
         self.actions_to_finalize(close_window)
 
@@ -350,6 +359,16 @@ class SetFluidInputs(SetFluidInputs_UI):
             self.actions_to_finalize()
 
             app().main_window.selection.set_geometry_selection()
+
+    def group_assistant_callback(self):
+        if self.group_assistant is None:
+            self.group_assistant = GroupingAssistantInputs(selector_mode=True)
+            self.group_assistant.exec()
+            self.group_assistant = None
+            return
+
+        self.group_assistant.raise_()
+        self.group_assistant.activateWindow()
 
     def actions_to_finalize(self, close_window: bool = False):
         self.clear_line_edit_seletction_id()
@@ -459,12 +478,11 @@ class SetFluidInputs(SetFluidInputs_UI):
 
     def set_selected_items_and_get_selection_text(self) -> str:
         selected_cells = self.tableWidget_model_fluids.selectedItems()
-
         if not selected_cells:
-            return str()
+            return ""
         
         selected_items = defaultdict(list)
-        selection_text = str()
+        selection_text = ""
 
         num_of_columns = self.tableWidget_model_fluids.columnCount()
 
@@ -509,6 +527,11 @@ class SetFluidInputs(SetFluidInputs_UI):
             self.tableWidget_model_fluids.setSelectionMode(QAbstractItemView.SingleSelection)
 
     def closeEvent(self, a0: QCloseEvent | None) -> None:
+        if isinstance(self.group_assistant, QDialog):
+            self.group_assistant.close()
+
         self.keep_window_open = False
         app().main_window.selection.volume_selection_mode = False
+        app().main_window.selection.selection_changed.disconnect(self.geometry_selection_callback)
+
         return super().closeEvent(a0)

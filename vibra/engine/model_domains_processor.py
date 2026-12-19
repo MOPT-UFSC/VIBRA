@@ -5,6 +5,7 @@ if TYPE_CHECKING:
     from vibra.engine.model import Model
 
 from collections import defaultdict
+from dataclasses import dataclass
 from functools import cache
 from time import perf_counter
 
@@ -15,13 +16,27 @@ from vibra.engine.properties.material import Material
 from vibra.errors import InvalidDomainError
 
 
+@dataclass
+class GroupData:
+    group_label: str
+    entity_type: str
+    entities_id: list[int]
+
+    def as_dict(self):
+        return {
+            "group_label": self.group_label,
+            "entity_type": self.entity_type,
+            "entities_id": self.entities_id,
+        }
+
+
 class ModelDomainsProcessor:
     def __init__(self, model: "Model"):
 
         self.model = model
 
         # use this attribute to control when logs are printed to the terminal
-        self.auxiliar_logs = False
+        self.auxiliar_logs = True
 
         self.reset()
 
@@ -38,8 +53,8 @@ class ModelDomainsProcessor:
         self.structural_dofs_offset = 0
         self.acoustic_dofs_offset = 0
 
-        self.acoustic_dofs_indices = None
-        self.structural_dofs_indices = None
+        self.acoustic_dofs_indices = np.array([], dtype=np.int32)
+        self.structural_dofs_indices = np.array([], dtype=np.int32)
 
     @property
     def mesh(self):
@@ -48,6 +63,12 @@ class ModelDomainsProcessor:
     @property
     def properties(self):
         return self.model.properties
+
+    def get_undefined_domains(self) -> list[int]:
+        """
+        This method returns the set of undefined domains.
+        """
+        return self.volumes_of_domain.get("undefined", [])
 
     def map_model_domains(self):
         """
@@ -63,11 +84,17 @@ class ModelDomainsProcessor:
             fluid = self.properties._get_property("fluid", volume=vol_id)
             if isinstance(fluid, Fluid):
                 self.volumes_of_domain["acoustic"].append(int(vol_id))
-                continue
 
             material = self.properties._get_property("material", volume=vol_id)
             if isinstance(material, Material):
                 self.volumes_of_domain["structural"].append(int(vol_id))
+
+            if fluid is None and material is None:
+                self.volumes_of_domain["undefined"].append(int(vol_id))
+
+        acoustic_domains = self.volumes_of_domain.get("acoustic", [])
+        structural_domains = self.volumes_of_domain.get("structural", [])
+        self.volumes_of_domain["ambiguous"] = list(set(acoustic_domains) & set(structural_domains))
 
         for domain in ["acoustic", "structural"]:
             surfaces_of_domain = set()
@@ -94,20 +121,31 @@ class ModelDomainsProcessor:
         """
         This method maps the fluid-structure interfaces.
         """
+
+        acoustic_volumes = self.volumes_of_domain.get("acoustic", [])
+        structural_volumes = self.volumes_of_domain.get("structural", [])
+
         self.fluid_structure_interfaces.clear()
         for surface_id, vol_ids in self.mesh.volumes_from_surface.items():
             if len(vol_ids) == 1:
                 continue
 
-            acoustic_volumes = self.volumes_of_domain.get("acoustic", [])
-            structural_volumes = self.volumes_of_domain.get("structural", [])
-
             vol_a, vol_b = vol_ids
             if vol_a in acoustic_volumes and vol_b in structural_volumes:
+                if vol_a in structural_volumes:
+                    if self.auxiliar_logs:
+                        print(f"The volume (a) {vol_a} touching the surface {surface_id} has multiple domains")
+                    continue
+
                 fluid_volume = vol_a
                 structure_volume = vol_b
 
             elif vol_b in acoustic_volumes and vol_a in structural_volumes:
+                if vol_b in structural_volumes:
+                    if self.auxiliar_logs:
+                        print(f"The volume (b) {vol_a} touching the surface {surface_id} has multiple domains")
+                    continue
+
                 fluid_volume = vol_b
                 structure_volume = vol_a
 
@@ -300,7 +338,7 @@ class ModelDomainsProcessor:
             print(f"Elapsed time to 'map_nodes_and_elements_by_domain': {dt3 : .6f} s")
             print(f"Elapsed time to 'process_nodes_mappings_by_domain': {dt4 : .6f} s")
             print(f"Elapsed time to 'process_element_mappings_by_domain': {dt5 : .6f} s")
-            print(f"Elapsed time 'process_dof_by_domain': {dt6 : .6f} s")
+            print(f"Elapsed time to 'process_dof_by_domain': {dt6 : .6f} s")
 
     @cache
     def get_entities_mapping(self, volume_ids: tuple[int]) -> dict:

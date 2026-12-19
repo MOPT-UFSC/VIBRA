@@ -1,7 +1,7 @@
-
 import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
+from time import perf_counter
 
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -36,27 +36,12 @@ class IncidentPlaneWaveData:
     element_face_normals: np.ndarray
 
 
-@dataclass
-class DampingMatrices2D:
-    damping_matrix: np.ndarray
-    damping_matrix_r: np.ndarray
-
-
-@dataclass
-class DampingMatrices3D:
-    visc_damping_matrix: np.ndarray
-    visc_damping_matrix_r: np.ndarray
-    visc_load_matrix: np.ndarray
-    visc_load_matrix_r: np.ndarray
-
-
 class AcousticImpedancesAssembler:
-    def __init__(self, assembler : "AcousticAssembler"):
+    def __init__(self, assembler: "AcousticAssembler"):
 
         self.assembler = assembler
 
         self.reset()
-
 
     def reset(self):
 
@@ -68,60 +53,55 @@ class AcousticImpedancesAssembler:
         self.integration_data_ipw: IncidentPlaneWaveData | None = None
 
         self.data_Zsi = {}
-        self.rows_Zsi = np.array([], dtype=int)
-        self.cols_Zsi = np.array([], dtype=int)
+        self.rows_Zsi = np.array([], dtype=np.int32)
+        self.cols_Zsi = np.array([], dtype=np.int32)
 
         self.data_Zat = {}
-        self.rows_Zat = np.array([], dtype=int)
-        self.cols_Zat = np.array([], dtype=int)
+        self.rows_Zat = np.array([], dtype=np.int32)
+        self.cols_Zat = np.array([], dtype=np.int32)
 
         self.data_Zipw = {}
-        self.rows_Zipw = np.array([], dtype=int)
-        self.cols_Zipw = np.array([], dtype=int)
+        self.rows_Zipw = np.array([], dtype=np.int32)
+        self.cols_Zipw = np.array([], dtype=np.int32)
 
         self.data_Zas = {}
-        self.rows_Zas = np.array([], dtype=int)
-        self.cols_Zas = np.array([], dtype=int)
+        self.rows_Zas = np.array([], dtype=np.int32)
+        self.cols_Zas = np.array([], dtype=np.int32)
 
         self.data_Zti_A = {}
-        self.rows_Zti_A = np.array([], dtype=int)
-        self.cols_Zti_A = np.array([], dtype=int)
+        self.rows_Zti_A = np.array([], dtype=np.int32)
+        self.cols_Zti_A = np.array([], dtype=np.int32)
 
         self.data_Zti_B = {}
-        self.rows_Zti_B = np.array([], dtype=int)
-        self.cols_Zti_B = np.array([], dtype=int)
+        self.rows_Zti_B = np.array([], dtype=np.int32)
+        self.cols_Zti_B = np.array([], dtype=np.int32)
 
         self.data_Zpp_A = {}
-        self.rows_Zpp_A = np.array([], dtype=int)
-        self.cols_Zpp_A = np.array([], dtype=int)
+        self.rows_Zpp_A = np.array([], dtype=np.int32)
+        self.cols_Zpp_A = np.array([], dtype=np.int32)
 
         self.data_Zpp_B = {}
-        self.rows_Zpp_B = np.array([], dtype=int)
-        self.cols_Zpp_B = np.array([], dtype=int)
-
+        self.rows_Zpp_B = np.array([], dtype=np.int32)
+        self.cols_Zpp_B = np.array([], dtype=np.int32)
 
     @property
     def model(self):
         return self.assembler.model
 
-
     @property
     def properties(self):
         return self.assembler.model.properties
-
 
     @property
     def element_1d(self):
         return self.assembler.element_1d
 
-
     @property
     def element_2d(self):
         return self.assembler.element_2d
 
-
     def get_impedance_data_for_element_integration(self, property_label: str) -> ExternalImpedanceData | None:
-        """ 
+        """
         This method processes the surface property data for element face
         integration.
 
@@ -142,7 +122,6 @@ class AcousticImpedancesAssembler:
         integration_data = {}
 
         for key, data in self.properties.surface_properties.items():
-
             prop, surface_id = key
             if prop != property_label:
                 continue
@@ -150,21 +129,21 @@ class AcousticImpedancesAssembler:
             data: dict
             density, speed_of_sound = self.assembler.get_fluid_properties_from_surface(surface_id)
 
-            if property_label ==  "anechoic_termination" or "anechoic_termination" in data:
+            if property_label == "anechoic_termination" or "anechoic_termination" in data:
                 complex_values = density * speed_of_sound
 
-            elif property_label ==  "absorption_surface":
+            elif property_label == "absorption_surface":
                 alpha = data.get("values")[0]
 
                 Z_0 = density * speed_of_sound
-                Z_s = Z_0 * ((1 + (1-alpha)**(1/2)) / (1 - (1-alpha)**(1/2)))
+                Z_s = Z_0 * ((1 + (1 - alpha) ** (1 / 2)) / (1 - (1 - alpha) ** (1 / 2)))
                 complex_values = Z_s
 
             else:
                 complex_values = data.get("values")[0]
 
             # normalize data type to array
-            complex_values_array = self.assembler.get_value_in_array_form(complex_values, flatten=True)
+            complex_values_array = self.assembler.get_value_in_array_form(complex_values, ravel=True)
 
             surf_elements = list(self.model.mesh.elements_from_surface.get(surface_id))
             surf_connect = self.model.mesh.get_connectivity_from_surface(surface_id)
@@ -174,17 +153,15 @@ class AcousticImpedancesAssembler:
                 aux_data[el] = complex_values_array
 
         if aux_connect:
-
             integration_data = {
-                "connectivities" : np.array(list(aux_connect.values()), dtype=int),
-                "surface_data" : np.array(list(aux_data.values()), dtype=complex),
-                }
+                "connectivities" : np.array(list(aux_connect.values()), dtype=np.int32),
+                "surface_data" : np.array(list(aux_data.values()), dtype=np.complex128),
+            }
 
             return ExternalImpedanceData(**integration_data)
 
-
     def get_incident_plane_wave_surface_data_for_element_integration(self) -> dict:
-        """ 
+        """
         This method processes the plane wave data for element face
         integration.
 
@@ -199,7 +176,6 @@ class AcousticImpedancesAssembler:
         elements_normals = {}
 
         for key, data in self.properties.surface_properties.items():
-
             prop, surface_id = key
             if prop != "incident_plane_wave":
                 continue
@@ -232,8 +208,8 @@ class AcousticImpedancesAssembler:
             data: dict
 
             # normalize data type to array
-            p_inc = self.assembler.get_value_in_array_form(data.get("values")[0], flatten=True)
-            Z_ipw = self.assembler.get_value_in_array_form(density * speed_of_sound, flatten=True)
+            p_inc = self.assembler.get_value_in_array_form(data.get("values")[0], ravel=True)
+            Z_ipw = self.assembler.get_value_in_array_form(density * speed_of_sound, ravel=True)
 
             rows = self.model.mesh.faces_connectivity[:, 1] == surface_id
             surface_elements_connectivities = self.model.mesh.faces_connectivity[rows, :]
@@ -243,24 +219,22 @@ class AcousticImpedancesAssembler:
             # elements_normals.extend(surface_elements_normals)
 
             surf_elements = list(self.model.mesh.elements_from_surface.get(surface_id))
-            surf_connect = self.model.mesh.get_connectivity_from_surface(surface_id) 
+            surf_connect = self.model.mesh.get_connectivity_from_surface(surface_id)
 
             for i, el in enumerate(surf_elements):
                 connectivities[el] = self.model.get_mapped_nodes(surf_connect[i], "acoustic")
                 elements_normals[el] = surface_elements_normals[i, :]
 
         if connectivities:
-
             pw_data = {
                 "ipw_vector": ipw_vector,
                 "ipw_pressure": p_inc,
                 "ipw_impedance": Z_ipw,
-                "connectivities": np.array(list(connectivities.values()), dtype=int),
+                "connectivities": np.array(list(connectivities.values()), dtype=np.int32),
                 "element_face_normals": np.array(list(elements_normals.values()), dtype=float),
             }
 
             return IncidentPlaneWaveData(**pw_data)
-
 
     def get_transfer_impedance_data_for_element_integration(self):
         """
@@ -280,13 +254,12 @@ class AcousticImpedancesAssembler:
         connectivity_surface_B = {}
         integration_data = {}
 
-        # aux_ones = np.ones(self.assembler.number_frequencies, dtype=complex)
+        # aux_ones = np.ones(self.assembler.number_frequencies, dtype=np.complex128)
 
         for (property_label, surface_ids), p_data in self.properties.surface_properties.items():
-
             if property_label != "transfer_impedance":
                 continue
-        
+
             p_data: dict
             values = p_data.get("values")
             if values is None:
@@ -296,7 +269,7 @@ class AcousticImpedancesAssembler:
             if not isinstance(_complex_values, complex | float | np.ndarray):
                 continue
 
-            Z_tr = self.assembler.get_value_in_array_form(_complex_values, flatten=True)
+            Z_tr = self.assembler.get_value_in_array_form(_complex_values, ravel=True)
 
             # if isinstance(_complex_values, complex | float):
             #     Z_tr = _complex_values * aux_ones
@@ -337,14 +310,13 @@ class AcousticImpedancesAssembler:
 
         if connectivity_surface_A and connectivity_surface_B:
             integration_data = {
-                "connectivities_A": np.array(list(connectivity_surface_A.values()), dtype=int),
-                "connectivities_B": np.array(list(connectivity_surface_B.values()), dtype=int),
-                "surface_data_A": np.array(list(surface_data_A.values()), dtype=complex),
-                "surface_data_B": np.array(list(surface_data_B.values()), dtype=complex),
+                "connectivities_A": np.array(list(connectivity_surface_A.values()), dtype=np.int32),
+                "connectivities_B": np.array(list(connectivity_surface_B.values()), dtype=np.int32),
+                "surface_data_A": np.array(list(surface_data_A.values()), dtype=np.complex128),
+                "surface_data_B": np.array(list(surface_data_B.values()), dtype=np.complex128),
             }
 
             return InternalImpedanceData(**integration_data)
-
 
     def get_perforated_plate_data_for_element_integration(self, solution: np.ndarray | None = None):
         """
@@ -355,7 +327,7 @@ class AcousticImpedancesAssembler:
         ----------
         solution: np.ndarray, optional
             It corresponds to the acoustic pressure field that is adopted to
-            update the impedance of the perforated plate whenever nonlinear 
+            update the impedance of the perforated plate whenever nonlinear
             effects are enabled.
 
         Returns
@@ -373,7 +345,6 @@ class AcousticImpedancesAssembler:
         integration_data = {}
 
         for (property_label, surface_ids), pp_data in self.properties.surface_properties.items():
-
             if property_label == "perforated_plate_model":
                 pp_data: dict
 
@@ -387,7 +358,7 @@ class AcousticImpedancesAssembler:
                 Z_0 = pp_model.get("Z_0", 0)
 
                 non_linear = z_nl_urms != 0
-    
+
                 decouple_data = self.properties._get_property("degrees_of_freedom_decoupling", surface=surface_ids)
                 if not isinstance(decouple_data, dict):
                     continue
@@ -400,7 +371,6 @@ class AcousticImpedancesAssembler:
                 surf_elements_B = list(self.model.mesh.elements_from_surface.get(new_surface_id))
 
                 for i, el in enumerate(surf_elements_A):
-
                     U_rms = 0
                     nodes_from_element = self.model.mesh.faces_connectivity[el, 4:]
                     connectivity_surface_A[el] = nodes_from_element
@@ -411,11 +381,10 @@ class AcousticImpedancesAssembler:
                     #     p_rms = np.sqrt(p2_avg)
                     #     U_rms = p_rms / Z_0
 
-                    Ztr_A = Z_0 * (z_orifice + z_end + z_nl_urms*U_rms + z_ud)
+                    Ztr_A = Z_0 * (z_orifice + z_end + z_nl_urms * U_rms + z_ud)
                     surface_data_A[el] = Ztr_A
 
                 for i, el in enumerate(surf_elements_B):
-
                     U_rms = 0
                     nodes_from_element = self.model.mesh.faces_connectivity[el, 4:]
                     connectivity_surface_B[el] = nodes_from_element
@@ -426,23 +395,22 @@ class AcousticImpedancesAssembler:
                     #     p_rms = np.sqrt(p2_avg)
                     #     U_rms = p_rms / Z_0
 
-                    Ztr_B = Z_0 * (z_orifice + z_end + z_nl_urms*U_rms + z_ud)
+                    Ztr_B = Z_0 * (z_orifice + z_end + z_nl_urms * U_rms + z_ud)
                     surface_data_B[el] = Ztr_B
 
         if connectivity_surface_A and connectivity_surface_B:
             integration_data = {
-                "connectivities_A": np.array(list(connectivity_surface_A.values()), dtype=int),
-                "connectivities_B": np.array(list(connectivity_surface_B.values()), dtype=int),
-                "surface_data_A": np.array(list(surface_data_A.values()), dtype=complex),
-                "surface_data_B": np.array(list(surface_data_B.values()), dtype=complex),
+                "connectivities_A": np.array(list(connectivity_surface_A.values()), dtype=np.int32),
+                "connectivities_B": np.array(list(connectivity_surface_B.values()), dtype=np.int32),
+                "surface_data_A": np.array(list(surface_data_A.values()), dtype=np.complex128),
+                "surface_data_B": np.array(list(surface_data_B.values()), dtype=np.complex128),
                 "non_linear": non_linear,
             }
 
             return InternalImpedanceData(**integration_data)
 
-
     def process_specific_impedance_data_to_assemble_damping_matrix(self):
-        """ 
+        """
         This method processes the specific impedance data to assemble
         the global damping matrix.
         """
@@ -452,7 +420,7 @@ class AcousticImpedancesAssembler:
             return
 
         logging.info("Processing the impedance data to assemble damping matrix... [1/14]")
-        connectivities = self.integration_data_Zsi.connectivities      
+        connectivities = self.integration_data_Zsi.connectivities
         Z_si = self.integration_data_Zsi.surface_data
 
         nel = len(connectivities)
@@ -460,7 +428,7 @@ class AcousticImpedancesAssembler:
         n_freq = self.assembler.number_frequencies
 
         for j in range(n_freq):
-            self.data_Zsi[j] = np.zeros((nel, dof, dof), dtype=complex)
+            self.data_Zsi[j] = np.zeros((nel, dof, dof), dtype=np.complex128)
 
         logging.info("Processing the impedance data to assemble damping matrix... [2/14]")
         self.rows_Zsi, self.cols_Zsi = self.element_2d.get_rows_and_cols_indices_2D(connectivities)
@@ -469,9 +437,8 @@ class AcousticImpedancesAssembler:
         for j in range(n_freq):
             self.data_Zsi[j] = int2d_NtN / Z_si[:, j].reshape(-1, 1, 1)
 
-
     def process_anechoic_termination_data_to_assemble_damping_matrix(self):
-        """ 
+        """
         This method processes the anechoic termination data to assemble
         the global damping matrix.
         """
@@ -489,7 +456,7 @@ class AcousticImpedancesAssembler:
         n_freq = self.assembler.number_frequencies
 
         for j in range(n_freq):
-            self.data_Zat[j] = np.zeros((nel, dof, dof), dtype=complex)
+            self.data_Zat[j] = np.zeros((nel, dof, dof), dtype=np.complex128)
 
         logging.info("Processinng the impedance data to assemble damping matrix... [4/14]")
         self.rows_Zat, self.cols_Zat = self.element_2d.get_rows_and_cols_indices_2D(connectivities)
@@ -498,9 +465,8 @@ class AcousticImpedancesAssembler:
         for j in range(n_freq):
             self.data_Zat[j] = int2d_NtN / Z_at[:, j].reshape(-1, 1, 1)
 
-
     def process_incident_plane_wave_data_to_assemble_damping_matrix(self):
-        """ 
+        """
         This method processes the incident plane wave data to assemble
         the global damping matrix.
         """
@@ -520,7 +486,7 @@ class AcousticImpedancesAssembler:
         n_freq = self.assembler.number_frequencies
 
         for j in range(n_freq):
-            self.data_Zipw[j] = np.zeros((nel, dof, dof), dtype=complex)
+            self.data_Zipw[j] = np.zeros((nel, dof, dof), dtype=np.complex128)
 
         logging.info("Processing the impedance data to assemble damping matrix... [6/14]")
         self.rows_Zipw, self.cols_Zipw = self.element_2d.get_rows_and_cols_indices_2D(connectivities)
@@ -536,9 +502,8 @@ class AcousticImpedancesAssembler:
             # the negative signal is being used to revert the signal from the elementary matrix
             self.data_Zipw[j] = -(n_k / Z_ipw[j]) * int2d_NtN
 
-
     def process_surface_impedance_data_to_assemble_damping_matrix(self):
-        """ 
+        """
         This method processes the surface impedance data resulting from
         absorption surface to assemble the global damping matrix.
         """
@@ -556,7 +521,7 @@ class AcousticImpedancesAssembler:
         n_freq = self.assembler.number_frequencies
 
         for j in range(n_freq):
-            self.data_Zas[j] = np.zeros((nel, dof, dof), dtype=complex)
+            self.data_Zas[j] = np.zeros((nel, dof, dof), dtype=np.complex128)
 
         logging.info("Processing the impedance data to assemble damping matrix... [8/14]")
         self.rows_Zas, self.cols_Zas = self.element_2d.get_rows_and_cols_indices_2D(connectivities)
@@ -565,10 +530,9 @@ class AcousticImpedancesAssembler:
         for j in range(n_freq):
             self.data_Zas[j] = int2d_NtN / Z_as[:, j].reshape(-1, 1, 1)
 
-
     def process_transfer_impedance_data_to_assemble_damping_matrix(self):
         """
-        This method processes the internal transfer impedance data 
+        This method processes the internal transfer impedance data
         to assemble the global damping matrix.
         """
 
@@ -588,8 +552,8 @@ class AcousticImpedancesAssembler:
         n_freq = self.assembler.number_frequencies
 
         for j in range(n_freq):
-            self.data_Zti_A[j] = np.zeros((nel_A, dof, dof), dtype=complex)
-            self.data_Zti_B[j] = np.zeros((nel_B, dof, dof), dtype=complex)
+            self.data_Zti_A[j] = np.zeros((nel_A, dof, dof), dtype=np.complex128)
+            self.data_Zti_B[j] = np.zeros((nel_B, dof, dof), dtype=np.complex128)
 
         logging.info("Processing the impedance data to assemble damping matrix... [10/14]")
         self.rows_Zti_A, self.cols_Zti_A = self.element_2d.get_rows_and_cols_indices_2D(connectivities_A)
@@ -605,10 +569,9 @@ class AcousticImpedancesAssembler:
         for j in range(n_freq):
             self.data_Zti_B[j] = int2d_NtN_B / Zti_B[:, j].reshape(-1, 1, 1)
 
-
     def process_perforated_plate_impedance_data_to_assemble_damping_matrix(self, solution: np.ndarray | None = None):
         """
-        This method processes the perforated plate impedance data 
+        This method processes the perforated plate impedance data
         to assemble the global damping matrix.
 
         Parameters
@@ -634,8 +597,8 @@ class AcousticImpedancesAssembler:
         n_freq = self.assembler.number_frequencies
 
         for j in range(n_freq):
-            self.data_Zpp_A[j] = np.zeros((nel_A, dof, dof), dtype=complex)
-            self.data_Zpp_B[j] = np.zeros((nel_B, dof, dof), dtype=complex)
+            self.data_Zpp_A[j] = np.zeros((nel_A, dof, dof), dtype=np.complex128)
+            self.data_Zpp_B[j] = np.zeros((nel_B, dof, dof), dtype=np.complex128)
 
         logging.info("Processing the impedance data to assemble damping matrix... [13/14]")
         self.rows_Zpp_A, self.cols_Zpp_A = self.element_2d.get_rows_and_cols_indices_2D(connectivities_A)
@@ -651,7 +614,6 @@ class AcousticImpedancesAssembler:
         for j in range(self.assembler.number_frequencies):
             self.data_Zpp_B[j] = int2d_NtN_B / Zpp_B[:, j].reshape(-1, 1, 1)
 
-
     def compute_data_to_assemble_damping_matrix(self):
         self.process_specific_impedance_data_to_assemble_damping_matrix()
         self.process_anechoic_termination_data_to_assemble_damping_matrix()
@@ -661,7 +623,7 @@ class AcousticImpedancesAssembler:
         self.process_perforated_plate_impedance_data_to_assemble_damping_matrix()
 
 
-    def assemble_global_damping_matrix_3d_elements(self, factor_Cvsic: np.ndarray, factor_fvsic: np.ndarray) -> DampingMatrices3D:
+    def assemble_global_damping_matrix_3d_elements(self, factor_Cvsic: np.ndarray, factor_fvsic: np.ndarray) -> list[csr_matrix, csr_matrix]:
         """
         This method assembles the global damping matrix to account
         the bulk damping effects.
@@ -669,31 +631,24 @@ class AcousticImpedancesAssembler:
         https://www.mm.bme.hu/~gyebro/files/ans_help_v182/ans_thry/thy_acou2.html#thyeqacous-75
         """
 
-        data_C = self.assembler.int3d_BtB * factor_Cvsic
-        visc_damping_matrix = csr_matrix((data_C.flatten(), (self.assembler.ind_rows, self.assembler.ind_cols)), shape=self.model.gm_shape)
+        rows = self.assembler.rows
+        cols = self.assembler.cols
 
-        data_f = self.assembler.int3d_BtB * factor_fvsic
-        visc_load_matrix = csr_matrix((data_f.flatten(), (self.assembler.ind_rows, self.assembler.ind_cols)), shape=self.model.gm_shape)
+        data_C = factor_Cvsic * self.assembler.int3d_BtB
+        data_f = factor_fvsic * self.assembler.int3d_BtB
+
+        visc_damping_matrix = csr_matrix((data_C.ravel(), (rows, cols)), shape=self.model.gm_shape)
+        visc_load_matrix = csr_matrix((data_f.ravel(), (rows, cols)), shape=self.model.gm_shape)
 
         if self.model.drop_domain:
             acoustic_dofs_indices = self.assembler.acoustic_dofs_indices
             visc_damping_matrix = visc_damping_matrix[acoustic_dofs_indices, :][:, acoustic_dofs_indices]
             visc_load_matrix = visc_load_matrix[acoustic_dofs_indices, :][:, acoustic_dofs_indices]
 
-        prescribed_dof_indices = self.assembler.prescribed_dof_indices
-
-        visc_damping_matrix_r = visc_damping_matrix[:, prescribed_dof_indices]
-        visc_load_matrix_r = visc_load_matrix[:, prescribed_dof_indices]
-
-        if prescribed_dof_indices:
-            unprescribed_dof_indices = self.assembler.unprescribed_dof_indices
-            visc_damping_matrix = visc_damping_matrix[unprescribed_dof_indices, :][:, unprescribed_dof_indices]
-            visc_load_matrix = visc_load_matrix[unprescribed_dof_indices, :][:, unprescribed_dof_indices]
-
-        return DampingMatrices3D(visc_damping_matrix, visc_damping_matrix_r, visc_load_matrix, visc_load_matrix_r)
+        return visc_damping_matrix, visc_load_matrix
 
 
-    def assemble_global_damping_matrix_2d_elements(self, index: int = 0) -> DampingMatrices2D:
+    def assemble_global_damping_matrix_2d_elements(self, index: int = 0) -> csr_matrix:
         """
         This method assembles the global damping matrix at the boundaries.
 
@@ -708,25 +663,25 @@ class AcousticImpedancesAssembler:
         if self.integration_data_Zsi is not None:
             rows_Zout = self.rows_Zsi
             cols_Zout = self.cols_Zsi
-            data_Zout = self.data_Zsi[index].flatten()
+            data_Zout = self.data_Zsi[index].ravel()
             damping_matrix += csr_matrix((data_Zout, (rows_Zout, cols_Zout)), shape=self.model.gm_shape)
 
         if self.integration_data_Zat is not None:
             rows_Zout = self.rows_Zat
             cols_Zout = self.cols_Zat
-            data_Zout = self.data_Zat[index].flatten()
+            data_Zout = self.data_Zat[index].ravel()
             damping_matrix += csr_matrix((data_Zout, (rows_Zout, cols_Zout)), shape=self.model.gm_shape)
 
         if self.integration_data_ipw is not None:
             rows_Zout = self.rows_Zipw
             cols_Zout = self.cols_Zipw
-            data_Zout = self.data_Zipw[index].flatten()
+            data_Zout = self.data_Zipw[index].ravel()
             damping_matrix += csr_matrix((data_Zout, (rows_Zout, cols_Zout)), shape=self.model.gm_shape)
 
         if self.integration_data_Zas is not None:
             rows_Zout = self.rows_Zas
             cols_Zout = self.cols_Zas
-            data_Zout = self.data_Zas[index].flatten()
+            data_Zout = self.data_Zas[index].ravel()
             damping_matrix += csr_matrix((data_Zout, (rows_Zout, cols_Zout)), shape=self.model.gm_shape)
 
         if self.integration_data_Zpp is not None:
@@ -734,8 +689,8 @@ class AcousticImpedancesAssembler:
             rows_B = self.rows_Zpp_B
             cols_A = self.cols_Zpp_A
             cols_B = self.cols_Zpp_B
-            Zin_A = self.data_Zpp_A[index].flatten()
-            Zin_B = self.data_Zpp_B[index].flatten()
+            Zin_A = self.data_Zpp_A[index].ravel()
+            Zin_B = self.data_Zpp_B[index].ravel()
 
             values_Zin = np.concatenate((Zin_A, -Zin_A, -Zin_B, Zin_B))
             rows_Zin = np.concatenate((rows_A, rows_A, rows_B, rows_B))
@@ -748,8 +703,8 @@ class AcousticImpedancesAssembler:
             rows_B = self.rows_Zti_B
             cols_A = self.cols_Zti_A
             cols_B = self.cols_Zti_B
-            Zin_A = self.data_Zti_A[index].flatten()
-            Zin_B = self.data_Zti_B[index].flatten()
+            Zin_A = self.data_Zti_A[index].ravel()
+            Zin_B = self.data_Zti_B[index].ravel()
 
             values_Zin = np.concatenate((Zin_A, -Zin_A, -Zin_B, Zin_B))
             rows_Zin = np.concatenate((rows_A, rows_A, rows_B, rows_B))
@@ -761,11 +716,4 @@ class AcousticImpedancesAssembler:
             acoustic_dofs_indices = self.assembler.acoustic_dofs_indices
             damping_matrix = damping_matrix[acoustic_dofs_indices, :][:, acoustic_dofs_indices]
 
-        prescribed_dof_indices = self.assembler.prescribed_dof_indices
-        damping_matrix_r = damping_matrix[:, prescribed_dof_indices]
-
-        if prescribed_dof_indices:
-            unprescribed_dof_indices = self.assembler.unprescribed_dof_indices
-            damping_matrix = damping_matrix[unprescribed_dof_indices, :][:, unprescribed_dof_indices]
-
-        return DampingMatrices2D(damping_matrix, damping_matrix_r)
+        return damping_matrix

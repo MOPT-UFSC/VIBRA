@@ -7,7 +7,7 @@ from vibra.engine.project import Project
 
 
 def test_modal_acoustic():
-    mesh_path = PROJECT_DIR / "data/examples/mesh_files/branch_cylinders.msh"
+    mesh_path = PROJECT_DIR / "examples/mesh_files/branch_cylinders.msh"
     reference_project = PROJECT_DIR / "validation_files/test_projects/branch_cylinders_modal_acoustic.vibra"
 
     project = Project()
@@ -66,5 +66,5 @@ def test_modal_acoustic():
     reference_project = Project().load_project(reference_project)
     reference_project.run_analysis()
 
-    assert np.allclose(reference_project.assembler.stiffness_matrix.data, project.assembler.stiffness_matrix.data)
-    assert np.allclose(reference_project.assembler.mass_matrix.data, project.assembler.mass_matrix.data)
+    assert np.allclose(reference_project.assembler.int3d_BtB, project.assembler.int3d_BtB)
+    assert np.allclose(reference_project.assembler.int3d_NtN, project.assembler.int3d_NtN)

@@ -35,6 +35,9 @@ class AcousticPressureFRFInputs(AcousticPressureFrfInputs_UI):
 
         app().main_window.show_geometry_render_widget()
 
+        if not app().main_window.action_show_acoustic_domains.isChecked():
+            app().main_window.action_show_acoustic_domains.trigger()
+
         self._initialize()
         self._config_widgets()
         self._configure_validator()
@@ -408,7 +411,7 @@ class AcousticPressureFRFInputs(AcousticPressureFrfInputs_UI):
             "title": title,
             "data_type": "acoustic pressures ratio",
             "legend": legend_label,
-            "unit": self.unit_label,
+            "units": self.unit_label,
             "color": [0, 0, 1],
             "linestyle": "-",
         }

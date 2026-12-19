@@ -483,8 +483,8 @@ class StructuralTriangle3(Element2D):
             ind_dof[:, j*dof : (1 + j)*dof] = dof * self.connectivity[:, j+1].reshape(-1, 1) + local_dof
 
         vect_indices = ind_dof.flatten()
-        self.ind_rows = ((np.tile(vect_indices, (edof, 1))).T).flatten()
-        self.ind_cols = (np.tile(ind_dof, edof)).flatten()
+        self.rows = ((np.tile(vect_indices, (edof, 1))).T).flatten()
+        self.cols = (np.tile(ind_dof, edof)).flatten()
 
         # ind_dof = (
         #     np.array([  dof * self.connectivity[:, 1] + 0,
@@ -507,8 +507,8 @@ class StructuralTriangle3(Element2D):
         #                 dof * self.connectivity[:, 3] + 5  ], dtype=int)).T
 
         # vect_indices = ind_dof.flatten()
-        # self.ind_rows = ((np.tile(vect_indices, (edof, 1))).T).flatten()
-        # self.ind_cols = (np.tile(ind_dof, (1, edof))).flatten()
+        # self.rows = ((np.tile(vect_indices, (edof, 1))).T).flatten()
+        # self.cols = (np.tile(ind_dof, (1, edof))).flatten()
 
         # linhas = np.tile(vect_indices, (edof, 1)).T
         # colunas = (np.tile(ind_dof, (1, edof))).reshape(-1, self.dof_per_element)
@@ -516,7 +516,7 @@ class StructuralTriangle3(Element2D):
         # np.savetxt("linhas.dat", linhas, delimiter=",", fmt="%i")
         # np.savetxt("colunas.dat", colunas, delimiter=",", fmt="%i")
 
-        return self.ind_rows, self.ind_cols
+        return self.rows, self.cols
 
 
     def force_vector(self, element_id: int, **kwargs):#, line_pressure, pressure, normpress, e_nodes_load, e_nodes_pressure, e_elems_normpress, n_unit_elem, **kwargs):
@@ -696,7 +696,7 @@ class StructuralTriangle3(Element2D):
         force_indices = [0, 1, 2, 6, 7, 8, 12, 13, 14]
 
         number_of_frequencies = distributed_load.shape[1]
-        F_elem = np.zeros((self.dof_per_element, number_of_frequencies), dtype=complex)
+        F_elem = np.zeros((self.dof_per_element, number_of_frequencies), dtype=np.complex128)
         F_elem[force_indices, :] = loads
 
         g_dof = self.dof_per_node * connect.reshape(-1, 1) + self.local_dof
@@ -731,7 +731,7 @@ class StructuralTriangle3(Element2D):
         force_indices = [0, 1, 2, 6, 7, 8, 12, 13, 14]
 
         number_of_frequencies = distributed_load.shape[1]
-        F_elem = np.zeros((self.dof_per_element, number_of_frequencies), dtype=complex)
+        F_elem = np.zeros((self.dof_per_element, number_of_frequencies), dtype=np.complex128)
         F_elem[force_indices, :] = loads
 
         g_dof = self.dof_per_node * connect.reshape(-1, 1) + self.local_dof
@@ -745,7 +745,7 @@ class StructuralTriangle3(Element2D):
         normal_unit_vector = self.model.mesh.get_element_face_normal(connect)
 
         number_of_frequencies = normal_pressure_load.shape[1]
-        F_elem = np.zeros((self.dof_per_element, number_of_frequencies), dtype=complex)
+        F_elem = np.zeros((self.dof_per_element, number_of_frequencies), dtype=np.complex128)
 
         if normal_unit_vector is None:
             return F_elem

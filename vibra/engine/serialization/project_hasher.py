@@ -11,6 +11,7 @@ class HashEnum(StrEnum):
     MESH = auto()
     HARMONIC_SOLUTION = auto()
     MODAL_SOLUTION = auto()
+    STATIC_SOLUTION = auto()
     TABLES = auto()
 
 

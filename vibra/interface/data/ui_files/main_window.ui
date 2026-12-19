@@ -125,6 +125,9 @@
    <addaction name="separator"/>
    <addaction name="action_hide_selection"/>
    <addaction name="action_unhide_all"/>
+   <addaction name="action_show_acoustic_domains"/>
+   <addaction name="action_show_structural_domains"/>
+   <addaction name="action_show_undefined_domains"/>
    <addaction name="separator"/>
   </widget>
   <widget class="QMenuBar" name="menubar">
@@ -133,7 +136,7 @@
      <x>0</x>
      <y>0</y>
      <width>1056</width>
-     <height>23</height>
+     <height>22</height>
     </rect>
    </property>
    <widget class="QMenu" name="menu_project">
@@ -169,7 +172,8 @@
     <addaction name="action_line_view"/>
     <addaction name="action_face_view"/>
     <addaction name="separator"/>
-    <addaction name="action_show_empty"/>
+    <addaction name="action_geometry_colors"/>
+    <addaction name="action_mesh_colors"/>
    </widget>
    <widget class="QMenu" name="menu_help">
     <property name="title">
@@ -256,7 +260,7 @@
    <property name="text">
     <string>Open Project</string>
    </property>
-      <property name="toolTip">
+   <property name="toolTip">
     <string>Open an existing project file (.vibra)</string>
    </property>
   </action>
@@ -322,9 +326,9 @@
    <property name="text">
     <string>Exit</string>
    </property>
-    <property name="toolTip">
+   <property name="toolTip">
     <string>Exit application</string>
-    </property>
+   </property>
   </action>
   <action name="action_show_menu_items">
    <property name="icon">
@@ -430,9 +434,9 @@
    <property name="text">
     <string>Face View</string>
    </property>
-    <property name="toolTip">
+   <property name="toolTip">
     <string>Toggle faces visualization</string>
-    </property>
+   </property>
   </action>
   <action name="section_plane_show_action">
    <property name="icon">
@@ -590,12 +594,15 @@
     <string>Open user preferences dialog</string>
    </property>
   </action>
-  <action name="action_show_empty">
+  <action name="action_geometry_colors">
    <property name="checkable">
     <bool>true</bool>
    </property>
+   <property name="checked">
+    <bool>true</bool>
+   </property>
    <property name="text">
-    <string>Show Empty</string>
+    <string>Geometry Colors</string>
    </property>
   </action>
   <action name="action_import_geometry">
@@ -830,6 +837,71 @@
   <action name="action_show_fluid_structure_interface_normals">
    <property name="text">
     <string>Show FSI normals</string>
+   </property>
+  </action>
+  <action name="action_mesh_colors">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="checked">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Mesh Colors</string>
+   </property>
+  </action>
+  <action name="action_show_acoustic_domains">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset resource="../icons/dark_theme/resources.qrc">
+     <normaloff>:/icons/acoustic_domains.png</normaloff>:/icons/acoustic_domains.png</iconset>
+   </property>
+   <property name="text">
+    <string>Show Acoustic Domains</string>
+   </property>
+   <property name="toolTip">
+    <string>Show acoustic domains</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
+  <action name="action_show_structural_domains">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset resource="../icons/dark_theme/resources.qrc">
+     <normaloff>:/icons/structural_domains.png</normaloff>:/icons/structural_domains.png</iconset>
+   </property>
+   <property name="text">
+    <string>Show Structural Domains</string>
+   </property>
+   <property name="toolTip">
+    <string>Show structural domains</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
+  <action name="action_show_undefined_domains">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="icon">
+    <iconset resource="../icons/dark_theme/resources.qrc">
+     <normaloff>:/icons/undefined_domains.png</normaloff>:/icons/undefined_domains.png</iconset>
+   </property>
+   <property name="text">
+    <string>Show Undefined Domains</string>
+   </property>
+   <property name="toolTip">
+    <string>Show undefined domains</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
    </property>
   </action>
  </widget>

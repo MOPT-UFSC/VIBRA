@@ -17,6 +17,7 @@ from vibra.engine.analysis_info import (
     FrequencySpacing,
     HarmonicAnalysisSetup,
     ModalAnalysisSetup,
+    StaticAnalysisSetup,
 )
 from vibra.engine.dissipation_models.porous_materials_models import PorousMaterialModels
 from vibra.engine.dissipation_models.viscous_thermal_loss_models import ViscousThermalLossModels
@@ -82,48 +83,12 @@ class Model:
     def __init__(self, disable_resume_callback: Optional[Callable] = None):
 
         self.disable_resume_callback = disable_resume_callback
+
         self.reset_variables()
+        self.set_reduced_memory_mode_off()
 
         self.domains_processor = ModelDomainsProcessor(self)
         self.model_selection_tools = ModelSelectionTools(self)
-
-    def reset_variables(self):
-        self.name: str = "Model"
-        self.thumbnail: Optional[Image] = None
-
-        self.length_unit: LengthUnits = "millimeter"
-        self.mesh_setup: Optional[MeshSetup] = None
-        self.analysis_setup: Optional[AnalysisSetup] = None
-
-        self.solution: Optional[Solution] = None
-        self.acoustic_solution: Optional[Solution] = None
-        self.structural_solution: Optional[Solution] = None
-
-        # TODO: review these variables
-        self.mesh: Optional[Mesh] = None
-        self.stop_processing = False
-        self.geometry_path: Optional[Path | str] = None
-        self.initial_element_size = None
-        self.geometry_qf = 1.0
-
-        self.coupling_type = CouplingType.WEAK
-
-        self.current_frequencies = []
-
-        self.decouple_info = {}
-        self.nodes_mapping = {}
-
-        self.acoustic_element_1d = None
-        self.acoustic_element_2d = None
-        self.acoustic_element_3d = None
-
-        self.structural_element_1d = None
-        self.structural_element_2d = None
-        self.structural_element_3d = None
-
-        self.properties = ModelProperties(self.disable_resume_callback)
-
-        self.reset_dissipation_model_properties()
 
     @property
     def volumes_of_domain(self):
@@ -172,6 +137,16 @@ class Model:
         return None
 
     @property
+    def number_solution_steps(self):
+        frequencies = self.frequencies
+        if isinstance(frequencies, np.ndarray):
+            return frequencies.size
+
+        if isinstance(self.analysis_setup, StaticAnalysisSetup):
+            return 1
+
+
+    @property
     def solution_steps_mask(self):
         if isinstance(self.analysis_setup, HarmonicAnalysisSetup):
             return self.analysis_setup.solution_steps_mask
@@ -186,7 +161,7 @@ class Model:
         if isinstance(self.analysis_setup, HarmonicAnalysisSetup):
             return self.analysis_setup.global_damping
 
-        return (None, None, None)
+        return (0., 0., 0.)
 
     @property
     def outdated_solution(self):
@@ -204,6 +179,47 @@ class Model:
             return not np.all(self.solution.status)
         except Exception:
             return False
+
+    def reset_variables(self):
+        self.name: str = "Model"
+        self.thumbnail: Optional[Image] = None
+
+        self.length_unit: LengthUnits = "millimeter"
+        self.mesh_setup: Optional[MeshSetup] = None
+        self.analysis_setup: Optional[AnalysisSetup] = None
+
+        self.solution: Optional[Solution] = None
+
+        # TODO: review these variables
+        self.mesh: Optional[Mesh] = None
+        self.stop_processing = False
+        self.geometry_path: Optional[Path | str] = None
+        self.initial_element_size = None
+        self.geometry_qf = 1.0
+
+        self.coupling_type = CouplingType.WEAK
+
+        self.current_frequencies = []
+
+        self.decouple_info = {}
+        self.nodes_mapping = {}
+
+        self.acoustic_element_1d = None
+        self.acoustic_element_2d = None
+        self.acoustic_element_3d = None
+
+        self.structural_element_1d = None
+        self.structural_element_2d = None
+        self.structural_element_3d = None
+
+        self.properties = ModelProperties(self.disable_resume_callback)
+
+        self.reset_dissipation_model_properties()
+
+    def set_reduced_memory_mode_off(self):
+        self.array_reader: None
+        self.array_writer: None
+        self.reduced_memory_mode = False
 
     def get_mapped_nodes(self, node_ids: list[int] | np.ndarray, domain: str) -> np.ndarray:
         """
@@ -257,13 +273,13 @@ class Model:
             dof_per_node = self.structural_element_3d.dof_per_node
 
         _nodes = self.get_mapped_nodes(nodes, domain)
-        global_dof_indices = dof_per_node * _nodes.reshape(-1, 1) + np.arange(dof_per_node, dtype=int)
+        global_dof_indices = dof_per_node * _nodes.reshape(-1, 1) + np.arange(dof_per_node, dtype=np.int32)
 
         return global_dof_indices
 
     def process_connectivities_at_fluid_structure_interfaces(self, plot_element_normals: bool = False):
 
-        logging.info("Processing the fluid-structure interfaces connectivities... [1/3]")
+        logging.info("Processing the fluid-structure interface connectivities... [1/3]")
 
         structural_domains = self.volumes_of_domain.get("structural", [])
         surface_ids = list(self.domains_processor.fluid_structure_interfaces.keys())
@@ -277,11 +293,15 @@ class Model:
         # clears the element normals data attribute
         self.mesh.element_normals_data.clear()
 
-        logging.info("Processing the fluid-structure interfaces connectivities... [2/3]")
+        logging.info("Processing the fluid-structure interface connectivities... [2/3]")
 
         # initialize logging variables
         last_progress = 0
         n_el = len(self.structural_element_2d.connectivities)
+
+        # process face-to-solid elements mapping
+        if not self.mesh.face_to_solid_element:
+            self.mesh.map_face_elements_to_solid_elements(fsi_surfaces=surface_ids)
 
         # correct the connectivities order
         for i, elem2d_id in enumerate(interface_connectivities[:, 0]):
@@ -345,7 +365,14 @@ class Model:
 
     def get_harmonic_analysis_setup(self, **kwargs) -> HarmonicAnalysisSetup:
         analysis_setup = HarmonicAnalysisSetup(**kwargs)
+        if isinstance(self.analysis_setup, ModalAnalysisSetup | HarmonicAnalysisSetup):
+            analysis_setup.sigma_factor = self.analysis_setup.sigma_factor
+            analysis_setup.modes_number = self.analysis_setup.modes_number
+            if isinstance(self.analysis_setup, HarmonicAnalysisSetup) and not any(analysis_setup.global_damping):
+                analysis_setup.global_damping = self.analysis_setup.global_damping
+
         analysis_setup.solution_steps_mask = self.get_solution_steps_mask(frequencies=analysis_setup.get_frequencies())
+
         return analysis_setup
 
     def reset_dissipation_model_properties(self):
@@ -594,7 +621,7 @@ class Model:
 
     def is_there_a_valid_analysis_setup(self, current_analysis_id: int | None = None):
 
-        if not isinstance(self.analysis_setup, HarmonicAnalysisSetup | ModalAnalysisSetup):
+        if not isinstance(self.analysis_setup, HarmonicAnalysisSetup | ModalAnalysisSetup | StaticAnalysisSetup):
             return False
 
         if self.analysis_id == AnalysisID.NO_ANALYSIS:
@@ -632,6 +659,12 @@ class Model:
 
         elif AnalysisID(self.analysis_id).is_modal():
             return check_modal_setup()
+
+        elif AnalysisID(self.analysis_id).is_static():
+            external_loads = self.analysis_setup.external_loads
+            self_weight_load = self.analysis_setup.self_weight_load
+            gravity_vector = self.analysis_setup.gravity_vector
+            return any([external_loads, self_weight_load and any(gravity_vector)])
 
     def change_analysis_frequency_setup(self, frequencies: list | np.ndarray | None):
         if frequencies is None:
@@ -730,7 +763,7 @@ class Model:
         _dof_per_node = self.acoustic_element_3d.dof_per_node
 
         global_dofs = _dof_per_node * _nodes + np.arange(_dof_per_node)
-        global_dofs = np.array(global_dofs.flatten(), dtype=int)
+        global_dofs = np.array(global_dofs.flatten(), dtype=np.int32)
 
         return [int(g_dof) for g_dof in global_dofs]
 
@@ -749,7 +782,7 @@ class Model:
 
             dof_per_node = element_3d.dof_per_node
 
-        local_dof = np.arange(dof_per_node, dtype=int)
+        local_dof = np.arange(dof_per_node, dtype=np.int32)
         global_dof = dof_per_node * nodes.reshape(-1, 1) + local_dof
 
         n_int = 0
@@ -782,9 +815,6 @@ class Model:
         to calculate the global matrices factors.
         """
 
-        frequency_dependent = False
-        fluid_properties_from_volume = {}
-
         if self.frequencies is None:
             number_frequencies = 1
         elif isinstance(self.frequencies, np.ndarray):
@@ -792,29 +822,33 @@ class Model:
         else:
             return {}, False
 
-        aux_ones = np.ones(number_frequencies, dtype=float)
-
-        # prevent frequency-varying fluid properties
-        # while solving acoustic modal analysis
-        is_harmonic = self.analysis_id == AnalysisID.ACOUSTIC_HARMONIC
         if self.analysis_id == AnalysisID.NO_ANALYSIS:
             raise errors.InvalidModelSetupError("An AnalysisID should be provided.")
 
+        # auxiliar vector of ones
+        aux_ones = np.ones(number_frequencies, dtype=float)
+
+        # prevent frequency-varying fluid properties while solving acoustic modal analysis
+        is_harmonic = AnalysisID(self.analysis_id).is_harmonic_acoustic_or_coupled()
+
+        frequency_dependent = False
+        fluid_properties_from_volume = {}
+
         for vol_id in self.mesh.elements_from_volume:
-            pm_data = self.properties._get_property("porous_material_model", volume=vol_id)
-            vt_data = self.properties._get_property("viscous_thermal_model", volume=vol_id)
+            pm_data = self.porous_material_properties.get(vol_id)
+            vt_data = self.viscous_thermal_model_properties.get(vol_id)
+            # pm_data = self.properties._get_property("porous_material_model", volume=vol_id)
+            # vt_data = self.properties._get_property("viscous_thermal_model", volume=vol_id)
             fluid = self.properties._get_property("fluid", volume=vol_id)
 
             if isinstance(pm_data, dict) and is_harmonic:
-                pm_data = self.porous_material_properties.get(vol_id)
-                rho_f = pm_data["rho_eff"]
-                C_f = pm_data["C_eff"]
+                rho_f = pm_data.get("rho_eff")
+                C_f = pm_data.get("C_eff")
                 frequency_dependent = True
 
             elif isinstance(vt_data, dict) and is_harmonic:
-                vt_data = self.viscous_thermal_model_properties.get(vol_id)
-                rho_f = vt_data["rho_eff"]
-                C_f = vt_data["C_eff"]
+                rho_f = vt_data.get("rho_eff")
+                C_f = vt_data.get("C_eff")
                 frequency_dependent = True
 
             elif isinstance(fluid, Fluid):
@@ -1084,7 +1118,7 @@ class Model:
             s_vector = np.array(pw_data.get("ipw_vector"), dtype=float)
 
             if isinstance(values, complex | float):
-                P_inc = values * np.ones_like(frequencies, dtype=complex)
+                P_inc = values * np.ones_like(frequencies, dtype=np.complex128)
             else:
                 P_inc = values
 
@@ -1212,9 +1246,6 @@ class Model:
                 break
 
         return rho_eff, C_eff
-
-    def set_viscous_thermal_model_data(self, data, group=None, volume=None):
-        self.properties._set_property("viscous_thermal_model", data, group=group, volume=volume)
 
     def process_perforated_plate_impedance(self, solution: np.ndarray | None = None):
         """

@@ -26,7 +26,7 @@ from vtkmodules.vtkRenderingCore import (
 
 from vibra import TEXTURE_DIR, app
 from vibra.engine.mesher.mesh import Mesh
-from vibra.utils.interface_utils import GeometryColorMode, VisualizationFilter
+from vibra.utils.interface_utils import ColorMode, VisualizationFilter
 from vibra.utils.vtk_utils import fill_array, read_texture
 
 
@@ -76,7 +76,7 @@ class MultimaterialGeometryActor(vtkPropAssembly):
         properties = app().project.model.properties
         color_mode = self.visualization_filter.color_mode
 
-        if color_mode == GeometryColorMode.EMPTY:
+        if color_mode == ColorMode.EMPTY:
             self.reload_composition()
             return self.set_color(color_names.WHITE)
 
@@ -120,7 +120,7 @@ class MultimaterialGeometryActor(vtkPropAssembly):
         surfaces = mesh.lines_from_surface.keys()  # We don't have just "surfaces" yet
         visible_surfaces = app().main_window.entity_visibility.get_visible_surfaces()
 
-        if color_mode == GeometryColorMode.EMPTY:
+        if color_mode == ColorMode.EMPTY:
             self.clear_composition()
             self.default_actor.VisibilityOn()
             self.configure_composition("default", visible_surfaces)

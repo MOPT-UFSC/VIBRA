@@ -20,13 +20,23 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        app().main_window.show_geometry_render_widget()
-
         self._initialize()
         self._configure_widgets()
         self._add_animation_widget()
         self._add_color_widget()
         self._create_connections()
+
+    def showEvent(self, event=None):
+        super().showEvent(event)
+
+        app().main_window.action_unhide_all_callback()
+        app().main_window.render_widget_changed.emit()
+        app().main_window.view_toolbar.disable_selection_tool()
+
+        if self.is_stress_data_computed:
+            app().main_window.show_results_render_widget()
+        else:
+            app().main_window.show_geometry_render_widget()
 
     @property
     def model(self):
@@ -77,9 +87,9 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
     def _create_connections(self):
 
         # QComboBox connections
-        self.comboBox_plot_type.currentIndexChanged.connect(self.update_plot)
-        self.comboBox_plotting_results.currentIndexChanged.connect(self.update_plot)
-        self.comboBox_stress_units.currentIndexChanged.connect(self.update_plot)
+        self.comboBox_plot_type.currentIndexChanged.connect(self.plot_data_callback)
+        self.comboBox_plotting_results.currentIndexChanged.connect(self.plot_data_callback)
+        self.comboBox_stress_units.currentIndexChanged.connect(self.plot_data_callback)
 
         # QPushButton connection
         self.pushButton_process_nodal_stresses.clicked.connect(self.process_stress_field)
@@ -88,6 +98,7 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
         self.treeWidget_frequencies.itemClicked.connect(self.on_click_item)
         self.treeWidget_frequencies.itemDoubleClicked.connect(self.on_click_item)
 
+        self.animation_widget.comboBox_multiplification_factor.currentIndexChanged.connect(self.plot_data_callback)
         self.results_display_widget.colormap_changed.connect(self.animation_widget.update_color_and_deformation)
         self.results_display_widget.min_max_value_changed.connect(self.animation_widget.update_color_and_deformation)
 
@@ -98,7 +109,7 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
 
         self.animation_widget = AnimationWidget()
         self.grid_layout.addWidget(self.animation_widget)
-        self.frame_animation.adjustSize()
+        self.frame_animation.setFixedHeight(230)
 
     def _add_color_widget(self):
         grid_layout = QGridLayout()
@@ -107,7 +118,7 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
 
         self.results_display_widget = ResultsDisplayWidget()
         grid_layout.addWidget(self.results_display_widget)
-        self.frame_color.adjustSize()
+        self.frame_color.setFixedHeight(140)
 
     def configure_results_display_widget(self):
         self.results_display_widget.configure_widget()
@@ -119,31 +130,22 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
         else:
             self.animation_widget.setDisabled(False)
 
-    def show_results_render(self):
-        curent_render_widget = app().main_window.get_current_render_widget()
-        results_render_widget = app().main_window.results_widget
-
-        if curent_render_widget != results_render_widget:
-            app().main_window.render_widgets_stack.setCurrentWidget(results_render_widget)
-            app().main_window.render_widget_changed.emit()
-            app().main_window.view_toolbar.disable_selection_tool()
-
     def process_stress_field(self):
 
         # recover the averaged structural stresses
-        if not self.is_stress_data_computed:    
+        if not self.is_stress_data_computed:
             def recover_stresses():
                 t0 = perf_counter()
                 self.structural_post.recover_nodal_averaged_structural_stresses()
                 dt = perf_counter() - t0
                 print(f"Time to compute all nodal stresses: {dt} s")
 
-            LoadingWindow(recover_stresses).run()
+            LoadingWindow(recover_stresses, delayed=False).run()
 
         self.set_frames_disabled(False)
         self.load_frequencies()
 
-    def update_plot(self):
+    def plot_data_callback(self):
 
         stress_index = self.comboBox_plotting_results.currentIndex()
         plot_type = self.get_plot_type()
@@ -185,13 +187,16 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
         )
 
         self.animation_widget.reset_sliders()
-        LoadingWindow(app().main_window.results_widget.update_plot).run(
-            reset_camera=False,
-            plot_setup=plot_setup,
-        )
+        self.animation_widget.stop_animation()
 
-        # update the results render
-        self.show_results_render()
+        def update_render():
+            rrw = app().main_window.results_render_widget
+            rrw.set_plot_setup(plot_setup)
+            rrw.update_plot()
+
+        LoadingWindow(update_render, delayed=False).run()
+
+        self.showEvent()
 
     def get_plot_type(self) -> StressDataType:
         plot_types = [
@@ -234,8 +239,8 @@ class StructuralStress3dPlotFrequencyInputs(StructuralStress3dPlotFrequencyInput
 
     def on_click_item(self, item: QTreeWidgetItem):
         self.lineEdit_selected_frequency.setText(item.text(1))
-        self.update_plot()
+        self.plot_data_callback()
 
     def keyPressEvent(self, event):
         if event.key() == Qt.Key_Enter or event.key() == Qt.Key_Return:
-            self.update_plot()
+            self.plot_data_callback()

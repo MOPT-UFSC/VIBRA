@@ -20,6 +20,7 @@ __pycache__/
 *.dat
 *.ini
 *.json
+*.npy
 
 # Distribution / packaging
 .idea/
@@ -143,4 +144,4 @@ dmypy.json
 .pyre/
 
 # files do not ignore
-!data/examples/tables/*.dat
+!examples/table_files/*.dat
