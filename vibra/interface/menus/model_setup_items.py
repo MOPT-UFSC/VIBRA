@@ -38,47 +38,55 @@ class ModelSetupItems(CommonMenuItems):
         self.item_child_surface_thickness = self.add_item("Surface Thickness")
 
         # structural model excitations
-        self.item_child_prescribed_dof = self.add_item("Prescribed DOF")
-        self.item_child_nodal_loads = self.add_item("Nodal Loads")
-        self.item_child_distributed_loads = self.add_item("Distributed Loads")
-        self.item_child_normal_pressure_load = self.add_item("Normal Pressure Load")
+        self.item_structural_excitations = self.add_item("Structural Excitations")
+        self.item_child_prescribed_dof = self.add_sub_item("Prescribed DOF")
+        self.item_child_nodal_loads = self.add_sub_item("Nodal Loads")
+        self.item_child_distributed_loads = self.add_sub_item("Distributed Loads")
+        self.item_child_normal_pressure_load = self.add_sub_item("Normal Pressure Load")
 
         # structural distributed properties
-        self.item_child_distributed_mass = self.add_item("Distributed Mass")
-        self.item_child_distributed_stiffness = self.add_item("Distributed Stiffness")
-        self.item_child_distributed_dampings = self.add_item("Distributed Dampings")
+        self.item_lumped_elements = self.add_item("Lumped Elements")
+        self.item_child_distributed_mass = self.add_sub_item("Distributed Mass")
+        self.item_child_distributed_stiffness = self.add_sub_item("Distributed Stiffness")
+        self.item_child_distributed_dampings = self.add_sub_item("Distributed Dampings")
 
         # structural dissipation models
-        self.item_child_material_dampings = self.add_item("Material Dampings")
+        self.item_damping_models = self.add_item("Damping models")
+        self.item_child_material_dampings = self.add_sub_item("Material Dampings")
 
         # acoustic model excitations
         self.item_top_acoustic_model_setup = self.add_top_item("Acoustic Model Setup")
-        self.item_child_acoustic_pressure = self.add_item("Acoustic Pressure")
-        self.item_child_mass_source = self.add_item("Mass Source")
-        self.item_child_surface_velocity = self.add_item("Surface Velocity")
-        self.item_child_incident_plane_wave = self.add_item("Incident Plane Wave")
-        self.item_child_compressor_excitation_spectrum = self.add_item("Compressor Excitation (spectrum)")
-        self.item_child_compressor_excitation_waveform = self.add_item("Compressor Excitation (waveform)")
-        self.item_child_reciprocating_compressor_excitation = self.add_item("Reciprocating Compressor Excitation")
+        self.item_acoustic_excitations = self.add_item("Acoustic Excitations")
+        self.item_child_acoustic_pressure = self.add_sub_item("Acoustic Pressure")
+        self.item_child_mass_source = self.add_sub_item("Mass Source")
+        self.item_child_surface_velocity = self.add_sub_item("Surface Velocity")
+        self.item_child_incident_plane_wave = self.add_sub_item("Incident Plane Wave")
+        self.item_child_compressor_excitation_spectrum = self.add_sub_item("Compressor Excitation (spectrum)")
+        self.item_child_compressor_excitation_waveform = self.add_sub_item("Compressor Excitation (waveform)")
+        self.item_child_reciprocating_compressor_excitation = self.add_sub_item("Reciprocating Compressor Excitation")
 
         # external impedances
-        self.item_child_anechoic_termination = self.add_item("Anechoic Termination")
-        self.item_child_specific_impedance = self.add_item("Specific Impedance")
-        self.item_child_absorption_surface = self.add_item("Absorption Surface")
+        self.item_external_impedances = self.add_item("External Impedances")
+        self.item_child_anechoic_termination = self.add_sub_item("Anechoic Termination")
+        self.item_child_specific_impedance = self.add_sub_item("Specific Impedance")
+        self.item_child_absorption_surface = self.add_sub_item("Absorption Surface")
         self.item_child_anechoic_termination.setToolTip(0, "equivalent to the long pipe boundary condition")
 
         # internal impedances
-        self.item_child_transfer_impedance = self.add_item("Transfer Impedance")
-        self.item_child_perforated_plate_model = self.add_item("Perforated Plate Model")
+        self.item_internal_impedances = self.add_item("Internal Impedances")
+        self.item_child_transfer_impedance = self.add_sub_item("Transfer Impedance")
+        self.item_child_perforated_plate_model = self.add_sub_item("Perforated Plate Model")
 
         # dissipation models
-        self.item_child_proportional_damping = self.add_item("Proportional Damping")
-        self.item_child_porous_material_model = self.add_item("Porous Material Model")
-        self.item_child_viscous_thermal_model = self.add_item("Viscous-thermal Loss Model")
+        self.item_dissipation_models = self.add_item("Dissipation models")
+        self.item_child_proportional_damping = self.add_sub_item("Proportional Damping")
+        self.item_child_porous_material_model = self.add_sub_item("Porous Material Model")
+        self.item_child_viscous_thermal_model = self.add_sub_item("Viscous-thermal Loss Model")
 
         # other features
-        self.item_child_acoustic_properties_gradient = self.add_item("Acoustic Properties Gradient")
-        self.item_child_acoustic_transfer_element_setup = self.add_item("Acoustic Transfer Element Data")
+        self.item_advanced_features = self.add_item("Advanced Features")
+        self.item_child_acoustic_properties_gradient = self.add_sub_item("Acoustic Properties Gradient")
+        self.item_child_acoustic_transfer_element_setup = self.add_sub_item("Acoustic Transfer Element Data")
 
         # self.item_child_acoustic_properties_gradient.setHidden(True)
         # self.item_child_compressor_excitation_spectrum.setHidden(True)
@@ -136,28 +144,31 @@ class ModelSetupItems(CommonMenuItems):
         """
 
         for top_level_items in self.top_level_items:
-            for index in range(top_level_items.childCount()):
-                item_child: ChildTreeWidgetItem = top_level_items.child(index)
-                item_child_name = self._find_qtree_widget_item_name(item_child)
+            for index_top in range(top_level_items.childCount()):
+                group_items: ChildTreeWidgetItem = top_level_items.child(index_top)
 
-                if item_child_name is None:
-                    continue
+                for index in range(group_items.childCount()):
+                    item_child: ChildTreeWidgetItem = group_items.child(index)
+                    item_child_name = self._find_qtree_widget_item_name(item_child)
 
-                property_name = self.property_names.get(item_child_name)
-                if property_name is None:
-                    continue
+                    if item_child_name is None:
+                        continue
 
-                item_child.set_property_name(property_name)
+                    property_name = self.property_names.get(item_child_name)
+                    if property_name is None:
+                        continue
 
-                function_name = item_child_name + "_callback"
-                function_exists = hasattr(self, function_name)
+                    item_child.set_property_name(property_name)
 
-                if not function_exists:
-                    continue
+                    function_name = item_child_name + "_callback"
+                    function_exists = hasattr(self, function_name)
 
-                function = getattr(self, function_name)
-                if callable(function):
-                    item_child.clicked.connect(function)
+                    if not function_exists:
+                        continue
+
+                    function = getattr(self, function_name)
+                    if callable(function):
+                        item_child.clicked.connect(function)
 
         app().main_window.theme_changed.connect(self.set_theme)
 
@@ -272,7 +283,7 @@ class ModelSetupItems(CommonMenuItems):
         if property_name == "specific_impedance":
             for key, data in properties.surface_properties.items():
                 if key[0] == "specific_impedance":
-                    if "anechoic_termination" not in data.keys():
+                    if "anechoic_termination" not in data:
                         return True
             return False
 
@@ -280,12 +291,12 @@ class ModelSetupItems(CommonMenuItems):
         if property_name == "anechoic_termination":
             for key, data in properties.surface_properties.items():
                 if key[0] == "specific_impedance":
-                    if "anechoic_termination" in data.keys():
+                    if "anechoic_termination" in data:
                         return True
 
         # test other properties
         for property_dict in property_dicts:
-            for key in property_dict.keys():
+            for key in property_dict:
                 if key[0] == property_name:
                     if property_name == "degrees_of_freedom_decoupling":
                         pp_data = properties._get_property("perforated_plate_model", surface=key[1])
