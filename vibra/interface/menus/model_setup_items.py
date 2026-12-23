@@ -134,6 +134,20 @@ class ModelSetupItems(CommonMenuItems):
             "item_child_acoustic_transfer_element_setup": "acoustic_transfer_element_setup",
         }
 
+    def get_child_items(self) -> list[ChildTreeWidgetItem]:
+        """
+        Returns a list containing the model setup child items.
+        """
+        child_items = []
+        for top_level_items in self.top_level_items:
+            for index_top in range(top_level_items.childCount()):
+                group_items: ChildTreeWidgetItem = top_level_items.child(index_top)
+
+                for index in range(group_items.childCount()):
+                    child_items.append(group_items.child(index))
+
+        return child_items
+
     def _create_connections(self):
         """
         This function iterates through all child items, connecting the items one by one
@@ -143,32 +157,27 @@ class ModelSetupItems(CommonMenuItems):
         with a function called item_child_material_callback, it this function exists.
         """
 
-        for top_level_items in self.top_level_items:
-            for index_top in range(top_level_items.childCount()):
-                group_items: ChildTreeWidgetItem = top_level_items.child(index_top)
+        for item_child in self.get_child_items():
+            item_child_name = self._find_qtree_widget_item_name(item_child)
 
-                for index in range(group_items.childCount()):
-                    item_child: ChildTreeWidgetItem = group_items.child(index)
-                    item_child_name = self._find_qtree_widget_item_name(item_child)
+            if item_child_name is None:
+                continue
 
-                    if item_child_name is None:
-                        continue
+            property_name = self.property_names.get(item_child_name)
+            if property_name is None:
+                continue
 
-                    property_name = self.property_names.get(item_child_name)
-                    if property_name is None:
-                        continue
+            item_child.set_property_name(property_name)
 
-                    item_child.set_property_name(property_name)
+            function_name = item_child_name + "_callback"
+            function_exists = hasattr(self, function_name)
 
-                    function_name = item_child_name + "_callback"
-                    function_exists = hasattr(self, function_name)
+            if not function_exists:
+                continue
 
-                    if not function_exists:
-                        continue
-
-                    function = getattr(self, function_name)
-                    if callable(function):
-                        item_child.clicked.connect(function)
+            function = getattr(self, function_name)
+            if callable(function):
+                item_child.clicked.connect(function)
 
         app().main_window.theme_changed.connect(self.set_theme)
 
@@ -435,77 +444,73 @@ class ModelSetupItems(CommonMenuItems):
         if app().project.model.mesh is None:
             return
 
-        for top_level_items in self.top_level_items:
-            for index in range(top_level_items.childCount()):
-                item_child: ChildTreeWidgetItem = top_level_items.child(index)
-                item_child_name = self._find_qtree_widget_item_name(item_child)
+        for item_child in self.get_child_items():
+            item_child_name = self._find_qtree_widget_item_name(item_child)
 
-                if item_child_name is None:
-                    continue
+            if item_child_name is None:
+                continue
 
-                item_child.set_warning(False)
-                item_child.set_tool_tip(item_child.property_name)
+            item_child.set_warning(False)
+            item_child.set_tool_tip(item_child.property_name)
 
-                if item_child.isDisabled():
-                    continue
+            if item_child.isDisabled():
+                continue
 
-                if self._are_there_collapsed_elements(item_child):
-                    continue
+            if self._are_there_collapsed_elements(item_child):
+                continue
 
-                if self._are_there_disconnected_nodes(item_child):
-                    continue
+            if self._are_there_disconnected_nodes(item_child):
+                continue
 
-                if self._contains_property(item_child.property_name):
-                    item_child.set_icon()
+            if self._contains_property(item_child.property_name):
+                item_child.set_icon()
 
-                    # special treatment for compressors
-                    if item_child.property_name == "compressor_excitation_waveform":
-                        surface_properties = app().project.model.properties.surface_properties
-                        for key in surface_properties.items():
-                            if key[0][0] == "compressor_excitation_waveform":
-                                # compressor_type = property_data.get("compressor_type", "reciprocating")
-                                compressor_type = key[1].get("compressor_type")
-                                if compressor_type == "screw":
-                                    item_child.set_icon("screw_compressor")
-                                elif compressor_type == "reciprocating":
-                                    item_child.set_icon("reciprocating_compressor_excitation")
-                                else:
-                                    item_child.set_icon("other_compressor")
+                # special treatment for compressors
+                if item_child.property_name == "compressor_excitation_waveform":
+                    surface_properties = app().project.model.properties.surface_properties
+                    for key in surface_properties.items():
+                        if key[0][0] == "compressor_excitation_waveform":
+                            # compressor_type = property_data.get("compressor_type", "reciprocating")
+                            compressor_type = key[1].get("compressor_type")
+                            if compressor_type == "screw":
+                                item_child.set_icon("screw_compressor")
+                            elif compressor_type == "reciprocating":
+                                item_child.set_icon("reciprocating_compressor_excitation")
+                            else:
+                                item_child.set_icon("other_compressor")
 
-                    if item_child.property_name == "compressor_excitation_spectrum":
-                        surface_properties = app().project.model.properties.surface_properties
-                        for key in surface_properties.items():
-                            if key[0][0] == "compressor_excitation_spectrum":
-                                # compressor_type = property_data.get("compressor_type", "reciprocating")
-                                compressor_type = key[1].get("compressor_type")
-                                if compressor_type == "screw":
-                                    item_child.set_icon("screw_compressor")
-                                elif compressor_type == "reciprocating":
-                                    item_child.set_icon("reciprocating_compressor_excitation")
-                                else:
-                                    item_child.set_icon("other_compressor")
+                if item_child.property_name == "compressor_excitation_spectrum":
+                    surface_properties = app().project.model.properties.surface_properties
+                    for key in surface_properties.items():
+                        if key[0][0] == "compressor_excitation_spectrum":
+                            # compressor_type = property_data.get("compressor_type", "reciprocating")
+                            compressor_type = key[1].get("compressor_type")
+                            if compressor_type == "screw":
+                                item_child.set_icon("screw_compressor")
+                            elif compressor_type == "reciprocating":
+                                item_child.set_icon("reciprocating_compressor_excitation")
+                            else:
+                                item_child.set_icon("other_compressor")
 
-                elif item_child.property_name == "volume_suppression":
-                    mesh = app().project.model.mesh
-                    mesh_setup = app().project.model.mesh_setup
-                    configured = bool(mesh_setup is not None and mesh_setup.suppressed_volume_ids)
-                    applied = bool(mesh is not None and mesh.suppressed_volumes)
-                    item_child.set_icon("suppress_volume", visible=configured or applied)
+            elif item_child.property_name == "volume_suppression":
+                mesh = app().project.model.mesh
+                mesh_setup = app().project.model.mesh_setup
+                configured = bool(mesh_setup is not None and mesh_setup.suppressed_volume_ids)
+                applied = bool(mesh is not None and mesh.suppressed_volumes)
+                item_child.set_icon("suppress_volume", visible=configured or applied)
 
-                elif self._needs_property(item_child.property_name, analysis_type, physical_domain):
-                    item_child.set_warning(True)
-                    item_child.set_tool_tip(item_child.property_name, requirement=True)
+            elif self._needs_property(item_child.property_name, analysis_type, physical_domain):
+                item_child.set_warning(True)
+                item_child.set_tool_tip(item_child.property_name, requirement=True)
 
-                else:
-                    item_child.set_icon(visible=False)
+            else:
+                item_child.set_icon(visible=False)
 
     def reset_items_appearance(self):
-        for top_level_items in self.top_level_items:
-            for index in range(top_level_items.childCount()):
-                item_child: ChildTreeWidgetItem = top_level_items.child(index)
-                item_child.set_icon(visible=False)
-                item_child.set_warning(False)
-                item_child.set_tool_tip()
+        for item_child in self.get_child_items():
+            item_child.set_icon(visible=False)
+            item_child.set_warning(False)
+            item_child.set_tool_tip()
 
     # Callbacks
     def item_child_material_callback(self):
