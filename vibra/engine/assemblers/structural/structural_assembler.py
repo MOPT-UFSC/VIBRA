@@ -1110,7 +1110,12 @@ class StructuralAssembler:
             Kd = Kd[idx, :][:, idx]
 
         self.add_logging_info("Processing dynamic stiffness matrix... [90/100]")
-        Kd += -(omega**2) * M_dist + (1j * omega) * C_dist + K_dist
+        if isinstance(M_dist, csr_matrix):
+            Kd -= (omega**2) * M_dist
+        if isinstance(C_dist, csr_matrix):
+            Kd += (1j * omega) * C_dist
+        if isinstance(K_dist, csr_matrix):
+            Kd += K_dist
 
         if self.prescribed_values.any():
             self.f_eq = Kd[:, self.prescribed_dof_indices] @ self.prescribed_values[:, index]
