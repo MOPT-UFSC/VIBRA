@@ -122,6 +122,12 @@ class HarmonicSolver:
             file=sys.stderr,
             disable=not print_log,
         ) as progress_bar:
+
+            if isinstance(self.assembler, AcousticAssembler):
+                analysis_label = "acoustic harmonic analysis"
+            else:
+                analysis_label = "structural harmonic analysis"
+
             for i, freq in enumerate(progress_bar):
                 if self.assembler.model.stop_processing:
                     return
@@ -129,22 +135,26 @@ class HarmonicSolver:
                 if is_resume and (i != 0) and isinstance(self._file_writer, LazyHDF5MatrixWriter) and self._file_writer.has_column(i):
                     continue
 
-                logging.info(f"Solution step {i + 1} and frequency {freq} Hz [{i + 1}/{len(frequencies)}]")
+                if freq == 0:
+                    # In case of freq=0, the matrix may differ from the non-zero frequencies,
+                    # so we solve it with a particular linear solver
+                    linear_solver = self._get_linear_solver(eigenvectors, new_instance=True)
+                else:
+                    linear_solver = self._get_linear_solver(eigenvectors)
+
+                # compute the dynamic stiffness matrix
+                Kd = self.assembler.compute_dynamic_stiffness_matrix(i)
 
                 # compute the load vector
                 f = self.assembler.compute_load_vector(i)
 
+                # reset global matrices attributes
+                if self.model.reduced_memory_mode:
+                    self.assembler.reset_global_matrices_attributes()
+
+                logging.info(f"Solving the {analysis_label} for frequency {freq} Hz [{i + 1}/{len(frequencies)}]")
+
                 if np.any(f):
-
-                    if freq == 0:
-                        # In case of freq=0, the matrix may differ from the non-zero frequencies,
-                        # so we solve it with a particular linear solver
-                        linear_solver = self._get_linear_solver(eigenvectors, new_instance=True)
-                    else:
-                        linear_solver = self._get_linear_solver(eigenvectors)
-
-                    # compute the dynamic stiffness matrix
-                    Kd = self.assembler.compute_dynamic_stiffness_matrix(freq, i)
 
                     is_complex = np.any(np.iscomplex(Kd.data)) or np.any(np.iscomplex(f))
                     if not is_complex:
@@ -159,12 +169,12 @@ class HarmonicSolver:
                     del Kd
 
                 else:
-                    # We will have the trivial solution whenever there is zero excitation
-                    solution_freq = np.zeros_like(f, dtype=complex)
+                    # We will have the trivial solution whenever there is no excitation
+                    solution_freq = np.zeros_like(f, dtype=np.complex128)
 
                 del f
 
-                solution_freq = self.assembler.reinsert_the_prescribed_dof_into_solution_freq(solution_freq, i)
+                solution_freq = self.assembler.reinsert_the_prescribed_dof_into_solution_vector(solution_freq, solution_step=i)
                 nodal_solution_buffer[:, i] = solution_freq
 
 
@@ -274,10 +284,11 @@ class HarmonicSolver:
                 if is_resume and i != 0 and isinstance(self._file_writer, LazyHDF5MatrixWriter) and self._file_writer.has_column(i):
                     continue
 
-                # if print_log:
-                # print(f"Solution step {i} -> frequency {freq} Hz")
+                # call this method to compute the equivalent load for prescribed dofs
+                self.assembler.compute_dynamic_stiffness_matrix(i)
 
-                f = self.assembler.get_combined_nodal_loads_vector(index=i)
+                # compute the load vector
+                f = self.assembler.compute_load_vector(i)
 
                 omega = 2 * np.pi * freq
                 A = omega_n**2 - omega**2 + 1j * (omega * (beta * (omega_n**2) + alpha) + eta * (omega_n**2))
@@ -285,7 +296,7 @@ class HarmonicSolver:
 
                 # compute the solution for each frequency step
                 solution_freq = Phi @ (diag @ (Phi_t @ f))
-                solution_freq = self.assembler.reinsert_the_prescribed_dof_into_solution_freq(solution_freq, i)
+                solution_freq = self.assembler.reinsert_the_prescribed_dof_into_solution_vector(solution_freq, solution_step=i)
                 nodal_solution_buffer[:, i] = solution_freq
 
                 logging.info(f"Solution step {i + 1} and frequency {freq} Hz [{i + 1}/{len(frequencies)}]")
@@ -318,7 +329,7 @@ class HarmonicSolver:
             self.project_paths.harmonic_solution_filepath,
             self.total_dofs,
             self.assembler.frequencies,
-            dtype=complex,
+            dtype=np.complex128,
             is_resume=is_resume,
         )
 
@@ -341,5 +352,5 @@ class HarmonicSolver:
         num_rows = self.total_dofs
         num_cols = len(self.assembler.frequencies)
 
-        solution = np.zeros((num_rows, num_cols), dtype=complex)
+        solution = np.zeros((num_rows, num_cols), dtype=np.complex128)
         return solution

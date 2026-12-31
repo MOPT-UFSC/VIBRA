@@ -29,6 +29,9 @@ class StructuralNodalSolution2dPlotFrequencytInputs(StructuralNodalSolution2dPlo
 
         app().main_window.show_geometry_render_widget()
 
+        if not app().main_window.action_show_structural_domains.isChecked():
+            app().main_window.action_show_structural_domains.trigger()
+
         self._config_window()
         self._initialize()
         self._create_connections()

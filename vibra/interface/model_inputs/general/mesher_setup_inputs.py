@@ -12,6 +12,7 @@ from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtWidgets import QDialog, QDoubleSpinBox, QTableWidgetItem, QVBoxLayout
 
 from vibra import app
+from vibra.engine.checkers.analysis_checker import AnalysisChecker
 from vibra.engine.mesher import gmsh_constants
 from vibra.engine.mesher.element_setup import (
     GMSH_HEX8,
@@ -535,10 +536,15 @@ class MesherSetupInputs(MesherSetupInputs_UI):
 
         try:
             self.complete = generate_mesh()
+
         except InvalidMeshSetupError as e:
             PrintMessageInput([error_title, "Invalid mesh setup", str(e)])
             self.show()
             return
+
+        if self.complete:
+            checker = AnalysisChecker(self.model)
+            checker.mesh_post_processing_checks()
 
         if close_window:
             self.close()

@@ -5,7 +5,7 @@ from enum import IntEnum
 import numpy as np
 from PySide6.QtCore import QItemSelectionModel, QPoint, Qt
 from PySide6.QtGui import QCloseEvent
-from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableWidgetItem, QTreeWidgetItem
+from PySide6.QtWidgets import QAbstractItemView, QDialog, QHeaderView, QTableWidgetItem, QTreeWidgetItem
 
 from vibra import app
 from vibra.engine.dissipation_models.viscous_thermal_loss_models import ViscousThermalLossModels
@@ -18,6 +18,7 @@ from vibra.interface.model_inputs.acoustic.definitions.enums import AttributionB
 from vibra.interface.model_inputs.acoustic.dissipation_models.circular_duct_data import CircularDuctData
 from vibra.interface.model_inputs.acoustic.dissipation_models.rectangular_duct_data import RectangularDuctData
 from vibra.interface.model_inputs.fluid.set_fluid_inputs_simplified import SetFluidInputsSimplified
+from vibra.interface.model_inputs.general.grouping_assistant_inputs import GroupingAssistantInputs
 from vibra.interface.plots.general.frequency_response_plotter import FrequencyResponsePlotter
 from vibra.interface.ui_generated.model.acoustic.dissipation_models.viscous_thermal_model_inputs_ui import ViscousThermalModelInputs_UI
 
@@ -76,22 +77,26 @@ class ViscousThermalLossModelInputs(ViscousThermalModelInputs_UI):
 
     def _initialize(self):
         self.selected_fluid = None
+        self.group_assistant = None
         self.keep_window_open = True
-        self.material_model_data = dict()
+        self.material_model_data = {}
         self.models: list[RectangularDuctData | CircularDuctData] = []
         self.last_tab = self.tabWidget_main.currentIndex()
         self.tree_item_clicked = False
 
     def _create_connections(self):
-        #
+
+        # QComboBox connections
         self.comboBox_attribution_type.currentIndexChanged.connect(self.attribution_type_callback)
         self.comboBox_section_type.currentIndexChanged.connect(self.rectangular_section_type_callback)
         self.comboBox_plot_type.currentIndexChanged.connect(self.plot_type_callback)
-        #
+        
+        # QLineEdit connections
         self.lineEdit_width_rectangular.textChanged.connect(self.update_rectangular_duct_area)
         self.lineEdit_height_rectangular.textChanged.connect(self.update_rectangular_duct_area)
         self.lineEdit_diameter_circular.textChanged.connect(self.update_circular_duct_area)
-        #
+
+        # QPushButton connections
         self.pushButton_apply.clicked.connect(self.apply_callback)
         self.pushButton_apply_and_close.clicked.connect(lambda: self.apply_callback(True))
         self.pushButton_cancel.clicked.connect(self.close)
@@ -99,17 +104,21 @@ class ViscousThermalLossModelInputs(ViscousThermalModelInputs_UI):
         self.pushButton_reset.clicked.connect(self.reset_callback)
         self.pushButton_get_fluid.clicked.connect(self.get_fluid_callback)
         self.pushButton_plot_data.clicked.connect(self.plot_data_callback)
-        #
+        self.pushButton_select_group.clicked.connect(self.group_assistant_callback)
+
+        # QTabWidget connections
         self.tabWidget_main.currentChanged.connect(self.tab_event_callback)
-        #
+
+        # QTableWidget connections
         self.tableWidget_rectangular.cellChanged.connect(lambda row, column: self.cell_changed_callback(row, column, "rectangular"))
         self.tableWidget_circular.cellChanged.connect(lambda row, column: self.cell_changed_callback(row, column, "circular"))
-        #
+
+        # QTreeWidget connections
         self.treeWidget_viscous_thermal_model.itemClicked.connect(self.on_click_item)
         self.treeWidget_viscous_thermal_model.itemDoubleClicked.connect(self.on_doubleclick_item)
-        #
+
         app().main_window.selection.selection_changed.connect(self.geometry_selection_callback)
-        #
+
         self.geometry_selection_callback()
         self.attribution_type_callback()
         self.update_plot_buttons_access()
@@ -214,6 +223,16 @@ class ViscousThermalLossModelInputs(ViscousThermalModelInputs_UI):
 
         self.models.clear()
         self.actions_to_finalize()
+
+    def group_assistant_callback(self):
+        if self.group_assistant is None:
+            self.group_assistant = GroupingAssistantInputs(selector_mode=True)
+            self.group_assistant.exec()
+            self.group_assistant = None
+            return
+
+        self.group_assistant.raise_()
+        self.group_assistant.activateWindow()
 
     def tab_event_callback(self):
         current_tab = self.tabWidget_main.currentIndex()
@@ -622,7 +641,7 @@ class ViscousThermalLossModelInputs(ViscousThermalModelInputs_UI):
         self.set_selection_text(selected_volumes_in_tree_widget)
 
     def get_tree_widget_viscous_thermal_model_items_map(self) -> dict:
-        map_id_to_model_index = dict()
+        map_id_to_model_index = {}
 
         index = self.treeWidget_viscous_thermal_model.indexAt(QPoint(0, 0))
         while index.isValid():
@@ -932,7 +951,7 @@ class ViscousThermalLossModelInputs(ViscousThermalModelInputs_UI):
     def join_model_data(self, x_data, y_data, label: str, section_label: str):
 
         self.hide()
-        self.data_to_plot = dict()
+        self.data_to_plot = {}
 
         if label == "effective fluid density":
             unit_label = "kg/m³"
@@ -990,6 +1009,9 @@ class ViscousThermalLossModelInputs(ViscousThermalModelInputs_UI):
             self.treeWidget_viscous_thermal_model.setSelectionMode(QAbstractItemView.SingleSelection)
 
     def closeEvent(self, a0: QCloseEvent | None) -> None:
+        if isinstance(self.group_assistant, QDialog):
+            self.group_assistant.close()
+
         self.keep_window_open = False
         app().main_window.selection.volume_selection_mode = False
         app().main_window.selection.selection_changed.disconnect(self.geometry_selection_callback)

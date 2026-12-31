@@ -16,73 +16,21 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QGridLayout,
-    QHeaderView, QLabel, QLineEdit, QScrollArea,
-    QSizePolicy, QSpacerItem, QTreeWidget, QTreeWidgetItem,
-    QWidget)
+    QHeaderView, QLabel, QLineEdit, QSizePolicy,
+    QSpacerItem, QTreeWidget, QTreeWidgetItem, QWidget)
 
 class Ui_Form(object):
     def setupUi(self, Form):
         if not Form.objectName():
             Form.setObjectName(u"Form")
-        Form.resize(340, 806)
+        Form.resize(416, 806)
         Form.setMaximumSize(QSize(16777215, 16777215))
         self.gridLayout_2 = QGridLayout(Form)
-        self.gridLayout_2.setSpacing(2)
         self.gridLayout_2.setObjectName(u"gridLayout_2")
-        self.gridLayout_2.setContentsMargins(2, 2, 2, 2)
-        self.scrollArea = QScrollArea(Form)
-        self.scrollArea.setObjectName(u"scrollArea")
-        self.scrollArea.setFrameShape(QFrame.Shape.NoFrame)
-        self.scrollArea.setWidgetResizable(True)
-        self.scrollAreaWidgetContents = QWidget()
-        self.scrollAreaWidgetContents.setObjectName(u"scrollAreaWidgetContents")
-        self.scrollAreaWidgetContents.setGeometry(QRect(0, 0, 336, 802))
-        self.gridLayout_6 = QGridLayout(self.scrollAreaWidgetContents)
-        self.gridLayout_6.setObjectName(u"gridLayout_6")
-        self.gridLayout_6.setHorizontalSpacing(2)
-        self.gridLayout_6.setVerticalSpacing(4)
-        self.gridLayout_6.setContentsMargins(0, 0, 0, 0)
-        self.frame_color = QFrame(self.scrollAreaWidgetContents)
-        self.frame_color.setObjectName(u"frame_color")
-        self.frame_color.setMinimumSize(QSize(0, 168))
-        self.frame_color.setMaximumSize(QSize(16777215, 168))
-        self.frame_color.setFrameShape(QFrame.Shape.Box)
-        self.frame_color.setFrameShadow(QFrame.Shadow.Raised)
-
-        self.gridLayout_6.addWidget(self.frame_color, 3, 0, 1, 1)
-
-        self.frame_title = QFrame(self.scrollAreaWidgetContents)
-        self.frame_title.setObjectName(u"frame_title")
-        self.frame_title.setMinimumSize(QSize(0, 40))
-        self.frame_title.setMaximumSize(QSize(16777215, 40))
-        self.frame_title.setFrameShape(QFrame.Shape.Box)
-        self.frame_title.setFrameShadow(QFrame.Shadow.Raised)
-        self.frame_title.setLineWidth(1)
-        self.gridLayout = QGridLayout(self.frame_title)
-        self.gridLayout.setSpacing(0)
-        self.gridLayout.setObjectName(u"gridLayout")
-        self.gridLayout.setContentsMargins(4, 0, 4, 0)
-        self.label_title = QLabel(self.frame_title)
-        self.label_title.setObjectName(u"label_title")
-        self.label_title.setMinimumSize(QSize(0, 0))
-        self.label_title.setMaximumSize(QSize(16777215, 32))
-        font = QFont()
-        font.setFamilies([u"MS Shell Dlg 2"])
-        font.setPointSize(10)
-        font.setBold(False)
-        font.setItalic(False)
-        self.label_title.setFont(font)
-        self.label_title.setFrameShape(QFrame.Shape.NoFrame)
-        self.label_title.setFrameShadow(QFrame.Shadow.Raised)
-        self.label_title.setTextFormat(Qt.TextFormat.AutoText)
-        self.label_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        self.gridLayout.addWidget(self.label_title, 0, 0, 1, 1)
-
-
-        self.gridLayout_6.addWidget(self.frame_title, 0, 0, 1, 1)
-
-        self.frame_main = QFrame(self.scrollAreaWidgetContents)
+        self.gridLayout_2.setHorizontalSpacing(0)
+        self.gridLayout_2.setVerticalSpacing(4)
+        self.gridLayout_2.setContentsMargins(0, 2, 0, 2)
+        self.frame_main = QFrame(Form)
         self.frame_main.setObjectName(u"frame_main")
         self.frame_main.setMaximumSize(QSize(16777215, 460))
         self.frame_main.setSizeIncrement(QSize(0, 0))
@@ -106,9 +54,9 @@ class Ui_Form(object):
         self.label.setObjectName(u"label")
         self.label.setMinimumSize(QSize(90, 26))
         self.label.setMaximumSize(QSize(90, 26))
-        font1 = QFont()
-        font1.setPointSize(10)
-        self.label.setFont(font1)
+        font = QFont()
+        font.setPointSize(10)
+        self.label.setFont(font)
         self.label.setAlignment(Qt.AlignmentFlag.AlignRight|Qt.AlignmentFlag.AlignTrailing|Qt.AlignmentFlag.AlignVCenter)
 
         self.gridLayout_13.addWidget(self.label, 0, 0, 1, 1)
@@ -121,7 +69,7 @@ class Ui_Form(object):
         self.comboBox_plot_type.setObjectName(u"comboBox_plot_type")
         self.comboBox_plot_type.setMinimumSize(QSize(176, 26))
         self.comboBox_plot_type.setMaximumSize(QSize(200, 26))
-        self.comboBox_plot_type.setFont(font1)
+        self.comboBox_plot_type.setFont(font)
 
         self.gridLayout_13.addWidget(self.comboBox_plot_type, 0, 1, 1, 1)
 
@@ -139,20 +87,25 @@ class Ui_Form(object):
         self.gridLayout_3.setObjectName(u"gridLayout_3")
         self.gridLayout_3.setContentsMargins(0, 0, 0, 0)
         self.treeWidget_frequencies = QTreeWidget(self.frame_treeWidget)
+        font1 = QFont()
+        font1.setFamilies([u"MS Shell Dlg 2"])
+        font1.setPointSize(10)
         font2 = QFont()
         font2.setFamilies([u"MS Shell Dlg 2"])
         font2.setPointSize(10)
+        font2.setBold(False)
+        font2.setItalic(False)
         __qtreewidgetitem = QTreeWidgetItem()
         __qtreewidgetitem.setText(1, u"Frequency [Hz]");
         __qtreewidgetitem.setTextAlignment(1, Qt.AlignCenter);
-        __qtreewidgetitem.setFont(1, font);
+        __qtreewidgetitem.setFont(1, font2);
         __qtreewidgetitem.setTextAlignment(0, Qt.AlignCenter);
-        __qtreewidgetitem.setFont(0, font2);
+        __qtreewidgetitem.setFont(0, font1);
         self.treeWidget_frequencies.setHeaderItem(__qtreewidgetitem)
         self.treeWidget_frequencies.setObjectName(u"treeWidget_frequencies")
         self.treeWidget_frequencies.setMinimumSize(QSize(260, 160))
         self.treeWidget_frequencies.setMaximumSize(QSize(260, 240))
-        self.treeWidget_frequencies.setFont(font)
+        self.treeWidget_frequencies.setFont(font2)
         self.treeWidget_frequencies.setAlternatingRowColors(True)
         self.treeWidget_frequencies.setIndentation(0)
 
@@ -176,7 +129,7 @@ class Ui_Form(object):
         self.lineEdit_selected_frequency.setEnabled(False)
         self.lineEdit_selected_frequency.setMinimumSize(QSize(160, 28))
         self.lineEdit_selected_frequency.setMaximumSize(QSize(180, 28))
-        self.lineEdit_selected_frequency.setFont(font)
+        self.lineEdit_selected_frequency.setFont(font2)
         self.lineEdit_selected_frequency.setStyleSheet(u"")
         self.lineEdit_selected_frequency.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -235,7 +188,7 @@ class Ui_Form(object):
         self.comboBox_plotting_results.setMinimumSize(QSize(160, 28))
         self.comboBox_plotting_results.setMaximumSize(QSize(180, 28))
         self.comboBox_plotting_results.setSizeIncrement(QSize(0, 0))
-        self.comboBox_plotting_results.setFont(font1)
+        self.comboBox_plotting_results.setFont(font)
 
         self.gridLayout_4.addWidget(self.comboBox_plotting_results, 0, 2, 1, 1)
 
@@ -243,19 +196,50 @@ class Ui_Form(object):
         self.gridLayout_5.addWidget(self.frame_frequency, 0, 0, 1, 1)
 
 
-        self.gridLayout_6.addWidget(self.frame_main, 1, 0, 1, 1)
+        self.gridLayout_2.addWidget(self.frame_main, 1, 0, 1, 1)
 
-        self.frame_animation = QFrame(self.scrollAreaWidgetContents)
+        self.frame_color = QFrame(Form)
+        self.frame_color.setObjectName(u"frame_color")
+        self.frame_color.setMinimumSize(QSize(0, 168))
+        self.frame_color.setMaximumSize(QSize(16777215, 168))
+        self.frame_color.setFrameShape(QFrame.Shape.Box)
+        self.frame_color.setFrameShadow(QFrame.Shadow.Raised)
+
+        self.gridLayout_2.addWidget(self.frame_color, 3, 0, 1, 1)
+
+        self.frame_animation = QFrame(Form)
         self.frame_animation.setObjectName(u"frame_animation")
         self.frame_animation.setMinimumSize(QSize(0, 228))
         self.frame_animation.setFrameShape(QFrame.Shape.Box)
         self.frame_animation.setFrameShadow(QFrame.Shadow.Raised)
 
-        self.gridLayout_6.addWidget(self.frame_animation, 2, 0, 1, 1)
+        self.gridLayout_2.addWidget(self.frame_animation, 2, 0, 1, 1)
 
-        self.scrollArea.setWidget(self.scrollAreaWidgetContents)
+        self.frame_title = QFrame(Form)
+        self.frame_title.setObjectName(u"frame_title")
+        self.frame_title.setMinimumSize(QSize(0, 40))
+        self.frame_title.setMaximumSize(QSize(16777215, 40))
+        self.frame_title.setFrameShape(QFrame.Shape.Box)
+        self.frame_title.setFrameShadow(QFrame.Shadow.Raised)
+        self.frame_title.setLineWidth(1)
+        self.gridLayout = QGridLayout(self.frame_title)
+        self.gridLayout.setSpacing(0)
+        self.gridLayout.setObjectName(u"gridLayout")
+        self.gridLayout.setContentsMargins(4, 0, 4, 0)
+        self.label_title = QLabel(self.frame_title)
+        self.label_title.setObjectName(u"label_title")
+        self.label_title.setMinimumSize(QSize(0, 0))
+        self.label_title.setMaximumSize(QSize(16777215, 32))
+        self.label_title.setFont(font2)
+        self.label_title.setFrameShape(QFrame.Shape.NoFrame)
+        self.label_title.setFrameShadow(QFrame.Shadow.Raised)
+        self.label_title.setTextFormat(Qt.TextFormat.AutoText)
+        self.label_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.gridLayout_2.addWidget(self.scrollArea, 0, 0, 1, 1)
+        self.gridLayout.addWidget(self.label_title, 0, 0, 1, 1)
+
+
+        self.gridLayout_2.addWidget(self.frame_title, 0, 0, 1, 1)
 
         QWidget.setTabOrder(self.lineEdit_selected_frequency, self.treeWidget_frequencies)
 
@@ -266,7 +250,6 @@ class Ui_Form(object):
 
     def retranslateUi(self, Form):
         Form.setWindowTitle(QCoreApplication.translate("Form", u"Plot displacement field", None))
-        self.label_title.setText(QCoreApplication.translate("Form", u"Structural nodal solution plot (frequency domain)", None))
         self.label.setText(QCoreApplication.translate("Form", u"Plot type:", None))
         self.comboBox_plot_type.setItemText(0, QCoreApplication.translate("Form", u" Sum", None))
         self.comboBox_plot_type.setItemText(1, QCoreApplication.translate("Form", u" Real Ux", None))
@@ -292,6 +275,7 @@ class Ui_Form(object):
         self.comboBox_plotting_results.setItemText(7, QCoreApplication.translate("Form", u"Velocity (um/s)", None))
         self.comboBox_plotting_results.setItemText(8, QCoreApplication.translate("Form", u"Acceleration (um/s\u00b2)", None))
 
+        self.label_title.setText(QCoreApplication.translate("Form", u"Structural nodal solution plot (frequency domain)", None))
     # retranslateUi
 
 
@@ -301,30 +285,27 @@ class StructuralNodalSolution3dPlotFrequencyInputs_UI(QWidget, Ui_Form):
     Component Hierarchy:
     - Form: QWidget
         - (Layout): QGridLayout
-                - scrollArea: QScrollArea
-                    - scrollAreaWidgetContents: QWidget
-                        - (Layout): QGridLayout
-                                - frame_color: QFrame
-                                - frame_title: QFrame
-                                    - (Layout): QGridLayout
-                                            - label_title: QLabel
-                                - frame_main: QFrame
-                                    - (Layout): QGridLayout
-                                            - frame: QFrame
-                                                - (Layout): QGridLayout
-                                                        - label: QLabel
-                                                        - comboBox_plot_type: QComboBox
-                                            - frame_treeWidget: QFrame
-                                                - (Layout): QGridLayout
-                                                        - treeWidget_frequencies: QTreeWidget
-                                            - frame_frequency: QFrame
-                                                - (Layout): QGridLayout
-                                                        - lineEdit_selected_frequency: QLineEdit
-                                                        - label_4: QLabel
-                                                        - label_5: QLabel
-                                                        - label_7: QLabel
-                                                        - comboBox_plotting_results: QComboBox
-                                - frame_animation: QFrame
+                - frame_main: QFrame
+                    - (Layout): QGridLayout
+                            - frame: QFrame
+                                - (Layout): QGridLayout
+                                        - label: QLabel
+                                        - comboBox_plot_type: QComboBox
+                            - frame_treeWidget: QFrame
+                                - (Layout): QGridLayout
+                                        - treeWidget_frequencies: QTreeWidget
+                            - frame_frequency: QFrame
+                                - (Layout): QGridLayout
+                                        - lineEdit_selected_frequency: QLineEdit
+                                        - label_4: QLabel
+                                        - label_5: QLabel
+                                        - label_7: QLabel
+                                        - comboBox_plotting_results: QComboBox
+                - frame_color: QFrame
+                - frame_animation: QFrame
+                - frame_title: QFrame
+                    - (Layout): QGridLayout
+                            - label_title: QLabel
     """
 
     def __init__(self, *args, **kwargs):

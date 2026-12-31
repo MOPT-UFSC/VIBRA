@@ -32,6 +32,9 @@ class AcousticNodalSolution2dPlotTimeInputs(AcousticNodalSolution2dPlotTimeInput
 
         app().main_window.show_geometry_render_widget()
 
+        if not app().main_window.action_show_acoustic_domains.isChecked():
+            app().main_window.action_show_acoustic_domains.trigger()
+
         self._add_ifft_controls_widget()
         self._configure_validator()
         self._reset_variables()

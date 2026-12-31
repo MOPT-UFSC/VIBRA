@@ -21,11 +21,13 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDoubleSpinBox,
     QSpacerItem, QSpinBox, QTabWidget, QTableWidget,
     QTableWidgetItem, QTreeWidget, QTreeWidgetItem, QWidget)
 
+from vibra.interface.formatters.icons import Icon
+
 class Ui_Dialog(object):
     def setupUi(self, Dialog):
         if not Dialog.objectName():
             Dialog.setObjectName(u"Dialog")
-        Dialog.resize(468, 480)
+        Dialog.resize(553, 480)
         self.gridLayout = QGridLayout(Dialog)
         self.gridLayout.setSpacing(4)
         self.gridLayout.setObjectName(u"gridLayout")
@@ -52,6 +54,7 @@ class Ui_Dialog(object):
 
         self.frame_main = QFrame(Dialog)
         self.frame_main.setObjectName(u"frame_main")
+        self.frame_main.setMinimumSize(QSize(480, 0))
         self.frame_main.setFrameShape(QFrame.Shape.Box)
         self.frame_main.setFrameShadow(QFrame.Shadow.Raised)
         self.gridLayout_3 = QGridLayout(self.frame_main)
@@ -64,7 +67,7 @@ class Ui_Dialog(object):
         self.scrollArea.setWidgetResizable(True)
         self.scrollAreaWidgetContents = QWidget()
         self.scrollAreaWidgetContents.setObjectName(u"scrollAreaWidgetContents")
-        self.scrollAreaWidgetContents.setGeometry(QRect(0, 0, 431, 552))
+        self.scrollAreaWidgetContents.setGeometry(QRect(0, 0, 516, 552))
         self.gridLayout_5 = QGridLayout(self.scrollAreaWidgetContents)
         self.gridLayout_5.setSpacing(4)
         self.gridLayout_5.setObjectName(u"gridLayout_5")
@@ -730,6 +733,25 @@ class Ui_Dialog(object):
 
         self.gridLayout_8.addWidget(self.comboBox_attribution_type, 0, 3, 1, 1)
 
+        self.pushButton_select_group = QPushButton(self.frame_6)
+        self.pushButton_select_group.setObjectName(u"pushButton_select_group")
+        self.pushButton_select_group.setMinimumSize(QSize(40, 30))
+        self.pushButton_select_group.setMaximumSize(QSize(40, 30))
+        font5 = QFont()
+        font5.setFamilies([u"MS Shell Dlg 2"])
+        font5.setPointSize(11)
+        font5.setBold(True)
+        font5.setItalic(False)
+        self.pushButton_select_group.setFont(font5)
+        self.pushButton_select_group.setStyleSheet(u"")
+        icon = Icon(u":/icons/selection_icon.png")
+        self.pushButton_select_group.setIcon(icon)
+        self.pushButton_select_group.setIconSize(QSize(20, 20))
+        self.pushButton_select_group.setAutoDefault(False)
+        self.pushButton_select_group.setFlat(False)
+
+        self.gridLayout_8.addWidget(self.pushButton_select_group, 0, 4, 1, 1)
+
 
         self.gridLayout_5.addWidget(self.frame_6, 0, 0, 1, 1)
 
@@ -754,11 +776,11 @@ class Ui_Dialog(object):
         self.pushButton_apply_and_close.setObjectName(u"pushButton_apply_and_close")
         self.pushButton_apply_and_close.setMinimumSize(QSize(72, 30))
         self.pushButton_apply_and_close.setMaximumSize(QSize(72, 30))
-        font5 = QFont()
-        font5.setPointSize(10)
-        font5.setBold(False)
-        font5.setItalic(False)
-        self.pushButton_apply_and_close.setFont(font5)
+        font6 = QFont()
+        font6.setPointSize(10)
+        font6.setBold(False)
+        font6.setItalic(False)
+        self.pushButton_apply_and_close.setFont(font6)
         self.pushButton_apply_and_close.setStyleSheet(u"")
         self.pushButton_apply_and_close.setAutoDefault(False)
         self.pushButton_apply_and_close.setFlat(False)
@@ -769,7 +791,7 @@ class Ui_Dialog(object):
         self.pushButton_apply.setObjectName(u"pushButton_apply")
         self.pushButton_apply.setMinimumSize(QSize(72, 30))
         self.pushButton_apply.setMaximumSize(QSize(72, 30))
-        self.pushButton_apply.setFont(font5)
+        self.pushButton_apply.setFont(font6)
         self.pushButton_apply.setStyleSheet(u"")
         self.pushButton_apply.setAutoDefault(False)
         self.pushButton_apply.setFlat(False)
@@ -780,7 +802,7 @@ class Ui_Dialog(object):
         self.pushButton_cancel.setObjectName(u"pushButton_cancel")
         self.pushButton_cancel.setMinimumSize(QSize(72, 30))
         self.pushButton_cancel.setMaximumSize(QSize(72, 30))
-        self.pushButton_cancel.setFont(font5)
+        self.pushButton_cancel.setFont(font6)
         self.pushButton_cancel.setStyleSheet(u"")
         self.pushButton_cancel.setAutoDefault(False)
         self.pushButton_cancel.setFlat(False)
@@ -904,6 +926,10 @@ class Ui_Dialog(object):
         self.comboBox_attribution_type.setItemText(0, QCoreApplication.translate("Dialog", u" All bodies", None))
         self.comboBox_attribution_type.setItemText(1, QCoreApplication.translate("Dialog", u" Selected bodies", None))
 
+#if QT_CONFIG(tooltip)
+        self.pushButton_select_group.setToolTip(QCoreApplication.translate("Dialog", u"<html><head/><body><p><span style=\" font-size:10pt; font-weight:400;\">Show the created groups</span></p></body></html>", None))
+#endif // QT_CONFIG(tooltip)
+        self.pushButton_select_group.setText("")
         self.pushButton_apply_and_close.setText(QCoreApplication.translate("Dialog", u"Ok", None))
         self.pushButton_apply.setText(QCoreApplication.translate("Dialog", u"Apply", None))
         self.pushButton_cancel.setText(QCoreApplication.translate("Dialog", u"Cancel", None))
@@ -997,6 +1023,7 @@ class ViscousThermalModelInputs_UI(QDialog, Ui_Dialog):
                                                         - lineEdit_selection_id: QLineEdit
                                                         - label_12: QLabel
                                                         - comboBox_attribution_type: QComboBox
+                                                        - pushButton_select_group: QPushButton
                 - frame_buttons: QFrame
                     - (Layout): QGridLayout
                             - pushButton_apply_and_close: QPushButton

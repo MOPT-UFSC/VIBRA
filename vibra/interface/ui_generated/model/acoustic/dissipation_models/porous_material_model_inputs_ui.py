@@ -27,7 +27,8 @@ class Ui_Dialog(object):
     def setupUi(self, Dialog):
         if not Dialog.objectName():
             Dialog.setObjectName(u"Dialog")
-        Dialog.resize(531, 586)
+        Dialog.resize(500, 586)
+        Dialog.setMinimumSize(QSize(500, 0))
         self.gridLayout = QGridLayout(Dialog)
         self.gridLayout.setSpacing(4)
         self.gridLayout.setObjectName(u"gridLayout")
@@ -66,7 +67,7 @@ class Ui_Dialog(object):
         self.scrollArea.setWidgetResizable(True)
         self.scrollAreaWidgetContents = QWidget()
         self.scrollAreaWidgetContents.setObjectName(u"scrollAreaWidgetContents")
-        self.scrollAreaWidgetContents.setGeometry(QRect(0, 0, 494, 560))
+        self.scrollAreaWidgetContents.setGeometry(QRect(0, 0, 463, 560))
         self.gridLayout_20 = QGridLayout(self.scrollAreaWidgetContents)
         self.gridLayout_20.setObjectName(u"gridLayout_20")
         self.frame_plot_setup = QFrame(self.scrollAreaWidgetContents)

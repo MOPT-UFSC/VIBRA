@@ -9,6 +9,7 @@ from vibra.engine.analysis_info import (
     AnalysisMethod,
     HarmonicAnalysisSetup,
     ModalAnalysisSetup,
+    StaticAnalysisSetup,
 )
 from vibra.engine.model import Model
 
@@ -38,6 +39,8 @@ class AnalysisChecker:
                 self.check_acoustic_harmonic_analysis()
             case AnalysisID.COUPLED_HARMONIC:
                 self.check_coupled_harmonic_analysis()
+            case AnalysisID.STRUCTURAL_STATIC:
+                self.check_structural_static_analysis()
             case _:
                 raise NotImplementedError(f'Analysis type "{self.model.analysis_id.name}" is not implemented.')
 
@@ -52,6 +55,10 @@ class AnalysisChecker:
             if not isinstance(self.model.analysis_setup, ModalAnalysisSetup):
                 raise errors.InvalidModelSetupError("A ModalAnalysisSetup is needed to proceed with the analysis solution.")
 
+        if AnalysisID(analysis_id).is_static():
+            if not isinstance(self.model.analysis_setup, StaticAnalysisSetup):
+                raise errors.InvalidModelSetupError("A StaticAnalysisSetup is needed to proceed with the analysis solution.")
+
         if analysis_id_to_check != analysis_id:
             raise errors.InvalidAnalysisSetupError(
                 f"The solver expects an '{analysis_id_to_check.name}' analysis type \
@@ -61,16 +68,24 @@ class AnalysisChecker:
         if not self.model.is_there_a_valid_analysis_setup():
             raise errors.InvalidAnalysisSetupError("An invalid analysis setup has been configured.")
 
+    def mesh_post_processing_checks(self):
+        self.check_mesh()
+        self.check_solid_elements_for_all_volumes()
+
     def check_acoustic_harmonic_analysis(self, is_resume: bool = False):
         self.check_can_resume(is_resume)
         self.check_mesh()
+        self.check_solid_elements_for_acoustic_domains()
+
         self.check_contains_volumes()
+        self.check_undefined_domains()
         self.check_fluids_volumes()
         self.check_acoustic_harmonic_excitations()
 
     def check_structural_harmonic_analysis(self, is_resume: bool = False):
         self.check_can_resume(is_resume)
         self.check_mesh()
+        self.check_solid_elements_for_structural_domains()
 
         if self.mesh.are_there_volumes_in_geometry():
             self.check_materials_volumes()
@@ -92,6 +107,18 @@ class AnalysisChecker:
         self.check_acoustic_harmonic_analysis(is_resume=is_resume)
         self.check_structural_harmonic_analysis(is_resume=is_resume)
 
+    def check_structural_static_analysis(self, is_resume: bool = False):
+        self.check_can_resume(is_resume)
+        self.check_mesh()
+        self.check_solid_elements_for_structural_domains()
+
+        if self.mesh.are_there_volumes_in_geometry():
+            self.check_materials_volumes()
+        else:
+            self.check_materials_surfaces()
+
+        self.check_structural_static_excitations()
+
     def check_if_there_are_multiple_domains(self):
         for domain in ["acoustic", "structural"]:
             volumes_of_domain = self.model.domains_processor.volumes_of_domain.get(domain, [])
@@ -109,6 +136,7 @@ class AnalysisChecker:
     def check_acoustic_modal_analysis(self, is_resume: bool = False):
         self.check_can_resume(is_resume)
         self.check_mesh()
+        self.check_solid_elements_for_acoustic_domains()
         self.check_contains_volumes()
         self.check_fluids_volumes()
         self.check_frequency_varying_fluid_properties_for_modal_analysis()
@@ -116,6 +144,7 @@ class AnalysisChecker:
     def check_structural_modal_analysis(self, is_resume: bool = False):
         self.check_can_resume(is_resume)
         self.check_mesh()
+        self.check_solid_elements_for_structural_domains()
 
         if self.mesh.are_there_volumes_in_geometry():
             self.check_materials_volumes()
@@ -147,11 +176,43 @@ class AnalysisChecker:
             text += "issues have been addressed."
             raise errors.InvalidMeshSetupError(text)
 
+    def check_solid_elements_for_all_volumes(self):
+        for vol_id in self.mesh.all_volume_ids():
+            elements_3d = self.mesh.elements_from_volume.get(vol_id, [])
+            if len(elements_3d) == 0:
+                text = f"The volume {vol_id} contains no solid elements. We reccomend that you "
+                text += "correct all geometry-related issues and improve the domain discretization "
+                text += "by reducing the element size to obtain a valid mesh."
+                raise errors.InvalidMeshSetupError(text)
+
+    def check_solid_elements_for_acoustic_domains(self):
+
+        for vol_id in self.model.domains_processor.volumes_of_domain.get("acoustic", []):
+            elements_3d = self.mesh.elements_from_volume.get(vol_id, [])
+            if len(elements_3d) == 0:
+                text = f"The volume {vol_id} of the acoutic domain contain no solid elements. "
+                text += "The model solution will be suspended until the issues related to the "
+                text += "discretization of the acoustic domains are resolved."
+                raise errors.InvalidMeshSetupError(text)
+
+    def check_solid_elements_for_structural_domains(self):
+
+        for vol_id in self.model.domains_processor.volumes_of_domain.get("structural", []):
+            elements_3d = self.mesh.elements_from_volume.get(vol_id, [])
+            if len(elements_3d) == 0:
+                text = f"The volume {vol_id} of the structural domain contain no solid elements. "
+                text += "The model solution will be suspended until the issues related to the "
+                text += "discretization of the structural domains are resolved."
+                raise errors.InvalidMeshSetupError(text)
+
     def invalid_model_setup_for_fluids(self, surfaces: list[int] | None = None, volumes: list[int] | None = None):
         if isinstance(surfaces, Iterable):
-            message = f"You should assign one fluid for surfaces {surfaces} "           
+            message = f"You should assign one fluid for surfaces {surfaces} "
         elif isinstance(volumes, Iterable):
-            message = f"You should assign one fluid for volumes {volumes} "
+            if not volumes:
+                message = "You should assign at least one fluid for a volume "
+            else:
+                message = f"You should assign one fluid for volumes {volumes} "
         else:
             return
 
@@ -161,9 +222,12 @@ class AnalysisChecker:
 
     def invalid_model_setup_for_materials(self, surfaces: list[int] | None = None, volumes: list[int] | None = None):
         if isinstance(surfaces, Iterable):
-            message = f"You should assign one material for surfaces {surfaces} "           
+            message = f"You should assign one material for surfaces {surfaces} "
         elif isinstance(volumes, Iterable):
-            message = f"You should assign one material for volumes {volumes} "
+            if not volumes:
+                message = "You should assign at least one material for a volume "
+            else:
+                message = f"You should assign one material for volumes {volumes} "
         else:
             return
 
@@ -171,25 +235,24 @@ class AnalysisChecker:
 
         raise errors.InvalidModelSetupError(message, surfaces=surfaces, volumes=volumes)
 
+    def check_undefined_domains(self):
+        undefined_domains = self.model.domains_processor.get_undefined_domains()
+        if not undefined_domains:
+            return
+
+        message = "You should assign one fluid or material for volume(s) "
+        message += f"{undefined_domains} to proceed with the analysis solution."
+        raise errors.InvalidModelSetupError(message, volumes=undefined_domains)
+
     def check_fluids_volumes(self):
-        volumes_with_fluid, volumes_without_fluid = self._entities_with_and_without_property(
+        volumes_with_fluid, _ = self._entities_with_and_without_property(
             "fluid",
             "volumes",
         )
 
         if not volumes_with_fluid:
-            self.invalid_model_setup_for_fluids(volumes=volumes_without_fluid)
-
-        if not volumes_without_fluid:
-            return
-
-        structural_domain_volumes = self.model.volumes_of_domain.get("structural", [])
-        if len(structural_domain_volumes) != len(volumes_without_fluid):
-            for vol_id in volumes_without_fluid:
-                if vol_id in structural_domain_volumes:
-                    continue
-    
-                self.invalid_model_setup_for_fluids(volumes=volumes_without_fluid)
+            undefined_domains = self.model.domains_processor.get_undefined_domains()
+            self.invalid_model_setup_for_fluids(volumes=undefined_domains)
 
     def check_fluids_surfaces(self):
         _, surfaces_without_fluid = self._entities_with_and_without_property(
@@ -201,24 +264,14 @@ class AnalysisChecker:
             self.invalid_model_setup_for_fluids(surfaces=surfaces_without_fluid)
 
     def check_materials_volumes(self):
-        volumes_with_material, volumes_without_material = self._entities_with_and_without_property(
+        volumes_with_material, _ = self._entities_with_and_without_property(
             "material",
             "volumes",
         )
 
         if not volumes_with_material:
-            self.invalid_model_setup_for_materials(volumes=volumes_without_material)
-
-        if not volumes_without_material:
-            return
-
-        acoustic_domain_volumes = self.model.volumes_of_domain.get("acoustic", [])
-        if len(acoustic_domain_volumes) != len(volumes_without_material):
-            for vol_id in volumes_without_material:
-                if vol_id in acoustic_domain_volumes:
-                    continue
-
-                self.invalid_model_setup_for_materials(volumes=volumes_without_material)
+            undefined_domains = self.model.domains_processor.get_undefined_domains()
+            self.invalid_model_setup_for_materials(volumes=undefined_domains)
 
     def check_materials_surfaces(self):
         _, surfaces_without_material = self._entities_with_and_without_property(
@@ -302,6 +355,28 @@ class AnalysisChecker:
         raise errors.InvalidModelExcitationError(
             "Harmonic analysis using the modal superposition method cannot be solved if "
             "there are any nonzero prescribed degrees of freedom."
+        )  # fmt: skip
+
+    def check_structural_static_excitations(self):
+
+        analysis_setup = self.model.analysis_setup
+        if isinstance(analysis_setup, StaticAnalysisSetup):
+            if analysis_setup.external_loads:
+                if self._any_true_property_attributed(
+                    "prescribed_dof",
+                    "nodal_loads",
+                    "distributed_loads",
+                    "normal_pressure_load",
+                ):
+                    return
+
+            if analysis_setup.self_weight_load:
+                if any(analysis_setup.gravity_vector):
+                    return
+
+        raise errors.InvalidModelExcitationError(
+            "Enter a valid structural model excitation to proceed "
+            "with the structural static analysis solution."
         )  # fmt: skip
 
     def _any_property_attributed(self, *property_names: str):

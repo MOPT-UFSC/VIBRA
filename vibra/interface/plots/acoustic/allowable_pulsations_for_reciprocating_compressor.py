@@ -39,6 +39,9 @@ class AllowablePulsationsForReciprocatingCompressorInputs(AllowablePulsationsFor
 
         app().main_window.show_geometry_render_widget()
 
+        if not app().main_window.action_show_acoustic_domains.isChecked():
+            app().main_window.action_show_acoustic_domains.trigger()
+
         self._add_ifft_controls_widget()
 
         self._reset_variables()

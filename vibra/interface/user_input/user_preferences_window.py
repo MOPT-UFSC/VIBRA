@@ -1,4 +1,5 @@
 from copy import deepcopy
+from dataclasses import fields
 from molde.colors import Color
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
@@ -16,7 +17,6 @@ from vibra.interface.ui_generated.project.render.user_preferences_window_ui impo
 
 
 class UserPreferencesInput(UserPreferencesWindow_UI):
-
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
@@ -99,7 +99,7 @@ class UserPreferencesInput(UserPreferencesWindow_UI):
     def _finalize_page(self, layout: QGridLayout):
         layout.setRowStretch(layout.rowCount(), 1)
 
-    #pages
+    # pages
 
     def _create_geometry_renderer_page(self):
         layout = self._add_category_page("Geometry Renderer")
@@ -153,13 +153,15 @@ class UserPreferencesInput(UserPreferencesWindow_UI):
     def _create_subprocess_page(self):
         layout = self._add_category_page("Processing")
 
+        self._add_checkbox_row(layout, "Reduced memory usage mode", "reduced_memory_usage_mode")
         self._add_checkbox_row(layout, "Run analysis in subprocess", "run_analysis_in_subprocess")
         self._add_checkbox_row(layout, "Generate mesh in subprocess", "generate_mesh_in_subprocess")
         self._add_checkbox_row(layout, "Print the solution log (terminal)", "print_solution_log")
+        self._add_checkbox_row(layout, "Save soluton automatically", "save_solution_automatically")
 
         self._finalize_page(layout)
 
-    #rows
+    # rows
 
     def _add_color_row(self, layout: QGridLayout, label_text: str, field_name: str):
         row_index = layout.rowCount()
@@ -216,7 +218,7 @@ class UserPreferencesInput(UserPreferencesWindow_UI):
 
         self.rows.append(([label, checkbox], self._current_category, label_text.lower()))
 
-    #updates
+    # updates
 
     def _pick_color(self, field_name: str, label_text: str):
         read = PickColorInput(title=f"Pick the {label_text.lower()}")
@@ -247,7 +249,7 @@ class UserPreferencesInput(UserPreferencesWindow_UI):
             checkbox.setChecked(getattr(self.tmp_user_preferences, field_name))
             checkbox.blockSignals(False)
 
-    #filter
+    # filter
 
     def _start_filter_timer(self):
         self.filter_timer.start()
@@ -276,10 +278,13 @@ class UserPreferencesInput(UserPreferencesWindow_UI):
             if current_item is None or current_item.isHidden():
                 self.listWidget_categories.setCurrentRow(first_visible_row)
 
-    #apply
+    # apply
 
     def apply_user_preferences(self):
-        app().config.user_preferences = self.tmp_user_preferences
+        pref = app().config.user_preferences
+        for field in fields(pref):
+            val = getattr(self.tmp_user_preferences, field.name)
+            setattr(pref, field.name, deepcopy(val))
 
         app().main_window.selection.selection_changed.emit()
         self.update_settings()

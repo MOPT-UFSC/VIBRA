@@ -3,11 +3,14 @@ import typing
 from contextlib import contextmanager
 from functools import wraps
 from time import perf_counter
+from typing import Callable, TypeVar
 
 logger = logging.getLogger(__name__)
 
+T = TypeVar("T")
 
-def function_timer(func):
+
+def function_timer(func: T) -> T:
     """
     Decorator to log the time of a given function.
 
@@ -26,7 +29,7 @@ def function_timer(func):
         start = perf_counter()
         result = func(*args, **kwargs)
         elapsed = perf_counter() - start
-        msg = f"{func.__name__} took {elapsed:.3f}s"
+        msg = f"{func.__qualname__} took {elapsed:.3f}s"
         logger.info(msg)
         print(msg)
         return result
@@ -60,7 +63,11 @@ def context_timer(name: str, /):
 
 
 @typing.overload
-def warn_delays(time=0.1, /): ...
+def warn_delays(time=0.1, /) -> Callable[[T], T]: ...
+
+
+@typing.overload
+def warn_delays(func: T) -> T: ...
 
 
 def warn_delays(arg=None, /):
@@ -97,7 +104,7 @@ def warn_delays(arg=None, /):
             elapsed = perf_counter() - start
 
             if elapsed >= maximum_time:
-                logger.info(f"{func.__name__} took {elapsed:.3f}s. It should be less than {maximum_time:.3f}s.")
+                logger.info(f"{func.__qualname__} took {elapsed:.3f}s. It should be less than {maximum_time:.3f}s.")
 
             return result
 

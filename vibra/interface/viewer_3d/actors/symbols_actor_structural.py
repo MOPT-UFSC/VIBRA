@@ -2,8 +2,10 @@ from functools import partial
 
 import numpy as np
 from molde.colors import color_names
+from vtkmodules.vtkRenderingCore import vtkCamera
 
-from vibra import Color, app
+from vibra import Color
+from vibra.engine.model import Model
 from vibra.interface.viewer_3d import sources
 
 from .symbols_actor import SymbolsActor
@@ -12,8 +14,11 @@ Triple = tuple[float, float, float]
 
 
 class SymbolsActorStructural(SymbolsActor):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self, model: Model | None, camera: vtkCamera):
+        super().__init__(camera)
+        self.model = model
+        self._last_updates_counter = 0
+
         self._build_dict_property_name_to_build_function()
         self.configure_appearance()
         self.build()
@@ -40,24 +45,31 @@ class SymbolsActorStructural(SymbolsActor):
             self.prop_name_to_build_func[property_name](property_name=property_name, surface_id=surface_id, line_id=line_id, point_id=point_id)
 
     def build(self):
-        self.clear_symbols()
+        if self.model is None:
+            self.clear_symbols()
+            return
 
-        point_properties = app().project.model.properties.point_properties
+        if self._last_updates_counter == self.model.properties.updates_counter:
+            return
+        self._last_updates_counter = self.model.properties.updates_counter
+
+        self.clear_symbols()
+        point_properties = self.model.properties.point_properties
         for property_name, point_id in point_properties.keys():
             self._call_build_functions(property_name, point_id=point_id)
 
-        line_properties = app().project.model.properties.line_properties
+        line_properties = self.model.properties.line_properties
         for property_name, line_id in line_properties.keys():
             self._call_build_functions(property_name, line_id=line_id)
 
-        surface_properties = app().project.model.properties.surface_properties
+        surface_properties = self.model.properties.surface_properties
         for property_name, surface_id in surface_properties.keys():
             self._call_build_functions(property_name, surface_id=surface_id)
 
         super().build()
 
     def _get_center_coords_and_normals(self, surface_id: int) -> tuple[np.ndarray, np.ndarray]:
-        mesh = app().project.model.mesh
+        mesh = self.model.mesh
         nodes = mesh.get_nodes_from_surface(surface_id)
         surface_coordinates = mesh.nodal_coordinates[nodes, 1:]
 
@@ -82,7 +94,7 @@ class SymbolsActorStructural(SymbolsActor):
         return center_coords, avg_normal
 
     def _get_center_coords_and_normals_line(self, line_id: int) -> tuple[np.ndarray, np.ndarray]:
-        mesh = app().project.model.mesh
+        mesh = self.model.mesh
         nodes = mesh.get_nodes_from_line(line_id)
         line_coordinates = mesh.nodal_coordinates[nodes, 1:]
         center_coords = np.average(line_coordinates, axis=0)
@@ -93,7 +105,7 @@ class SymbolsActorStructural(SymbolsActor):
         return (line_coordinates[index - 1, :], line_coordinates[index, :], line_coordinates[index + 1, :])
 
     def _get_center_coords_and_normals_point(self, point_id: int) -> tuple[np.ndarray, np.ndarray]:
-        mesh = app().project.model.mesh
+        mesh = self.model.mesh
         point_nodes = mesh.nodes_from_points.get(point_id)
         points_coordinates = mesh.nodal_coordinates[point_nodes, 1:]
 
@@ -105,17 +117,17 @@ class SymbolsActorStructural(SymbolsActor):
 
         if surface_id != -1:
             coords, _ = self._get_center_coords_and_normals(surface_id)
-            surface_properties = app().project.model.properties.surface_properties
+            surface_properties = self.model.properties.surface_properties
             property = surface_properties[property_name, surface_id]
 
         if line_id != -1:
             coords = self._get_center_coords_and_normals_line(line_id)[1]
-            line_properties = app().project.model.properties.line_properties
+            line_properties = self.model.properties.line_properties
             property = line_properties[property_name, line_id]
 
         if point_id != -1:
             coords = self._get_center_coords_and_normals_point(point_id)
-            point_properties = app().project.model.properties.point_properties
+            point_properties = self.model.properties.point_properties
             property = point_properties[property_name, point_id]
 
         if coords is not None and property is not None:
@@ -165,17 +177,17 @@ class SymbolsActorStructural(SymbolsActor):
     def _build_nodal_loads(self, property_name: str, surface_id: int = -1, line_id: int = -1, point_id: int = -1):
         if surface_id != -1:
             coords, _ = self._get_center_coords_and_normals(surface_id)
-            surface_properties = app().project.model.properties.surface_properties
+            surface_properties = self.model.properties.surface_properties
             property = surface_properties[property_name, surface_id]
 
         if line_id != -1:
             coords = self._get_center_coords_and_normals_line(line_id)[1]
-            line_properties = app().project.model.properties.line_properties
+            line_properties = self.model.properties.line_properties
             property = line_properties[property_name, line_id]
 
         if point_id != -1:
             coords = self._get_center_coords_and_normals_point(point_id)
-            point_properties = app().project.model.properties.point_properties
+            point_properties = self.model.properties.point_properties
             property = point_properties[property_name, point_id]
 
         if property is not None and coords is not None:
@@ -214,7 +226,7 @@ class SymbolsActorStructural(SymbolsActor):
 
     def _build_distributed_loads(self, property_name: str, surface_id: int = -1, line_id: int = -1, *args, **kwargs):
         if surface_id != -1:
-            surface_properties = app().project.model.properties.surface_properties
+            surface_properties = self.model.properties.surface_properties
             property = surface_properties[property_name, surface_id]
 
             coords, normal = self._get_center_coords_and_normals(surface_id)
@@ -231,7 +243,7 @@ class SymbolsActorStructural(SymbolsActor):
             self.add_marker(shape, coords, orientation, color=color_names.RED_2)
 
         if line_id != -1:
-            line_properties = app().project.model.properties.line_properties
+            line_properties = self.model.properties.line_properties
             property = line_properties[property_name, line_id]
 
             coords = self._get_center_coords_and_normals_line(line_id)
@@ -251,7 +263,7 @@ class SymbolsActorStructural(SymbolsActor):
         if surface_id == -1:
             return
 
-        surface_properties = app().project.model.properties.surface_properties
+        surface_properties = self.model.properties.surface_properties
         property = surface_properties[property_name, surface_id]
 
         coords, normal = self._get_center_coords_and_normals(surface_id)
@@ -271,7 +283,7 @@ class SymbolsActorStructural(SymbolsActor):
 
         if surface_id != -1:
             coords, normal = self._get_center_coords_and_normals(surface_id)
-            surface_properties = app().project.model.properties.surface_properties
+            surface_properties = self.model.properties.surface_properties
             property: dict = surface_properties[property_name, surface_id]
 
             values = property.get("values", [])
@@ -287,7 +299,7 @@ class SymbolsActorStructural(SymbolsActor):
 
         if line_id != -1:
             coords = self._get_center_coords_and_normals_line(line_id)
-            line_properties = app().project.model.properties.line_properties
+            line_properties = self.model.properties.line_properties
             property = line_properties[property_name, line_id]
 
             values = property.get("values", [])
@@ -307,7 +319,7 @@ class SymbolsActorStructural(SymbolsActor):
 
         if surface_id != -1:
             coords, normal = self._get_center_coords_and_normals(surface_id)
-            surface_properties = app().project.model.properties.surface_properties
+            surface_properties = self.model.properties.surface_properties
             property: dict = surface_properties[property_name, surface_id]
 
             values = property.get("values", [])
@@ -323,7 +335,7 @@ class SymbolsActorStructural(SymbolsActor):
 
         if line_id != -1:
             coords = self._get_center_coords_and_normals_line(line_id)
-            line_properties = app().project.model.properties.line_properties
+            line_properties = self.model.properties.line_properties
             property = line_properties[property_name, line_id]
 
             values = property.get("values", [])

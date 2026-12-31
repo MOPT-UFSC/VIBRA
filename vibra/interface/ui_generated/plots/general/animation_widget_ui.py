@@ -182,6 +182,7 @@ class Ui_Form(object):
         self.gridLayout_5.setContentsMargins(6, 4, 6, 4)
         self.lineEdit_multiplication_factor = QLineEdit(self.frame_factors)
         self.lineEdit_multiplication_factor.setObjectName(u"lineEdit_multiplication_factor")
+        self.lineEdit_multiplication_factor.setEnabled(False)
         self.lineEdit_multiplication_factor.setMinimumSize(QSize(160, 28))
         self.lineEdit_multiplication_factor.setMaximumSize(QSize(16777215, 28))
         self.lineEdit_multiplication_factor.setFont(font)

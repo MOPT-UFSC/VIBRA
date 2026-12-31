@@ -1,8 +1,9 @@
 import io
 from functools import partial
+from io import BytesIO
 from pathlib import Path
+from zipfile import ZipFile, is_zipfile
 
-from fileboxes import Filebox
 from PIL import Image, ImageDraw, ImageFont
 from PySide6.QtCore import QByteArray, QSize, Qt, Signal
 from PySide6.QtGui import QIcon, QImage, QPixmap
@@ -65,34 +66,32 @@ class WelcomeWidget(QWidget):
     def update_logo(self, path: str):
         logo_path = LOGO_DIR / path
 
-        pixmap = QPixmap(str(logo_path)).scaled(
-            500, 210,
-            Qt.KeepAspectRatio,
-            Qt.SmoothTransformation
-        )
+        pixmap = QPixmap(str(logo_path)).scaled(500, 210, Qt.KeepAspectRatio, Qt.SmoothTransformation)
 
         self.logo_label.setPixmap(pixmap)
 
     def update_recent_projects(self):
         if not self.recents_layout.isEmpty():
             self.remove_all_recent_widgets()
-            
+
         number_of_recent = 7
         recent_paths = app().config.get_recent_files()
         recent_paths = recent_paths[:number_of_recent]
 
         for path in recent_paths:
             path = Path(path)
-            if not path.exists():
+            if not (path.exists() and is_zipfile(path)):
                 app().config.remove_path_from_config_file(path)
                 continue
-            
+
             thumbnail = None
             icon = None
 
-            with Filebox(path, override=False) as fb:
-                if "thumbnail.png" in fb:
-                    thumbnail = fb.read("thumbnail.png")
+            with ZipFile(path, "r") as zip:
+                if "thumbnail.png" in zip.namelist():
+                    image_data = zip.read("thumbnail.png")
+                    image_buffer = BytesIO(image_data)
+                    thumbnail = Image.open(image_buffer)
 
             if thumbnail is not None:
                 bytes = io.BytesIO()
@@ -109,7 +108,7 @@ class WelcomeWidget(QWidget):
 
         for _ in range(number_of_recent - len(recent_paths)):
             self.recents_layout.addWidget(WelcomeItem())
-        
+
     def create_recents_setup(self):
         self.recent_label = QLabel("Recent Projects", self)
         self.recent_label.setAlignment(Qt.AlignCenter)
@@ -141,9 +140,11 @@ class WelcomeWidget(QWidget):
             thumbnail = None
             icon = None
 
-            with Filebox(path, override=False) as fb:
-                if "thumbnail.png" in fb:
-                    thumbnail = fb.read("thumbnail.png")
+            with ZipFile(path, "r") as zip:
+                if "thumbnail.png" in zip.namelist():
+                    image_data = zip.read("thumbnail.png")
+                    image_buffer = BytesIO(image_data)
+                    thumbnail = Image.open(image_buffer)
 
             if thumbnail is not None:
                 bytes = io.BytesIO()
@@ -161,13 +162,12 @@ class WelcomeWidget(QWidget):
         # Complete the remaining with empty items
         # for _ in range(number_of_examples - len(example_paths)):
         #     examples_layout.addWidget(WelcomeItem())
-    
+
     def remove_all_recent_widgets(self):
-        widgets = [self.recents_layout.itemAt(item_index).widget() 
-                   for item_index in range(self.recents_layout.count())]
+        widgets = [self.recents_layout.itemAt(item_index).widget() for item_index in range(self.recents_layout.count())]
 
         for widget in widgets:
-           widget.setParent(None)
+            widget.setParent(None)
 
     def new_project(self):
         app().main_window.new_project_dialog()
@@ -186,14 +186,14 @@ class WelcomeItem(QWidget):
         button.clicked.connect(self.clicked.emit)
         button.setFixedSize(QSize(90, 90))
         button.setIconSize(QSize(80, 80))
-        button.should_paint = should_paint 
+        button.should_paint = should_paint
 
         if icon is not None:
             button.setIcon(icon)
 
         font = ImageFont.load_default()
-        item_text = self.shorten_text(text, 76, font)                  
-                                    
+        item_text = self.shorten_text(text, 76, font)
+
         label = QLabel(item_text)
         label.setAlignment(Qt.AlignCenter)
 
@@ -202,18 +202,15 @@ class WelcomeItem(QWidget):
         layout.addWidget(label)
         layout.setAlignment(Qt.AlignCenter)
         self.setLayout(layout)
-    
+
     def shorten_text(self, text: str, max_width: int, font):
-        draw = ImageDraw.Draw(Image.new("RGB", (1,1)))
+        draw = ImageDraw.Draw(Image.new("RGB", (1, 1)))
 
         if draw.textlength(text, font) <= max_width:
             return text
-    
+
         for i in range(len(text), 0, -1):
             subtext = text[:i] + "..."
 
             if draw.textlength(subtext, font) <= max_width:
                 return subtext
-
-
-    

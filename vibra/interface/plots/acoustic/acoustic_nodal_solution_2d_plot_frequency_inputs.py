@@ -37,6 +37,9 @@ class AcousticNodalSolution2dPlotFrequencyInputs(AcousticNodalSolution2dPlotFreq
 
         app().main_window.show_geometry_render_widget()
 
+        if not app().main_window.action_show_acoustic_domains.isChecked():
+            app().main_window.action_show_acoustic_domains.trigger()
+
         self._initialize()
         self._config_widgets()
         self._configure_validator()

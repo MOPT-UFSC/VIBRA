@@ -56,7 +56,7 @@ class StructuralExcitationsAssembler:
         return self.assembler.element_2d
 
 
-    def get_prescribed_dof_model_excitation(self, index: int = 0):
+    def get_prescribed_dof_model_excitation(self, C: csr_matrix, M: csr_matrix, K: csr_matrix, index: int = 0):
         """
         This method adds the effects of prescribed acoustic pressure into mass flow global vector.
 
@@ -72,92 +72,29 @@ class StructuralExcitationsAssembler:
         i-th frequency index.
         """
 
-        if np.sum(self.assembler.array_prescribed_values) == 0:
+        if np.sum(self.assembler.prescribed_values) == 0:
             return 0.
 
         analysis_setup = self.model.analysis_setup
         assert isinstance(analysis_setup, HarmonicAnalysisSetup)
 
-        alpha, beta, eta = self.model.global_damping
         frequencies = analysis_setup.get_frequencies()
-
         omega = 2 * np.pi * frequencies[index]
-        values = self.assembler.array_prescribed_values[:, index]
 
-        Kr = self.assembler.stiffness_matrix_r + self.assembler.distributed_stiffness_matrix_r
-        Mr = self.assembler.mass_matrix_r + self.assembler.distributed_mass_matrix_r
-        Cr = self.assembler.distributed_damping_matrix_r
+        # prescribed values
+        values = self.assembler.prescribed_values[:, index]
 
-        Kr_add = Kr @ values
-        Mr_add = Mr @ values
+        # prescribed indices
+        idx = self.assembler.prescribed_dof_indices
 
-        if isinstance(Cr, csr_matrix):
-            Cr_add = Cr @ values
-        else:
-            Cr_add = 0.
+        # reduced global matrices Cr, Mr, Kr
+        Cr = C[:, idx]
+        Mr = M[:, idx]
+        Kr = K[:, idx]
 
-        f_eq = (1 + 1j * (eta + omega * beta)) * Kr_add + (-(omega**2) + 1j * (omega * alpha)) * Mr_add + 1j * omega * Cr_add
-
-        return f_eq[self.assembler.unprescribed_dof_indices]
-
-
-    def get_prescribed_dof_model_excitation_reference(self, freq_dependent: bool = False):
-        """
-        This method adds the effects of prescribed acoustic pressure into mass flow global vector.
-
-        Returns
-        ----------
-        array
-            F_eq. Each column corresponds to a frequency of analysis.
-        """
-
-        if np.sum(self.assembler.array_prescribed_values) == 0:
-            return 0.
-
-        analysis_setup = self.model.analysis_setup
-        assert isinstance(analysis_setup, HarmonicAnalysisSetup)
-
-        alpha, beta, eta = self.model.global_damping
-        frequencies = self.model.frequencies
-
-        Kr = (self.assembler.stiffness_matrix_r.toarray())[self.assembler.unprescribed_dof_indices, :]
-        Mr = (self.assembler.mass_matrix_r.toarray())[self.assembler.unprescribed_dof_indices, :]
-
-        logging.info(f"Processing prescribed dof model excitation... [10/{len(frequencies)}]")
-
-        rows = Kr.shape[0]
-        if freq_dependent:
-            cols = 1
-            f_eq = np.zeros(rows, dtype=complex)
-
-        else:
-            cols = len(frequencies)
-            f_eq = np.zeros((rows, cols), dtype=complex)
-
-        for i, freq in enumerate(frequencies):
-            #
-            logging.info(f"Processing prescribed dof model excitation... [{i + 10}/{len(frequencies) + 10}]")
-            #
-            Kr_add = np.sum((Kr * self.assembler.array_prescribed_values[:, i]), axis=1)
-            Mr_add = np.sum((Mr * self.assembler.array_prescribed_values[:, i]), axis=1)
-            #
-            omega = 2 * np.pi * freq
-            f_Kadd = Kr_add
-            f_Madd = -(omega**2) * Mr_add
-            f_Cadd = 1j * ((eta + omega * beta) * Kr_add + (omega * alpha) * Mr_add)
-            f_eq[:, i] = f_Madd + f_Cadd + f_Kadd
-
-        logging.info("Processing prescribed dof model excitation... [100/100]")
+        f_eq = (-(omega**2) * Mr + (1j * omega) * Cr + Kr) @ values
 
         return f_eq
-
-
-    def get_combined_nodal_loads_vector(self, index: int):
-
-        f_eq = self.get_prescribed_dof_model_excitation(index=index)
-        f = self.structural_load[:, index] - f_eq
-
-        return f
 
 
     def process_structural_excitations_by_nodal_attribution(self):
@@ -168,7 +105,7 @@ class StructuralExcitationsAssembler:
 
         if nodal_loads:
             indices = list(nodal_loads.keys())
-            self.structural_load[indices, :] += np.array(list(nodal_loads.values()), dtype=complex)
+            self.structural_load[indices, :] += np.array(list(nodal_loads.values()), dtype=np.complex128)
 
 
     def get_excitation_data_for_1d_element_integration(self, property_label: str) -> StructuralExcitationData | None:
@@ -227,9 +164,9 @@ class StructuralExcitationsAssembler:
         if connectivities:
 
             integration_data = {
-                "element_ids" : np.array(list(connectivities.keys()), dtype=int),
-                "connectivities" : np.array(list(connectivities.values()), dtype=int),
-                "pdata_values" : np.array(list(pdata_values.values()), dtype=complex),
+                "element_ids" : np.array(list(connectivities.keys()), dtype=np.int32),
+                "connectivities" : np.array(list(connectivities.values()), dtype=np.int32),
+                "pdata_values" : np.array(list(pdata_values.values()), dtype=np.complex128),
                 }
 
             return StructuralExcitationData(**integration_data)
@@ -291,9 +228,9 @@ class StructuralExcitationsAssembler:
         if connectivities:
 
             integration_data = {
-                "element_ids" : np.array(list(connectivities.keys()), dtype=int),
-                "connectivities" : np.array(list(connectivities.values()), dtype=int),
-                "pdata_values" : np.array(list(pdata_values.values()), dtype=complex),
+                "element_ids" : np.array(list(connectivities.keys()), dtype=np.int32),
+                "connectivities" : np.array(list(connectivities.values()), dtype=np.int32),
+                "pdata_values" : np.array(list(pdata_values.values()), dtype=np.complex128),
                 }
 
             return StructuralExcitationData(**integration_data)
@@ -403,7 +340,7 @@ class StructuralExcitationsAssembler:
             progress = int((100 * (i / n_el) // 5) * 5)
             if progress != last_progress:
                 logging.info(f"Processing the structural loading for weak coupling... [{progress}/100]")
-                
+
             _nodes = self.model.get_mapped_nodes(connect, "acoustic")
             element_pressures = nodal_solution[_nodes, :]
             indices = self.element_2d.get_rows_and_cols_indices_1D(i)
@@ -473,7 +410,7 @@ class StructuralExcitationsAssembler:
             return
 
         # initialize the structural load vector
-        self.structural_load = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=complex)
+        self.structural_load = np.zeros((self.model.total_dofs, self.assembler.number_frequencies), dtype=np.complex128)
 
         self.process_structural_excitations_by_nodal_attribution()
         self.process_structural_excitations_by_1d_element_integration()
@@ -489,8 +426,5 @@ class StructuralExcitationsAssembler:
         if self.model.drop_domain:
             structural_dofs = self.assembler.structural_dofs_indices
             self.structural_load = self.structural_load[structural_dofs, :]
-
-        if self.assembler.prescribed_dof_indices:
-            self.structural_load = self.structural_load[self.assembler.unprescribed_dof_indices, :]
 
         return self.structural_load

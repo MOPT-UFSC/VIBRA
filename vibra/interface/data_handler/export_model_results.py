@@ -27,7 +27,6 @@ class ExportModelResults(QFileDialog):
 
     def export_data_in_text_format(self, export_path: str, delimiter: str = ","):
         for data in self.data.values():
-
             if not isinstance(data, dict):
                 continue
 
@@ -74,7 +73,6 @@ class ExportModelResults(QFileDialog):
 
         count = 0
         for key, data in self.data.items():
-
             if not isinstance(data, dict):
                 continue
 
@@ -103,7 +101,7 @@ class ExportModelResults(QFileDialog):
                 header = [x_label, f"{data_type.capitalize()} [{unit}]"]
                 data_to_export = np.array([x_data, y_data]).T
 
-            df = DataFrame(data_to_export, schema=header)
+            df = DataFrame(data_to_export, schema=header, orient="row")
             FileHandler.save_spreadsheet_file(export_path, sheet_name, df, append=append)
             append = True
 
@@ -134,7 +132,7 @@ class ExportModelResults(QFileDialog):
             if platform.system() == "Linux":
                 kwargs["options"] = QFileDialog.Option.DontUseNativeDialog
 
-            file_path, selected_filter = self.getSaveFileName(app().main_window, caption, str(directory_path), filter=_filter,**kwargs)
+            file_path, selected_filter = self.getSaveFileName(app().main_window, caption, str(directory_path), filter=_filter, **kwargs)
             if not file_path:
                 return
 

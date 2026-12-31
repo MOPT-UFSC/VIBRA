@@ -23,7 +23,7 @@ class Ui_Form(object):
     def setupUi(self, Form):
         if not Form.objectName():
             Form.setObjectName(u"Form")
-        Form.resize(340, 120)
+        Form.resize(345, 120)
         Form.setMinimumSize(QSize(0, 120))
         self.gridLayout = QGridLayout(Form)
         self.gridLayout.setObjectName(u"gridLayout")
@@ -31,8 +31,8 @@ class Ui_Form(object):
         self.lineEdit_frequency_resolution = QLineEdit(Form)
         self.lineEdit_frequency_resolution.setObjectName(u"lineEdit_frequency_resolution")
         self.lineEdit_frequency_resolution.setEnabled(True)
-        self.lineEdit_frequency_resolution.setMinimumSize(QSize(100, 28))
-        self.lineEdit_frequency_resolution.setMaximumSize(QSize(160, 28))
+        self.lineEdit_frequency_resolution.setMinimumSize(QSize(160, 28))
+        self.lineEdit_frequency_resolution.setMaximumSize(QSize(180, 28))
         font = QFont()
         font.setPointSize(10)
         self.lineEdit_frequency_resolution.setFont(font)
@@ -47,8 +47,8 @@ class Ui_Form(object):
         self.lineEdit_maximum_frequency = QLineEdit(Form)
         self.lineEdit_maximum_frequency.setObjectName(u"lineEdit_maximum_frequency")
         self.lineEdit_maximum_frequency.setEnabled(True)
-        self.lineEdit_maximum_frequency.setMinimumSize(QSize(100, 28))
-        self.lineEdit_maximum_frequency.setMaximumSize(QSize(160, 28))
+        self.lineEdit_maximum_frequency.setMinimumSize(QSize(160, 28))
+        self.lineEdit_maximum_frequency.setMaximumSize(QSize(180, 28))
         self.lineEdit_maximum_frequency.setFont(font)
         self.lineEdit_maximum_frequency.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -111,8 +111,8 @@ class Ui_Form(object):
 
         self.spinBox_intervals_number = QSpinBox(Form)
         self.spinBox_intervals_number.setObjectName(u"spinBox_intervals_number")
-        self.spinBox_intervals_number.setMinimumSize(QSize(100, 28))
-        self.spinBox_intervals_number.setMaximumSize(QSize(160, 28))
+        self.spinBox_intervals_number.setMinimumSize(QSize(160, 28))
+        self.spinBox_intervals_number.setMaximumSize(QSize(180, 28))
         self.spinBox_intervals_number.setFont(font)
         self.spinBox_intervals_number.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.spinBox_intervals_number.setMinimum(1)

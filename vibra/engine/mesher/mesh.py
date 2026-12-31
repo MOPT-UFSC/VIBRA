@@ -2,6 +2,7 @@ import logging
 import sys
 from collections import defaultdict
 from copy import deepcopy
+from functools import cache
 from itertools import permutations
 from pathlib import Path
 from typing import Literal, Optional, Self
@@ -14,7 +15,15 @@ from vtkmodules.vtkCommonCore import vtkPoints
 from vtkmodules.vtkCommonDataModel import VTK_HEXAHEDRON, VTK_QUADRATIC_HEXAHEDRON, VTK_QUADRATIC_TETRA, VTK_TETRA, vtkUnstructuredGrid
 from vtkmodules.vtkIOXML import vtkXMLUnstructuredGridWriter
 
-from vibra.engine.mesher.mesh_setup import Hexahedron8, Hexahedron20, Tetrahedron4, Tetrahedron10, ElementTopology, LocalMeshSizeControlSetup, MeshSetup
+from vibra.engine.mesher.mesh_setup import (
+    ElementTopology,
+    Hexahedron8,
+    Hexahedron20,
+    LocalMeshSizeControlSetup,
+    MeshSetup,
+    Tetrahedron4,
+    Tetrahedron10,
+)
 from vibra.errors import MeshingAlgorithmError
 from vibra.interface.numeric_checks.unit_utilities import convert_length_unit
 
@@ -53,14 +62,14 @@ class Mesh:
 
         ## mesh-related attributes
 
-        self.nodal_coordinates = np.zeros((0, 4), dtype=float)
-        self.nodes_from_volumes = np.zeros((0, 4), dtype=float)
-        self.nodes_from_surfaces = np.zeros((0, 4), dtype=float)
-        self.nodes_from_lines = np.zeros((0, 4), dtype=float)
+        self.nodal_coordinates = np.zeros((0, 4), dtype=np.float64)
+        self.nodes_from_volumes = np.zeros((0, 4), dtype=np.float64)
+        self.nodes_from_surfaces = np.zeros((0, 4), dtype=np.float64)
+        self.nodes_from_lines = np.zeros((0, 4), dtype=np.float64)
 
-        self.lines_connectivity = np.zeros((0, 4), dtype=int)
-        self.faces_connectivity = np.zeros((0, 4), dtype=int)
-        self.solids_connectivity = np.zeros((0, 4), dtype=int)
+        self.lines_connectivity = np.zeros((0, 4), dtype=np.int32)
+        self.faces_connectivity = np.zeros((0, 4), dtype=np.int32)
+        self.solids_connectivity = np.zeros((0, 4), dtype=np.int32)
 
         self.geometry_information = defaultdict(list)
 
@@ -663,7 +672,7 @@ class Mesh:
 
         last_index = 0
         first_index = 0
-        self.lines_connectivity = np.empty((0, 4 + n_nodes_1d), dtype=int)
+        self.lines_connectivity = np.empty((0, 4 + n_nodes_1d), dtype=np.int32)
 
         for line_id, node_ids in self.external_nodes_from_lines.items():
             connectivity_from_line = []
@@ -681,15 +690,15 @@ class Mesh:
             if not connectivity_from_line:
                 continue
 
-            connectivity_array = np.array(connectivity_from_line, dtype=int)
+            connectivity_array = np.array(connectivity_from_line, dtype=np.int32)
 
             rows = connectivity_array.shape[0]
-            aux_ones = np.ones(rows, dtype=int)
+            aux_ones = np.ones(rows, dtype=np.int32)
 
             last_index += rows
-            indices = np.arange(first_index, last_index, dtype=int)
+            indices = np.arange(first_index, last_index, dtype=np.int32)
 
-            connectivity = np.zeros((rows, 4 + n_nodes_1d), dtype=int)
+            connectivity = np.zeros((rows, 4 + n_nodes_1d), dtype=np.int32)
             connectivity[:, 0] = indices
             connectivity[:, 1] = aux_ones * line_id
             connectivity[:, 2] = aux_ones * e_type
@@ -721,7 +730,7 @@ class Mesh:
             corner nodes and middle node, whenever applicable).
         """
 
-        perm_nodes = np.array(list(permutations(el_connect, 2)), dtype=int)
+        perm_nodes = np.array(list(permutations(el_connect, 2)), dtype=np.int32)
 
         P1 = self.nodal_coordinates[perm_nodes[:, 0], 1:]
         P2 = self.nodal_coordinates[perm_nodes[:, 1], 1:]
@@ -731,7 +740,7 @@ class Mesh:
 
         if len(el_connect) == 3:
             mask = np.isin(el_connect, reordered_connect, invert=True)
-            middle_node = np.array(el_connect, dtype=int)[mask]
+            middle_node = np.array(el_connect, dtype=np.int32)[mask]
             reordered_connect = np.append(reordered_connect, middle_node, axis=0)
 
         return list(reordered_connect)
@@ -834,7 +843,7 @@ class Mesh:
             self.elements_from_volume[key[0]] = connect_data[:, 0] - 1
             aux.extend(connect_data)
 
-        data = np.array(aux, dtype=int)
+        data = np.array(aux, dtype=np.int32)
         rows, cols = data.shape
 
         indices = data[:, 0]
@@ -847,7 +856,7 @@ class Mesh:
             indices -= 1
 
         aux = np.ones(rows)
-        self.solids_connectivity = np.zeros((rows, cols + 1), dtype=int)
+        self.solids_connectivity = np.zeros((rows, cols + 1), dtype=np.int32)
         self.solids_connectivity[:, 0] = indices
         self.solids_connectivity[:, 1] = volumes
         self.solids_connectivity[:, 2] = aux * etype_tag
@@ -873,7 +882,7 @@ class Mesh:
             self.elements_from_surface[key[0]] = connect_data[:, 0] - 1
             aux.extend(connect_data)
 
-        data = np.array(aux, dtype=int)
+        data = np.array(aux, dtype=np.int32)
         rows, cols = data.shape
 
         indices = data[:, 0]
@@ -886,7 +895,7 @@ class Mesh:
             indices -= 1
 
         aux = np.ones(rows)
-        self.faces_connectivity = np.zeros((rows, cols + 1), dtype=int)
+        self.faces_connectivity = np.zeros((rows, cols + 1), dtype=np.int32)
         self.faces_connectivity[:, 0] = indices
         self.faces_connectivity[:, 1] = surfaces
         self.faces_connectivity[:, 2] = aux * etype_tag
@@ -954,7 +963,7 @@ class Mesh:
         for id, connect in enumerate(self.solids_connectivity[:, 4:]):
             vtk_dataset.InsertNextCell(vtk_cell, nodes_per_element, list(connect))
 
-        # unod1 = np.zeros((nnode), dtype=complex)
+        # unod1 = np.zeros((nnode), dtype=np.complex128)
         # for i in range(nnode):
         #     unod1[i] = P[i, modo1]
 
@@ -1224,9 +1233,9 @@ class Mesh:
         self.nodes_from_surfaces = np.zeros((0, 4), dtype=float)
         self.nodes_from_lines = np.zeros((0, 4), dtype=float)
 
-        self.lines_connectivity = np.zeros((0, 4), dtype=int)
-        self.faces_connectivity = np.zeros((0, 4), dtype=int)
-        self.solids_connectivity = np.zeros((0, 4), dtype=int)
+        self.lines_connectivity = np.zeros((0, 4), dtype=np.int32)
+        self.faces_connectivity = np.zeros((0, 4), dtype=np.int32)
+        self.solids_connectivity = np.zeros((0, 4), dtype=np.int32)
 
         self.collapsed_elements_data.clear()
 
@@ -1529,9 +1538,9 @@ class Mesh:
             return None
 
         rows = np.where(connect_data[:, 1] == surface_id)[0]
-        nodes = np.unique(connect_data[rows, 4:]).astype(int)
+        nodes = np.unique(connect_data[rows, 4:], sorted=True).astype(int)
 
-        return np.sort(nodes)
+        return nodes
 
     def get_nodes_from_volume(self, volume_id: int, from_cache: bool = False):
 
@@ -1547,9 +1556,9 @@ class Mesh:
             return None
 
         rows = np.where(connect_data[:, 1] == volume_id)[0]
-        nodes = np.unique(connect_data[rows, 4:]).astype(int)
+        nodes = np.unique(connect_data[rows, 4:], sorted=True).astype(int)
 
-        return np.sort(nodes)
+        return nodes
 
     def get_connectivity_from_line(self, line_id: int, from_cache: bool = False) -> np.ndarray:
 
@@ -1736,17 +1745,14 @@ class Mesh:
 
     def process_mesh_related_mappings(self, label: str = "Loading"):
 
-        logging.info(f"{label} mesh... [70/100]")
+        logging.info(f"{label} mesh... [75/100]")
         self.map_elements_from_volumes()
 
-        logging.info(f"{label} mesh... [75/100]")
+        logging.info(f"{label} mesh... [85/100]")
         self.map_elements_from_surfaces()
 
-        logging.info(f"{label} mesh... [80/100]")
+        logging.info(f"{label} mesh... [95/100]")
         self.map_elements_from_lines()
-
-        logging.info(f"{label} mesh... [85/100]")
-        self.map_face_elements_to_solid_elements()
 
     def map_elements_from_lines(self):
         self.elements_from_line.clear()
@@ -1833,7 +1839,7 @@ class Mesh:
             return
 
         nodes_per_face_element = len(self.faces_connectivity[0, 4:])
-        node_ids = np.array([*set(self.faces_connectivity[:, 4:].flatten())], dtype=int)
+        node_ids = np.array([*set(self.faces_connectivity[:, 4:].flatten())], dtype=np.int32)
 
         mask_0 = np.sum(np.isin(self.solids_connectivity[:, 4:], node_ids), axis=1) >= nodes_per_face_element
         filtered_data = self.solids_connectivity[mask_0, :]
@@ -1856,7 +1862,7 @@ class Mesh:
             self.face_to_solid_element[e2d_id] = e3d_id
             self.solid_to_face_elements[e3d_id].append(e2d_id)
 
-    def map_face_elements_to_solid_elements(self):
+    def map_face_elements_to_solid_elements(self, fsi_surfaces: list[int] | None = None):
         """
         This method implements a faster algorithm when compared with
         the one implemented in map_face_elements_to_solid_elements_reference.
@@ -1865,8 +1871,13 @@ class Mesh:
         with the reference version.
         """
 
+        logging.info("Mapping face to solid elements [1/5]")
         # Get the set of nodes that are part of a face
-        all_face_nodes = np.unique(self.faces_connectivity[:, 4:])
+        if fsi_surfaces is None:
+            all_face_nodes = np.unique(self.faces_connectivity[:, 4:])
+        else:
+            fsi_mask = np.isin(self.faces_connectivity[:, 1], fsi_surfaces)
+            all_face_nodes = np.unique(self.faces_connectivity[fsi_mask, 4:])
 
         # Counts how many nodes of a solid are touching a face
         face_nodes_per_solid = np.sum(
@@ -1877,9 +1888,13 @@ class Mesh:
             axis=1,
         )
 
+        logging.info("Mapping face to solid elements [2/5]")
+
         # Filters all solids that contains a complete external face
         nodes_per_face = self.faces_connectivity[:, 4:].shape[1]
         external_solids = self.solids_connectivity[face_nodes_per_solid >= nodes_per_face]
+
+        logging.info("Mapping face to solid elements [3/5]")
 
         # Maps the nodes connected to each solid
         node_to_solid_ids = defaultdict(set)
@@ -1889,6 +1904,8 @@ class Mesh:
 
         self.face_to_solid_element.clear()
         self.solid_to_face_elements.clear()
+
+        logging.info("Mapping face to solid elements [4/5]")
 
         for face_id, _, _, _, *face_nodes in self.faces_connectivity:
             candidate_solids = []
@@ -2527,6 +2544,18 @@ class Mesh:
 
         return bb_sides, volume
 
+    @cache
+    def get_bounding_box(self) -> tuple[float, float, float, float, float, float]:
+        x_min, y_min, z_min = np.min(self.nodal_coordinates[:, 1:], axis=0)
+        x_max, y_max, z_max = np.max(self.nodal_coordinates[:, 1:], axis=0)
+        return (x_min, x_max, y_min, y_max, z_min, z_max)
+
+    @cache
+    def get_bounding_box(self) -> tuple[float, float, float, float, float, float]:
+        x_min, y_min, z_min = np.min(self.nodal_coordinates[:, 1:], axis=0)
+        x_max, y_max, z_max = np.max(self.nodal_coordinates[:, 1:], axis=0)
+        return (x_min, x_max, y_min, y_max, z_min, z_max)
+
     def process_geometry_information(self):
         self.clear_geometry_data()
 
@@ -2637,10 +2666,10 @@ class Mesh:
                         max_cols = array_nodes.shape[1]
 
         n = int(np.sum(n_list))
-        output_data = np.zeros((n, max_cols + 4), dtype=int)
-        gmsh_elements = np.zeros(n, dtype=int)
+        output_data = np.zeros((n, max_cols + 4), dtype=np.int32)
+        gmsh_elements = np.zeros(n, dtype=np.int32)
 
-        internal_indices = np.arange(n, dtype=int)
+        internal_indices = np.arange(n, dtype=np.int32)
         output_data[:, 0] = internal_indices
 
         start, end, ind = 0, 0, 0
@@ -2652,7 +2681,7 @@ class Mesh:
 
                 rows = len(indices)
                 cols = connectivity.shape[1]
-                aux = np.ones(rows, dtype=int)
+                aux = np.ones(rows, dtype=np.int32)
 
                 output_data[start:end, 1] = aux * entity_tag
                 output_data[start:end, 2] = aux * etype_tag
@@ -2684,7 +2713,7 @@ class Mesh:
         else:
             return None
 
-        return np.array([keys, values], dtype=int).T
+        return np.array([keys, values], dtype=np.int32).T
 
     def process_element_average_coordinates(self, element_ids: list[int]) -> dict:
         """
@@ -2803,6 +2832,11 @@ class Mesh:
         cross /= norm_cross
 
         if self.solids_connectivity.size:
+
+            # process face-to-solid elements mapping
+            if not self.face_to_solid_element:
+                self.map_face_elements_to_solid_elements()
+
             solid_element_ids = np.array([self.face_to_solid_element[i] for i in face_connectivity[:, 0]])
             if solid_element_ids.shape[1] == 1:
                 solid_element_ids = solid_element_ids.flatten()
@@ -2870,14 +2904,14 @@ class Mesh:
         for element_id, (element_center, e_normal) in normals_data.items():
             self.element_normals_data[surface_id, element_id] = (e_normal, element_center)
 
+    @cache
     def get_principal_diagonal_structure_parallelepiped(self):
         """
         This method updates the principal structure diagonal parallelepiped attribute.
 
         """
-        nodal_coordinates = self.nodal_coordinates.copy()
-        x_min, y_min, z_min = np.min(nodal_coordinates[:, 1:], axis=0)
-        x_max, y_max, z_max = np.max(nodal_coordinates[:, 1:], axis=0)
+        x_min, y_min, z_min = np.min(self.nodal_coordinates[:, 1:], axis=0)
+        x_max, y_max, z_max = np.max(self.nodal_coordinates[:, 1:], axis=0)
         principal_diagonal = np.sqrt((x_max - x_min) ** 2 + (y_max - y_min) ** 2 + (z_max - z_min) ** 2)
         return principal_diagonal
 
@@ -2935,7 +2969,7 @@ class Mesh:
 
                 if filtered_elements:
                     filtered_solid_elements = self.process_element_average_coordinates(filtered_elements)
-                    element_indices = np.array(list(filtered_solid_elements.keys()), dtype=int)
+                    element_indices = np.array(list(filtered_solid_elements.keys()), dtype=np.int32)
                     elements_center_coordinates = np.array(list(filtered_solid_elements.values()), dtype=float)
                 else:
                     return
@@ -2972,14 +3006,14 @@ class Mesh:
         self.selected_elements = selected_elements
 
         if export_data:
-            # list_nodes = np.array(nodes_inside_sphere, dtype=int).reshape(-1,1)
-            # list_elements = np.array(selected_elements, dtype=int).reshape(-1,1)
+            # list_nodes = np.array(nodes_inside_sphere, dtype=np.int32).reshape(-1,1)
+            # list_elements = np.array(selected_elements, dtype=np.int32).reshape(-1,1)
             list_nodes = np.array(nodes_inside_sphere).reshape(-1, 1)
             list_elements = np.array(selected_elements).reshape(-1, 1)
             connectivity = self.solids_connectivity[:, 4:]
             rows = len(list_elements)
             cols = connectivity.shape[1]
-            data_elem = np.zeros((rows, cols + 1), dtype=int)
+            data_elem = np.zeros((rows, cols + 1), dtype=np.int32)
             data_elem[:, 0] = selected_elements
             data_elem[:, 1:] = connectivity[selected_elements, :]
 
@@ -3005,7 +3039,7 @@ class Mesh:
         for _node, element_ids in selection_data.items():
             _selected_elements.extend(element_ids)
 
-        selected_elements = np.array([*set(_selected_elements)], dtype=int)
+        selected_elements = np.array([*set(_selected_elements)], dtype=np.int32)
 
         return nodes_inside_sphere, list(selected_elements)
 
@@ -3014,3 +3048,9 @@ class Mesh:
 
     def reset_error_data(self):
         self.error_data.clear()
+
+    def is_large(self) -> bool:
+        return len(self.nodal_coordinates) > 1_000_000
+
+    def is_small(self) -> bool:
+        return not self.is_large()
