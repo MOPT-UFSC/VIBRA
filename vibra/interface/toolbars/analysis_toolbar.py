@@ -255,7 +255,7 @@ class AnalysisToolbar(QToolBar):
 
         # save the project before solving the model if the auto-save is enabled
         auto_save = app().config.user_preferences.save_solution_automatically
-        if auto_save and app().project.save_path is None:
+        if auto_save and not app().main_window.is_save_path_valid():
             if not app().main_window.save_project_dialog():
                 return
 
@@ -274,8 +274,7 @@ class AnalysisToolbar(QToolBar):
 
         # save the project after solving the model if the auto-save is enabled
         if auto_save:
-            save_path = app().project.save_path
-            app().main_window.save_project_as(save_path)
+            app().main_window.save_project_dialog()
 
     def run_analysis_in_current_process(self, is_resume: bool = False):
         if self.model.analysis_setup is None:

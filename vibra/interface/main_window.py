@@ -922,12 +922,18 @@ class MainWindow(MainWindow_UI):
 
         LoadingWindow(import_callback, delayed=False).run()
 
-    def save_project_dialog(self):
+    def is_save_path_valid(self) -> bool:
         save_path = app().project.save_path
         if save_path is None:
+            return False
+        path = Path(save_path)
+        return path.parent.is_dir() and path.suffix.lower() != ".zip"
+
+    def save_project_dialog(self):
+        if not self.is_save_path_valid():
             return self.save_project_as_dialog()
         else:
-            self.save_project_as(save_path)
+            self.save_project_as(app().project.save_path)
             return True
 
     def save_project_as_dialog(self):
@@ -961,8 +967,6 @@ class MainWindow(MainWindow_UI):
             project = app().project
             project.model.thumbnail = self.geometry_render_widget.get_thumbnail_without_background()
 
-            app().config.add_recent_file(path)
-            app().config.write_last_folder_path_in_file("project_folder", path)
             logger.info("Saving project data... [30/100]")
 
             project.save_project(
@@ -972,6 +976,9 @@ class MainWindow(MainWindow_UI):
                 ignore_mesh_data=ignore_mesh_data,
             )
             logger.info("Saving project data... [75/100]")
+
+            app().config.add_recent_file(path)
+            app().config.write_last_folder_path_in_file("project_folder", path)
 
             # Update interface
             self.update_recents_menu()
