@@ -125,7 +125,7 @@ class DOFIndexesProcessor:
         vect_indices = ind_dof.ravel()
         ordered_dofs = np.unique(vect_indices)
 
-        ind_rows = ((np.tile(vect_indices, (edof, 1))).T).ravel()
-        ind_cols = (np.tile(ind_dof, edof)).ravel()
+        ind_rows = np.repeat(vect_indices, edof)
+        ind_cols = np.tile(ind_dof, (1, edof)).ravel()
 
         return ind_rows, ind_cols, ordered_dofs
